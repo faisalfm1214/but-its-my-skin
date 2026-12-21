@@ -60,6 +60,11 @@ export class Game {
     if (e.clear) s.flags = s.flags.filter((f) => !e.clear!.includes(f));
     if (e.take) s.inv = s.inv.filter((i) => !e.take!.includes(i));
     if (e.give && !s.inv.includes(e.give)) { s.inv.push(e.give); this.sound.blip(); }
+    if (e.flash) {
+      const [flag, ms] = e.flash;
+      if (!s.flags.includes(flag)) s.flags.push(flag);
+      setTimeout(() => { s.flags = s.flags.filter((f) => f !== flag); this.refresh(); }, ms);
+    }
     this.refresh();
     if (e.tension !== undefined) this.sound.tension(e.tension);
     if (e.bats !== undefined) this.sound.bats(e.bats);

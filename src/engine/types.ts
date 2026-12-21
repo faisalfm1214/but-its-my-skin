@@ -25,6 +25,7 @@ export interface Effect {
   card?: string;       // black title card shown before moving on (time jumps)
   reset?: boolean;     // wipe inventory and flags (a new chapter) before applying the rest
   zoom?: [number, number]; // jump-scare zoom toward this point (% of stage), then goto is instant
+  flash?: [string, number]; // set a flag now and clear it again after this many ms, without waiting
   then?: Effect;       // runs after this one finishes (lets sound land between lines of text)
 }
 
@@ -65,6 +66,8 @@ export interface Layer {
   tile?: boolean;                    // repeat horizontally to fill the width
   drift?: number;                    // slow horizontal drift, pixels per second
   alpha?: number;
+  when?: Cond;                       // only drawn while this holds
+  patch?: [number, number, number, number]; // [x, y, w, h]: paint over that block with the pixels w to its left (removes a baked-in detail)
 }
 
 /** A light source. 'flash' follows the pointer (the player's flashlight). */

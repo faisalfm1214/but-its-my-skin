@@ -184,7 +184,7 @@ export class Renderer {
   private layerCache = new Map<string, HTMLCanvasElement | null>();
 
   private layerImage(l: Layer): HTMLCanvasElement | null {
-    const key = JSON.stringify([l.src, l.tint, l.steps, l.crop]);
+    const key = JSON.stringify([l.src, l.tint, l.steps, l.crop, l.patch]);
     if (this.layerCache.has(key)) return this.layerCache.get(key)!;
     this.layerCache.set(key, null); // loading
     const img = new Image();
@@ -193,6 +193,7 @@ export class Renderer {
       const cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
       const cx = cv.getContext('2d')!;
       cx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      if (l.patch) { const [px, py, pw, ph] = l.patch; cx.drawImage(cv, px - pw, py, pw, ph, px, py, pw, ph); }
       const data = cx.getImageData(0, 0, sw, sh), d = data.data;
       if (!l.tint) { this.layerCache.set(key, cv); return; }   // shown exactly as drawn
       const stops = l.tint.map(hex), steps = l.steps ?? 6;
@@ -260,7 +261,7 @@ export class Renderer {
         c.fillStyle = `rgba(220,230,255,${0.35 + 0.35 * Math.sin(t * 1.5 + ph)})`; c.fillRect(x, y, 1, 1);
       }
     }
-    for (const l of s.layers ?? []) this.drawLayer(l, t);
+    for (const l of s.layers ?? []) if (this.check(l.when)) this.drawLayer(l, t);
     if (s.road) this.drawRoad(s.road, t);
     this.drawShapes(s);
     if (s.flies) this.drawFlies(s.flies, t);

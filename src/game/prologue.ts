@@ -8,8 +8,6 @@ const Y = (py: number): number => py / 1.8;
 type Style = Omit<Shape, 'k' | 'x' | 'y' | 'w' | 'h'>;
 const box = (px: number, py: number, pw: number, ph: number, st: Style, k: Shape['k'] = 'rect'): Shape =>
   ({ k, x: X(px), y: Y(py), w: X(pw), h: Y(ph), ...st });
-const seg = (x0: number, y0: number, x1: number, y1: number, c: string): Shape =>
-  ({ k: 'line', x: X(x0), y: Y(y0), w: X(x1 - x0), h: Y(y1 - y0), c });
 
 const M = (text: string) => ({ who: 'MARCUS', text });
 const D = (text: string) => ({ who: 'DANI', text });
@@ -45,30 +43,23 @@ const ROAD_SCARE: Effect = {
     sfx: 'static',
     text: ['The radio hisses on by itself, a thin crawl of static.', M('That is... weird. I turned that off.'), D('Marcus...')],
     then: {
-      sfx: 'brake', scare: true, set: ['roadThing', 'stopped'], text: [M('HOLD ON-')],
+      sfx: 'brake', scare: true, text: [M('HOLD ON-')],
       then: {
         text: [
           'The tyres scream. Everything lurches forward. The seatbelt bites into your chest.',
           'Silence. The engine ticks.',
-          'In the headlights, in the middle of the road: something tall and pale, standing perfectly still.',
+          'The headlights reach a long way down the road, and find nothing at all.',
+          M('Did you see that?'),
+          D('See what?'),
+          M('...Nothing. I thought there was something in the road.'),
+          D('A deer?'),
+          M('Yeah. Sure. A deer.'),
+          'Nobody laughs. Marcus checks the mirror, then the road, then puts the car back in gear.',
+          'You keep looking back at the spot until the trees swallow it.',
         ],
         then: {
-          clear: ['roadThing'],
-          text: [
-            'You blink. The road is empty.',
-            D('Was that... a deer?'),
-            M('Deer do not stand like that.'),
-            D('...It was a deer.'),
-            M('Yeah. Sure. A deer.'),
-            'Nobody laughs. Marcus checks the mirror, then the road, then puts the car back in gear.',
-            'You keep looking back at the spot until the trees swallow it. For a second you were sure it had antlers.',
-            'For a second you were sure it was looking at you.',
-          ],
-          then: {
-            clear: ['stopped'],
-            text: ['By the time you reach the ridge, the last of the light is gone.'],
-            then: { reset: true, goto: 'arrival' },
-          },
+          text: ['By the time you reach the ridge, the last of the light is gone.'],
+          then: { reset: true, goto: 'arrival' },
         },
       },
     },
@@ -301,18 +292,11 @@ export const prologueScenes: Record<string, Scene> = {
     id: 'car', name: 'The Road', ambience: 'car',
     sky: ['#1a1428', '#e8844a'], ground: ['#0e1410', '#050806'], horizon: 46,
     ambient: 'rgba(4,6,14,0.1)', fog: 0,
-    layers: [{ src: 'own/back_seat.png' }],
-    shapes: [
-      // the thing in the road, only while the scare is on
-      ...[
-        box(156, 52, 8, 26, { c: '#c8cbc0', hi: '#eef0e6', sh: '#8a8e84', ol: '#2a2c28' }),
-        box(152, 54, 3, 22, { c: '#b8bbb0', ol: '#2a2c28' }), box(165, 54, 3, 22, { c: '#b8bbb0', ol: '#2a2c28' }),
-        box(156, 41, 9, 12, { c: '#d0d3c8', hi: '#ffffff', sh: '#8a8e84', ol: '#2a2c28' }, 'ell'),
-        box(157, 77, 2, 8, { c: '#a8aba0' }), box(161, 77, 2, 8, { c: '#a8aba0' }),
-        seg(157, 43, 149, 30, '#c8cbc0'), seg(149, 30, 145, 32, '#c8cbc0'), seg(153, 36, 148, 36, '#c8cbc0'),
-        seg(164, 43, 172, 30, '#c8cbc0'), seg(172, 30, 176, 32, '#c8cbc0'), seg(168, 36, 173, 36, '#c8cbc0'),
-      ].map((sh): Shape => ({ ...sh, when: { flags: ['roadThing'] } })),
+    layers: [
+      { src: 'own/back_seat.png', patch: [195, 60, 6, 16] },                                   // the small creature by the road is painted out...
+      { src: 'own/back_seat.png', crop: [195, 60, 6, 16], x: 195, y: 60, when: { flags: ['creature'] } }, // ...and flashes back for a moment
     ],
+    shapes: [],
     lights: [{ x: 50, y: 70, r: 30, color: '#fff0c0', i: 0.35 }],
     onEnter: [{
       when: { notFlags: ['carIntro'] },
@@ -320,7 +304,7 @@ export const prologueScenes: Record<string, Scene> = {
         'You climb in the back, in the middle, where you can see everything.',
         'Marcus drives. Dani has already claimed the passenger seat and the snacks.',
         'The road narrows. The trees close in.',
-      ] },
+      ], then: { flash: ['creature', 1500] } },
     }],
     hotspots: [
       {
