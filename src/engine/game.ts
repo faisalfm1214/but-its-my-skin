@@ -60,11 +60,17 @@ export class Game {
     if (e.take) s.inv = s.inv.filter((i) => !e.take!.includes(i));
     if (e.give && !s.inv.includes(e.give)) { s.inv.push(e.give); this.sound.blip(); }
     this.refresh();
+    if (e.tension !== undefined) this.sound.tension(e.tension);
+    if (e.bats !== undefined) this.sound.bats(e.bats);
+    if (e.sfx === 'shriek') this.sound.shriek();
+    if (e.sfx === 'ring') this.sound.ring();
     if (e.scare) { this.sound.stinger(); this.ui.scare(); }
+    if (e.zoom) { this.sound.stinger(); await this.ui.zoom(...e.zoom); }
     if (e.text) await this.ui.say(Array.isArray(e.text) ? e.text : [e.text]);
     this.save();
     if (e.end) { await this.theEnd(); return; }
-    if (e.goto) await this.enter(e.goto);
+    if (e.goto) await this.enter(e.goto, Boolean(e.zoom));
+    if (e.then) await this.apply(e.then);
   }
 
   private visible(scene: Scene): Hotspot[] { return scene.hotspots.filter((h) => this.check(h.when)); }
@@ -74,13 +80,14 @@ export class Game {
     this.ui.renderInventory(this.state.inv.map((i) => this.items[i]), this.selected);
   }
 
-  private async enter(id: string): Promise<void> {
+  private async enter(id: string, instant = false): Promise<void> {
     const first = this.ui.stage.querySelector('.prop') === null;
-    if (!first) await this.ui.fade(true);
+    if (!first && !instant) await this.ui.fade(true);
     this.state.scene = id; this.selected = null;
     const scene = this.scenes[id];
     this.refresh(); this.sound.ambience(scene.ambience);
-    await this.ui.fade(false);
+    this.sound.tension(scene.tension ?? 0); this.sound.bats(scene.bats ?? false);
+    if (instant) this.ui.resetZoom(); else await this.ui.fade(false);
     this.save();
     await this.run(scene.onEnter);
   }

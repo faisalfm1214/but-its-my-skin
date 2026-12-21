@@ -33,20 +33,7 @@ export class UI {
     this.root.appendChild(this.renderer.canvas);
     this.props = el('div', 'layer', this.root);
     el('div', 'layer vignette', this.root);
-    el('div', 'layer scan', this.root);
-    el('div', 'layer grain', this.root);
-    el('div', 'track', this.root);
     this.flashEl = el('div', 'layer flash', this.root);
-
-    // VHS on-screen display
-    el('div', 'osd osd-l', this.root).textContent = '▶ PLAY';
-    const counter = el('div', 'osd osd-r', this.root);
-    const t0 = Date.now();
-    const tick = (): void => {
-      const s = 192 + Math.floor((Date.now() - t0) / 1000);
-      counter.textContent = `SP ${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    };
-    tick(); setInterval(tick, 1000);
 
     this.caption = el('div', '', this.root); this.caption.id = 'caption';
     this.itemHint = el('div', '', this.root); this.itemHint.id = 'itemhint';
@@ -151,6 +138,19 @@ export class UI {
     const t = this.typing; if (!t) return;
     if (!t.finished) { this.finishTyping(); return; }
     this.typing = undefined; t.done();
+  }
+
+  /** Jump-scare zoom: rush toward a point. The caller then switches scene instantly. */
+  async zoom(x: number, y: number): Promise<void> {
+    this.root.style.transformOrigin = `${x}% ${y}%`;
+    this.root.style.transition = 'transform .45s cubic-bezier(.85,0,1,.5)';
+    this.root.style.transform = 'scale(3.4)';
+    await new Promise((r) => setTimeout(r, 470));
+  }
+
+  resetZoom(): void {
+    this.root.style.transition = 'none'; this.root.style.transform = 'none';
+    this.flashEl.classList.remove('on'); void this.flashEl.offsetWidth; this.flashEl.classList.add('on');
   }
 
   scare(): void {

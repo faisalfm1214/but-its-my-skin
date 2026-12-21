@@ -1,7 +1,7 @@
 import type { Cond, Light, Scene, Shape } from './types';
 
 export const W = 320, H = 180;           // internal resolution: scaled up for the chunky pixel look
-const FPS_MS = 66;                       // ~15 fps, like a tired old tape
+const FPS_MS = 33;                       // ~30 fps
 
 const hex = (c: string): [number, number, number] => {
   const n = parseInt(c.slice(1), 16);
@@ -14,10 +14,10 @@ const mix = (a: string, b: string, t: number): string => {
 };
 const rng = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-/** Draws the scene at low resolution, lights it, then applies the VHS look. */
+/** Draws the scene at low resolution and lights it. */
 export class Renderer {
   readonly canvas = document.createElement('canvas');
-  private ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
+  private ctx = this.canvas.getContext('2d')!;
   private light = document.createElement('canvas');
   private lctx = this.light.getContext('2d')!;
   private scene?: Scene;
@@ -61,6 +61,7 @@ export class Renderer {
     if (s.k === 'rect') c.fillRect(x, y, w, h);
     else if (s.k === 'ell') { c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill(); }
     else if (s.k === 'tri') this.tri(x, y, w, h);
+    else if (s.k === 'stal') { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w / 2, y + h); c.closePath(); c.fill(); }
     else { // pine: three stacked tiers and a trunk
       c.fillRect(x + Math.floor(w * 0.45), y + Math.floor(h * 0.8), Math.max(2, Math.floor(w * 0.1)), Math.ceil(h * 0.2));
       for (let i = 0; i < 3; i++) {
@@ -103,7 +104,7 @@ export class Renderer {
 
     if (s.fog) for (let i = 0; i < 3; i++) {
       const x = ((t * (3 + i * 2) + i * 110) % (W + 160)) - 80;
-      c.fillStyle = `rgba(150,170,190,${0.09 * s.fog})`;
+      c.fillStyle = `rgba(${s.fogColor ?? '150,170,190'},${0.09 * s.fog})`;
       c.beginPath(); c.ellipse(x, H * (0.52 + i * 0.12), 90, 11 + i * 3, 0, 0, Math.PI * 2); c.fill();
     }
 
@@ -120,23 +121,5 @@ export class Renderer {
     c.globalCompositeOperation = 'lighter';
     for (const ll of lights) this.pool(c, (ll.x / 100) * W, (ll.y / 100) * H, (ll.r / 100) * W * 0.8 * wob(ll), (a) => rgba(ll.color, a * 0.22), ll.i);
     c.globalCompositeOperation = 'source-over';
-
-    this.vhs();
-  }
-
-  private vhs(): void {
-    const c = this.ctx;
-    if (Math.random() < 0.05) { // tracking glitch: a band of the picture slips sideways
-      const y = Math.floor(Math.random() * (H - 12)), hgt = 3 + Math.floor(Math.random() * 9), dx = Math.floor(Math.random() * 16 - 8);
-      c.drawImage(this.canvas, 0, y, W, hgt, dx, y, W, hgt);
-    }
-    const img = c.getImageData(0, 0, W, H), src = img.data, out = new Uint8ClampedArray(src);
-    for (let y = 0; y < H; y++) for (let x = 1; x < W - 1; x++) { // RGB split: red leans left, blue leans right
-      const i = (y * W + x) * 4;
-      out[i] = src[i - 4]; out[i + 2] = src[i + 6];
-    }
-    img.data.set(out); c.putImageData(img, 0, 0);
-    c.fillStyle = 'rgba(255,255,255,.25)'; // head-switching noise along the bottom edge
-    for (let x = 0; x < W; x += 2) if (Math.random() < 0.18) c.fillRect(x, H - 1 - Math.floor(Math.random() * 2), 1 + Math.floor(Math.random() * 6), 1);
   }
 }

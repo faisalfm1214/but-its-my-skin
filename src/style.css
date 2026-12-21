@@ -10,21 +10,10 @@ body { display: grid; place-items: center; }
 .prop { position: absolute; cursor: pointer; display: grid; place-items: end center; font-size: calc(var(--u) * 1.8); color: transparent;
   text-shadow: none; padding-bottom: .2em; text-align: center; line-height: 1.1; border-radius: calc(var(--u) * .6); }
 .prop:hover { background: rgba(255, 240, 180, .07); }
-.scan { pointer-events: none; mix-blend-mode: multiply;
-  background: repeating-linear-gradient(transparent 0 calc(var(--u) * .3), rgba(0,0,0,.32) calc(var(--u) * .3) calc(var(--u) * .6)); }
-.track { position: absolute; left: 0; right: 0; top: -8%; height: 6%; pointer-events: none;
-  background: linear-gradient(transparent, rgba(255,255,255,.1) 50%, transparent); animation: roll 9s linear infinite; }
-@keyframes roll { to { transform: translateY(1800%); } }
-.osd { position: absolute; top: calc(var(--u) * 1.4); font-size: calc(var(--u) * 2.4); color: #e8ffe8; letter-spacing: .12em; pointer-events: none;
-  text-shadow: calc(var(--u) * .25) 0 rgba(255,0,60,.75), calc(var(--u) * -.25) 0 rgba(0,220,255,.75); opacity: .85; }
-.osd-l { left: calc(var(--u) * 1.6); }
-.osd-r { right: calc(var(--u) * 1.6); }
 .prop.pulse { color: #fff; text-shadow: 0 0 4px #000; outline: calc(var(--u) * .25) dashed rgba(255, 230, 150, .85); animation: pulse 1s ease-in-out 3; }
 @keyframes pulse { 50% { outline-color: rgba(255,230,150,.1); } }
 .vignette { pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(0,0,0,.85) 100%); animation: flicker 6s infinite; }
 @keyframes flicker { 0%,100% { opacity: 1 } 47% { opacity: 1 } 48% { opacity: .75 } 50% { opacity: 1 } 83% { opacity: .9 } 85% { opacity: 1 } }
-.grain { pointer-events: none; opacity: .08; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
 .shake { animation: shake .45s; }
 @keyframes shake { 20% { transform: translate(-1.2%, .8%) } 40% { transform: translate(1.4%, -1%) } 60% { transform: translate(-.8%, -.6%) } 80% { transform: translate(.8%, .6%) } }
 .flash { background: #fff; pointer-events: none; opacity: 0; }
@@ -35,7 +24,7 @@ body { display: grid; place-items: center; }
 #caption.on { opacity: .9; }
 #textbox { position: absolute; left: 2.5%; right: 2.5%; bottom: calc(var(--u) * 1.6); height: calc(var(--u) * 12.5); padding: calc(var(--u) * 2.2) calc(var(--u) * 2.4) calc(var(--u) * 1.2);
   background: rgba(4,6,12,.9); border: calc(var(--u) * .35) solid #d8d2c4; box-shadow: 0 0 0 calc(var(--u) * .35) #000, 0 0 calc(var(--u) * 2) rgba(0,0,0,.8);
-  font-size: calc(var(--u) * 2.4); line-height: 1.35; display: none; z-index: 5; text-shadow: calc(var(--u) * .15) 0 rgba(255,0,60,.5), calc(var(--u) * -.15) 0 rgba(0,220,255,.5); }
+  font-size: calc(var(--u) * 2.4); line-height: 1.35; display: none; z-index: 5; }
 #textbox.on { display: block; }
 #textbox .who { position: absolute; top: calc(var(--u) * -3.4); left: calc(var(--u) * 2); padding: 0 calc(var(--u) * 1.4); height: calc(var(--u) * 3.4);
   line-height: calc(var(--u) * 3); background: #d8d2c4; color: #000; font-size: calc(var(--u) * 2.2); text-shadow: none; display: none; }
@@ -52,7 +41,7 @@ body { display: grid; place-items: center; }
 .btn { font: inherit; color: var(--ink); background: rgba(20,20,20,.85); border: 1px solid rgba(216,210,196,.35); border-radius: 6px;
   min-width: calc(var(--u) * 5.5); height: calc(var(--u) * 5.5); font-size: calc(var(--u) * 2.4); cursor: pointer; padding: 0 .6em; }
 .screen { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: calc(var(--u) * 1.6); z-index: 20; }
-.screen h1 { margin: 0; font-weight: 400; font-size: calc(var(--u) * 7); letter-spacing: .04em; text-shadow: calc(var(--u) * .5) 0 rgba(255,0,60,.8), calc(var(--u) * -.5) 0 rgba(0,220,255,.8); }
+.screen h1 { margin: 0; font-weight: 400; font-size: calc(var(--u) * 7); letter-spacing: .04em; text-shadow: 0 0 calc(var(--u) * 2) rgba(138,28,28,.9); }
 .screen p { margin: 0; font-size: calc(var(--u) * 2.2); opacity: .7; max-width: 70%; }
 .screen .btn { height: auto; padding: .5em 1.6em; font-size: calc(var(--u) * 3); }
 .fade { transition: opacity .8s; }

@@ -8,13 +8,13 @@ A short point-and-click horror game for the browser, playable on desktop and pho
 
 ## About
 
-- VHS / pixel look: the scene renders at 320×180 and is scaled up, with dynamic lighting (moonlight, fire, a flashlight that follows your cursor or finger), fog, scanlines, RGB split, tracking glitches and a tape counter.
+- Pixel look: the scene renders at 320×180 and is scaled up, with dynamic lighting (moonlight, embers, a flashlight that follows your cursor or finger) and drifting fog.
 - Touch first: tap to interact, tap items to select and use them. The ◉ button highlights everything you can interact with.
 - Dialogue appears in a game-style text box at the bottom of the screen, with name tags for speakers.
-- Procedural audio (wind, drone, stingers), so there are no audio files yet.
+- Procedural audio (wind, a score that builds with tension and a heartbeat, bats, jump-scare stingers), so there are no audio files yet.
 - Progress saves automatically in the browser.
 
-Status: early vertical slice (the campsite and the woods). Art is generated from simple shapes and lights, and will be replaced with hand-made pixel art scene by scene.
+Status: early vertical slice: the campsite, the woods, the cave (with the first jump scare) and the way out. Art is generated from simple shapes and lights, and will be replaced with hand-made pixel art scene by scene.
 
 ## Tech
 

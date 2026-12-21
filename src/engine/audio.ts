@@ -4,6 +4,12 @@ export class Sound {
   private master?: GainNode;
   private windFilter?: BiquadFilterNode;
   private droneGain?: GainNode;
+  private dissGain?: GainNode;
+  private toneGain?: GainNode;
+  private tone?: OscillatorNode;
+  private beatTimer?: number;
+  private batTimer?: number;
+  private level = 0;
   muted = false;
 
   start(): void {
@@ -39,12 +45,109 @@ export class Sound {
     }
     this.droneGain.connect(this.master);
     noise.start(); lfo.start();
+
+    // the score: a rotten low tritone plus one thin, wavering high note. Both are silent until tension() raises them.
+    const low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 320;
+    this.dissGain = ctx.createGain(); this.dissGain.gain.value = 0;
+    for (const f of [73.4, 103.8]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(low); o.start(); }
+    low.connect(this.dissGain).connect(this.master);
+    this.tone = ctx.createOscillator(); this.tone.frequency.value = 622;
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.5;
+    const vibAmt = ctx.createGain(); vibAmt.gain.value = 6;
+    vib.connect(vibAmt).connect(this.tone.frequency);
+    this.toneGain = ctx.createGain(); this.toneGain.gain.value = 0;
+    this.tone.connect(this.toneGain).connect(this.master);
+    this.tone.start(); vib.start();
+  }
+
+  /** 0 = calm, 1 = unbearable. Raises the drone, the thin note and the heartbeat. */
+  tension(level: number): void {
+    this.level = level;
+    clearTimeout(this.beatTimer); this.beatTimer = undefined;
+    if (this.ctx && this.dissGain && this.toneGain && this.tone) {
+      const t = this.ctx.currentTime + 2.5;
+      this.dissGain.gain.linearRampToValueAtTime(level * 0.16, t);
+      this.toneGain.gain.linearRampToValueAtTime(level * level * 0.05, t);
+      this.tone.frequency.linearRampToValueAtTime(600 + 380 * level, t);
+    }
+    if (level > 0.2) {
+      const loop = (): void => {
+        this.thump();
+        this.beatTimer = window.setTimeout(loop, (1300 - 750 * this.level) );
+      };
+      this.beatTimer = window.setTimeout(loop, 600) as unknown as number;
+    }
+  }
+
+  private thump(): void {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    for (const d of [0, 0.16]) {
+      const t = ctx.currentTime + d, o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+      g.gain.setValueAtTime(0.3 * (0.4 + this.level * 0.6), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.2);
+    }
+  }
+
+  /** Bats: short, very high chirps from random places around you. */
+  bats(on: boolean): void {
+    clearTimeout(this.batTimer); this.batTimer = undefined;
+    if (!on) return;
+    const loop = (): void => {
+      this.chirp();
+      this.batTimer = window.setTimeout(loop, 250 + Math.random() * 1400) as unknown as number;
+    };
+    loop();
+  }
+
+  private chirp(): void {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx, pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 2 - 1;
+    pan.connect(this.master);
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const t = ctx.currentTime + i * 0.09, o = ctx.createOscillator(), g = ctx.createGain();
+      const f = 3800 + Math.random() * 1800;
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.06);
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      o.connect(g).connect(pan); o.start(t); o.stop(t + 0.08);
+    }
+  }
+
+  /** The exit scare: a thin, cracking wail, two sawtooth voices a hair apart, sliding upward. */
+  shriek(): void {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4;
+    bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(2200, t + 1.5);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.08);
+    g.gain.setValueAtTime(0.3, t + 1.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6); // cuts off, abruptly
+    const trem = ctx.createOscillator(); trem.frequency.value = 17;
+    const tg = ctx.createGain(); tg.gain.value = 0.12; trem.connect(tg).connect(g.gain);
+    for (const [f0, f1] of [[620, 1250], [655, 1310]]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 1.4);
+      o.connect(bp); o.start(t); o.stop(t + 1.7);
+    }
+    bp.connect(g).connect(this.master); trem.start(t); trem.stop(t + 1.7);
+    this.stinger();
+  }
+
+  /** The high ringing silence after a shock. */
+  ring(): void {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.frequency.value = 3150;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5);
+    o.connect(g).connect(this.master); o.start(t); o.stop(t + 4.6);
   }
 
   ambience(kind: 'camp' | 'woods' | 'cave'): void {
     if (!this.ctx || !this.windFilter || !this.droneGain) return;
     const t = this.ctx.currentTime + 1.5;
-    const cfg = { camp: [600, 0.025], woods: [350, 0.05], cave: [180, 0.09] }[kind];
+    const cfg = { camp: [600, 0.025], woods: [350, 0.05], cave: [160, 0.06] }[kind];
     this.windFilter.frequency.linearRampToValueAtTime(cfg[0], t);
     this.droneGain.gain.linearRampToValueAtTime(cfg[1], t);
   }
@@ -64,6 +167,10 @@ export class Sound {
     o.type = 'sawtooth'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(40, t + 1.2);
     g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.3);
     o.connect(g).connect(this.master); o.start(t); o.stop(t + 1.4);
+    const n = ctx.createBufferSource(), nb = ctx.createBuffer(1, ctx.sampleRate * 0.4, ctx.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
+    n.buffer = nb; const ng = ctx.createGain(); ng.gain.value = 0.5;
+    n.connect(ng).connect(this.master); n.start(t);
   }
 
   setMuted(m: boolean): void {

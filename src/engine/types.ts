@@ -19,6 +19,11 @@ export interface Effect {
   scare?: boolean;     // stinger + screen shake + flash
   goto?: string;       // scene id
   end?: boolean;       // show the end card
+  tension?: number;    // 0..1: how far the score has built (heartbeat, dissonance)
+  bats?: boolean;      // bats chirping
+  sfx?: 'shriek' | 'ring';
+  zoom?: [number, number]; // jump-scare zoom toward this point (% of stage), then goto is instant
+  then?: Effect;       // runs after this one finishes (lets sound land between lines of text)
 }
 
 /** First rule whose `when` holds is the one that runs. */
@@ -37,7 +42,7 @@ export interface Hotspot {
 
 /** A pixel-art prop. Coordinates are percentages of the stage, like hotspots. */
 export interface Shape {
-  k: 'rect' | 'ell' | 'tri' | 'pine';
+  k: 'rect' | 'ell' | 'tri' | 'pine' | 'stal';
   x: number; y: number; w: number; h: number;
   c: string;          // fill colour
   hi?: string;        // 1px highlight on the lit edge
@@ -61,6 +66,9 @@ export interface Scene {
   horizon: number;                   // % from top where ground starts
   ambient: string;                   // darkness laid over everything (rgba)
   fog?: number;                      // 0..1
+  fogColor?: string;                 // 'r,g,b' (the cave haze is sickly green)
+  tension?: number;                  // baseline score tension while in this scene
+  bats?: boolean;
   stars?: boolean;
   shapes: Shape[];
   lights: Light[];
