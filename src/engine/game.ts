@@ -1,0 +1,122 @@
+import type { Combo, Cond, Effect, Hotspot, Item, Rule, Scene, State } from './types';
+import type { UI } from './ui';
+import type { Sound } from './audio';
+
+const SAVE_KEY = 'but-its-my-skin:save:v1';
+const NEW_STATE = (start: string): State => ({ scene: start, inv: [], flags: [] });
+
+export class Game {
+  state: State;
+  private selected: string | null = null;
+  private busy = false;
+
+  constructor(
+    private ui: UI,
+    private sound: Sound,
+    private scenes: Record<string, Scene>,
+    private items: Record<string, Item>,
+    private combos: Combo[],
+    private startScene: string,
+  ) {
+    this.state = NEW_STATE(startScene);
+    ui.onHotspot = (h) => void this.tap(h);
+    ui.onItem = (id) => void this.tapItem(id);
+    ui.renderer.check = (c) => this.check(c);
+    ui.renderer.flashOn = () => this.state.flags.includes('light');
+  }
+
+  static hasSave(): boolean { return localStorage.getItem(SAVE_KEY) !== null; }
+
+  async start(loadSave: boolean): Promise<void> {
+    this.state = NEW_STATE(this.startScene);
+    if (loadSave) {
+      try { this.state = { ...this.state, ...JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') }; } catch { /* corrupt save: start fresh */ }
+    } else {
+      localStorage.removeItem(SAVE_KEY);
+    }
+    await this.enter(this.state.scene);
+  }
+
+  private save(): void { localStorage.setItem(SAVE_KEY, JSON.stringify(this.state)); }
+
+  private check(c?: Cond): boolean {
+    if (!c) return true;
+    const { inv, flags } = this.state;
+    return (c.has ?? []).every((i) => inv.includes(i))
+      && (c.notHas ?? []).every((i) => !inv.includes(i))
+      && (c.flags ?? []).every((f) => flags.includes(f))
+      && (c.notFlags ?? []).every((f) => !flags.includes(f));
+  }
+
+  private async run(rules: Rule[] | undefined): Promise<void> {
+    const rule = rules?.find((r) => this.check(r.when));
+    if (rule) await this.apply(rule.do);
+  }
+
+  private async apply(e: Effect): Promise<void> {
+    const s = this.state;
+    for (const f of e.set ?? []) if (!s.flags.includes(f)) s.flags.push(f);
+    if (e.clear) s.flags = s.flags.filter((f) => !e.clear!.includes(f));
+    if (e.take) s.inv = s.inv.filter((i) => !e.take!.includes(i));
+    if (e.give && !s.inv.includes(e.give)) { s.inv.push(e.give); this.sound.blip(); }
+    this.refresh();
+    if (e.scare) { this.sound.stinger(); this.ui.scare(); }
+    if (e.text) await this.ui.say(Array.isArray(e.text) ? e.text : [e.text]);
+    this.save();
+    if (e.end) { await this.theEnd(); return; }
+    if (e.goto) await this.enter(e.goto);
+  }
+
+  private visible(scene: Scene): Hotspot[] { return scene.hotspots.filter((h) => this.check(h.when)); }
+
+  private refresh(): void {
+    this.ui.showScene(this.scenes[this.state.scene], this.visible(this.scenes[this.state.scene]));
+    this.ui.renderInventory(this.state.inv.map((i) => this.items[i]), this.selected);
+  }
+
+  private async enter(id: string): Promise<void> {
+    const first = this.ui.stage.querySelector('.prop') === null;
+    if (!first) await this.ui.fade(true);
+    this.state.scene = id; this.selected = null;
+    const scene = this.scenes[id];
+    this.refresh(); this.sound.ambience(scene.ambience);
+    await this.ui.fade(false);
+    this.save();
+    await this.run(scene.onEnter);
+  }
+
+  private async tap(h: Hotspot): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      if (this.selected) {
+        const rules = h.onUse?.[this.selected];
+        this.selected = null;
+        if (rules && rules.some((r) => this.check(r.when))) await this.run(rules);
+        else await this.ui.say(["That won't work."]);
+      } else {
+        await this.run(h.onTap);
+      }
+    } finally { this.busy = false; this.refresh(); }
+  }
+
+  private async tapItem(id: string): Promise<void> {
+    if (this.busy) return;
+    if (this.selected === id) this.selected = null;
+    else if (this.selected) {
+      const a = this.selected, b = id; this.selected = null;
+      const combo = this.combos.find((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a));
+      this.busy = true;
+      try { await (combo ? this.apply(combo.do) : this.ui.say(["They don't go together."])); }
+      finally { this.busy = false; }
+    } else this.selected = id;
+    this.refresh();
+  }
+
+  private async theEnd(): Promise<void> {
+    await this.ui.fade(true);
+    await this.ui.screen('To be continued...', 'Thanks for playing this early build.', ['Play again']);
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  }
+}

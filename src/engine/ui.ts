@@ -1,0 +1,179 @@
+import type { Hotspot, Item, Line, Scene } from './types';
+import { Renderer } from './render';
+
+const el = <T extends HTMLElement>(tag: string, cls = '', parent?: HTMLElement): T => {
+  const e = document.createElement(tag) as T;
+  if (cls) e.className = cls;
+  parent?.appendChild(e);
+  return e;
+};
+
+/** All DOM work lives here, so the game logic stays free of it. */
+export class UI {
+  readonly stage: HTMLElement;
+  readonly renderer = new Renderer();
+  private root: HTMLElement;
+  private props: HTMLElement;
+  private flashEl: HTMLElement;
+  private caption: HTMLElement;
+  private textbox: HTMLElement;
+  private nameTag: HTMLElement;
+  private body: HTMLElement;
+  private more: HTMLElement;
+  private inv: HTMLElement;
+  private itemHint: HTMLElement;
+  private typing?: { full: string; done: () => void; timer: number; finished: boolean };
+  onHotspot: (h: Hotspot) => void = () => {};
+  onItem: (id: string) => void = () => {};
+  onMute: () => boolean = () => false;
+
+  constructor(stage: HTMLElement) {
+    this.stage = stage;
+    this.root = el('div', 'layer', stage);
+    this.root.appendChild(this.renderer.canvas);
+    this.props = el('div', 'layer', this.root);
+    el('div', 'layer vignette', this.root);
+    el('div', 'layer scan', this.root);
+    el('div', 'layer grain', this.root);
+    el('div', 'track', this.root);
+    this.flashEl = el('div', 'layer flash', this.root);
+
+    // VHS on-screen display
+    el('div', 'osd osd-l', this.root).textContent = '▶ PLAY';
+    const counter = el('div', 'osd osd-r', this.root);
+    const t0 = Date.now();
+    const tick = (): void => {
+      const s = 192 + Math.floor((Date.now() - t0) / 1000);
+      counter.textContent = `SP ${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    };
+    tick(); setInterval(tick, 1000);
+
+    this.caption = el('div', '', this.root); this.caption.id = 'caption';
+    this.itemHint = el('div', '', this.root); this.itemHint.id = 'itemhint';
+    this.inv = el('div', '', this.root); this.inv.id = 'inv';
+
+    this.textbox = el('div', '', this.root); this.textbox.id = 'textbox';
+    this.nameTag = el('div', 'who', this.textbox);
+    this.body = el('div', 'body', this.textbox);
+    this.more = el('span', 'more', this.textbox); this.more.textContent = '▼';
+    this.textbox.addEventListener('pointerdown', () => this.advance());
+
+    const btns = el('div', 'btns', this.root);
+    const hint = el<HTMLButtonElement>('button', 'btn', btns); hint.textContent = '◉'; hint.title = 'Show interactive spots';
+    hint.addEventListener('click', () => this.props.querySelectorAll('.prop').forEach((p) => {
+      p.classList.remove('pulse'); void (p as HTMLElement).offsetWidth; p.classList.add('pulse');
+    }));
+    const mute = el<HTMLButtonElement>('button', 'btn', btns); mute.textContent = '🔊';
+    mute.addEventListener('click', () => { mute.textContent = this.onMute() ? '🔇' : '🔊'; });
+    const fs = el<HTMLButtonElement>('button', 'btn', btns); fs.textContent = '⛶';
+    fs.addEventListener('click', () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen?.().catch(() => {});
+    });
+
+    // the flashlight follows the finger or cursor
+    const point = (e: PointerEvent): void => {
+      const r = stage.getBoundingClientRect();
+      this.renderer.setPointer((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    };
+    stage.addEventListener('pointermove', point);
+    stage.addEventListener('pointerdown', point);
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.renderer.start();
+  }
+
+  /** Keep a 16:9 play area that fits any screen; --u is 1% of its width. */
+  private resize(): void {
+    const w = Math.min(window.innerWidth, (window.innerHeight * 16) / 9);
+    this.stage.style.width = `${w}px`;
+    this.stage.style.height = `${(w * 9) / 16}px`;
+    this.stage.style.setProperty('--u', `${w / 100}px`);
+  }
+
+  showScene(scene: Scene, visible: Hotspot[]): void {
+    this.renderer.setScene(scene);
+    this.props.replaceChildren();
+    for (const h of visible) {
+      const p = el('div', 'prop', this.props);
+      const [x, y, w, hh] = h.rect;
+      p.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
+      p.textContent = h.label;
+      p.addEventListener('pointerenter', () => { this.caption.textContent = h.label; this.caption.classList.add('on'); });
+      p.addEventListener('pointerleave', () => this.caption.classList.remove('on'));
+      p.addEventListener('click', () => { this.caption.classList.remove('on'); this.onHotspot(h); });
+    }
+  }
+
+  renderInventory(items: Item[], selected: string | null): void {
+    this.inv.replaceChildren();
+    for (const it of items) {
+      const s = el('div', `slot${it.id === selected ? ' sel' : ''}`, this.inv);
+      s.textContent = it.icon; s.title = it.name;
+      s.addEventListener('click', () => this.onItem(it.id));
+    }
+    const sel = items.find((i) => i.id === selected);
+    this.itemHint.textContent = sel ? `${sel.name} — ${sel.desc}` : '';
+  }
+
+  /** Dialogue box along the bottom. Tap once to finish a line, again to continue. */
+  async say(lines: Line[]): Promise<void> {
+    this.textbox.classList.add('on');
+    for (const line of lines) {
+      const who = typeof line === 'string' ? '' : line.who;
+      const full = typeof line === 'string' ? line : line.text;
+      this.nameTag.textContent = who;
+      this.nameTag.style.display = who ? 'block' : 'none';
+      this.textbox.classList.toggle('speech', Boolean(who));
+      await new Promise<void>((done) => {
+        this.body.textContent = ''; this.more.style.visibility = 'hidden';
+        let i = 0;
+        this.typing = {
+          full, done, finished: false,
+          timer: window.setInterval(() => {
+            this.body.textContent = full.slice(0, ++i);
+            if (i >= full.length) this.finishTyping();
+          }, 28),
+        };
+      });
+    }
+    this.textbox.classList.remove('on');
+  }
+
+  private finishTyping(): void {
+    const t = this.typing; if (!t) return;
+    clearInterval(t.timer); t.finished = true;
+    this.body.textContent = t.full; this.more.style.visibility = 'visible';
+  }
+
+  private advance(): void {
+    const t = this.typing; if (!t) return;
+    if (!t.finished) { this.finishTyping(); return; }
+    this.typing = undefined; t.done();
+  }
+
+  scare(): void {
+    this.root.classList.remove('shake'); this.flashEl.classList.remove('on');
+    void this.root.offsetWidth;
+    this.root.classList.add('shake'); this.flashEl.classList.add('on');
+  }
+
+  async fade(out: boolean): Promise<void> {
+    this.root.style.transition = 'opacity .5s'; this.root.style.opacity = out ? '0' : '1';
+    await new Promise((r) => setTimeout(r, 520));
+  }
+
+  /** Full-screen card (title, end). Resolves with the label of the button pressed. */
+  screen(title: string, body: string, buttons: string[]): Promise<string> {
+    return new Promise((resolve) => {
+      const s = el('div', 'screen', this.stage);
+      el('h1', '', s).textContent = title;
+      if (body) el('p', '', s).textContent = body;
+      for (const b of buttons) {
+        const btn = el<HTMLButtonElement>('button', 'btn', s); btn.textContent = b;
+        btn.addEventListener('click', () => { s.remove(); resolve(b); });
+      }
+    });
+  }
+}
