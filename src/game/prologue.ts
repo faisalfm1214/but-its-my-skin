@@ -15,47 +15,6 @@ const M = (text: string) => ({ who: 'MARCUS', text });
 const D = (text: string) => ({ who: 'DANI', text });
 const you = (text: string) => ({ who: 'YOU', text });
 
-// ───────── the friends ─────────
-const SKIN = { c: '#c89a78', hi: '#e0b896', sh: '#9a7258', ol: '#1a100c' };
-
-/** Facing us, seated. (cx, cy) is the centre of the head. */
-const person = (cx: number, cy: number, who: 'marcus' | 'dani'): Shape[] => {
-  const marcus = who === 'marcus';
-  const out: Shape[] = [];
-  const shirt = marcus ? '#8a2020' : '#3f7a56', shirtHi = marcus ? '#b84a4a' : '#6aa882', shirtSh = marcus ? '#561212' : '#285038';
-  const hair = marcus ? '#1c1410' : '#2e1c12';
-  if (!marcus) out.push(box(cx - 13, cy - 8, 6, 32, { c: hair, ol: '#0a0604' }), box(cx + 7, cy - 8, 6, 32, { c: hair, ol: '#0a0604' })); // long hair behind
-  out.push(box(cx - 18, cy + 11, 36, 34, { c: shirt, hi: shirtHi, sh: shirtSh, ol: '#150808', tex: 0.04 }, 'ell'));                       // torso
-  if (marcus) for (const dx of [-10, -2, 6]) out.push(box(cx + dx, cy + 13, 2, 26, { c: '#1e0a0a' }));                                  // flannel stripes
-  else out.push(box(cx - 11, cy + 9, 22, 9, { c: shirtSh, ol: '#150808' }, 'ell'));                                                    // hoodie collar
-  out.push(box(cx - 3, cy + 7, 6, 6, { c: SKIN.sh }));                                                                                   // neck
-  out.push(box(cx - 8, cy - 9, 16, 18, { ...SKIN, tex: 0 }, 'ell'));                                                                      // head
-  out.push(box(cx - 9, cy - 13, 18, 10, { c: hair, hi: marcus ? '#3a2a20' : '#4a3428', ol: '#0a0604' }, 'ell'));                         // hair
-  out.push(box(cx - 5, cy - 2, 2, 2, { c: '#14100c' }), box(cx + 3, cy - 2, 2, 2, { c: '#14100c' }));                                    // eyes
-  out.push(box(cx - 6, cy - 5, 4, 1, { c: hair }), box(cx + 2, cy - 5, 4, 1, { c: hair }));                                              // brows
-  out.push(box(cx - 3, cy + 4, 6, 1, { c: '#7a3a30' }));                                                                                 // mouth
-  if (marcus) out.push(box(cx - 7, cy + 3, 14, 6, { c: '#3a2a22', tex: 0.5 }, 'ell'));                                                  // stubble
-  out.push(box(cx - 22, cy + 17, 7, 24, { c: shirt, sh: shirtSh, ol: '#150808' }), box(cx + 15, cy + 17, 7, 24, { c: shirt, sh: shirtSh, ol: '#150808' })); // arms
-  out.push(box(cx - 22, cy + 39, 7, 5, { ...SKIN }, 'ell'), box(cx + 15, cy + 39, 7, 5, { ...SKIN }, 'ell'));                           // hands
-  if (marcus) out.push(box(cx + 15, cy + 36, 7, 3, { c: '#cfd8e0', hi: '#ffffff', ol: '#1a1e22' }));                                     // the watch
-  out.push(box(cx - 22, cy + 36, 7, 2, { c: '#d06080' }), box(cx - 22, cy + 38, 7, 1, { c: '#e0b040' }));                                 // woven bracelet
-  return out;
-};
-
-/** From behind, in a car seat. */
-const seatBack = (cx: number, who: 'marcus' | 'dani'): Shape[] => {
-  const marcus = who === 'marcus';
-  const hair = marcus ? '#1c1410' : '#2e1c12';
-  return [
-    box(cx - 42, 96, 84, 84, { c: '#1c1f26', hi: '#2e323c', sh: '#101216', ol: '#07080a' }),                                             // seat back
-    box(cx - 18, 82, 36, 26, { c: '#23262e', hi: '#363a46', ol: '#07080a' }),                                                            // headrest
-    box(cx - 30, 98, 60, 44, marcus ? { c: '#7a1c1c', hi: '#a84040', sh: '#4e1010', ol: '#150606', tex: 0.04 } : { c: '#3a6a4a', hi: '#5c9672', sh: '#244432', ol: '#0a1a10', tex: 0.04 }, 'ell'), // shoulders
-    box(cx - 5, 84, 10, 14, { c: SKIN.sh, ol: SKIN.ol }),                                                                                  // neck
-    box(cx - 17, 48, 34, 44, { c: hair, hi: marcus ? '#3a2a20' : '#4a3428', sh: '#0a0604', ol: '#050302', tex: 0.12 }, 'ell'),           // back of the head
-    ...(marcus ? [box(cx + 15, 70, 4, 8, SKIN, 'ell')] : [box(cx - 19, 62, 38, 70, { c: hair, hi: '#4a3428', sh: '#1a0e08', ol: '#050302', tex: 0.1 }, 'ell')]), // an ear / long hair down her back
-  ];
-};
-
 // ───────── items ─────────
 export const prologueItems: Record<string, Item> = {
   sleeping_bag: { id: 'sleeping_bag', name: 'Sleeping bag', icon: '🛏️', desc: 'It smells like every trip you have ever taken.' },
@@ -107,11 +66,8 @@ const ROAD_SCARE: Effect = {
           ],
           then: {
             clear: ['stopped'],
-            text: [
-              'By the time you reach the ridge, the last of the light is gone.',
-              'You pitch the tents by headlamp, laughing a little too loudly, and crawl into your sleeping bags before anyone says what they are thinking.',
-            ],
-            then: { reset: true, card: 'The next morning', goto: 'camp' },
+            text: ['By the time you reach the ridge, the last of the light is gone.'],
+            then: { reset: true, goto: 'arrival' },
           },
         },
       },
@@ -151,38 +107,10 @@ export const prologueScenes: Record<string, Scene> = {
   livingroom: {
     id: 'livingroom', name: 'Marcus\u2019s Place', ambience: 'house',
     sky: ['#26192a', '#43304a'], ground: ['#3a2818', '#160e07'], horizon: 70,
-    ambient: 'rgba(8,5,12,0.55)', fog: 0.15,
-    shapes: [
-      // window with a quiet night outside
-      box(236, 24, 62, 58, { c: '#1a1218', ol: '#07050a' }),
-      box(240, 28, 54, 50, { c: '#0b1a34' }),
-      box(272, 34, 9, 9, { c: '#eef2ff', hi: '#ffffff' }, 'ell'),
-      ...[246, 262, 278].map((x): Shape => box(x, 56, 16, 22, { c: '#050a10' }, 'tri')),
-      box(266, 24, 2, 58, { c: '#1a1218' }),
-      // the trip map on the wall
-      box(118, 26, 44, 30, { c: '#cdbf98', hi: '#e8dcb8', sh: '#a89870', ol: '#2a2014' }),
-      seg(124, 48, 140, 38, '#6a8a5a'), seg(140, 38, 150, 44, '#6a8a5a'), seg(150, 44, 156, 32, '#6a8a5a'),
-      box(146, 36, 3, 3, { c: '#a02a2a' }, 'ell'),
-      // rug, couch, table
-      box(60, 130, 200, 38, { c: '#2a3a4a', sh: '#1c2836', ol: '#0e141c', tex: 0.05 }, 'ell'),
-      box(52, 70, 216, 50, { c: '#5a3a2c', hi: '#7e5846', sh: '#3a2418', ol: '#150c08', tex: 0.04 }),
-      box(44, 80, 20, 58, { c: '#4a2e22', hi: '#6a4636', ol: '#150c08' }), box(256, 80, 20, 58, { c: '#4a2e22', sh: '#2e1c14', ol: '#150c08' }),
-      ...person(120, 70, 'marcus'),
-      ...person(202, 70, 'dani'),
-      box(62, 104, 196, 30, { c: '#6c4838', hi: '#8e6652', sh: '#442a1e', ol: '#150c08' }),
-      box(82, 134, 156, 12, { c: '#4a3220', hi: '#7a5a3a', sh: '#2e1e12', ol: '#120a05' }),
-      box(86, 144, 6, 14, { c: '#2e1e12' }), box(228, 144, 6, 14, { c: '#2e1e12' }),
-      box(126, 127, 52, 8, { c: '#c8b090', hi: '#e8d8b8', sh: '#9a8668', ol: '#2a2014' }),       // pizza box
-      box(138, 124, 16, 6, { c: '#e0a040', hi: '#f0c868', ol: '#6a3a10' }, 'ell'),
-      box(96, 124, 6, 10, { c: '#a02a2a', hi: '#d05a5a', ol: '#1a0606' }), box(214, 124, 6, 10, { c: '#2a5a8a', hi: '#5a8ab8', ol: '#06101a' }),
-      // lamp
-      box(28, 60, 3, 72, { c: '#2a2018' }), box(14, 42, 32, 20, { c: '#f0cc88', hi: '#fff0c0', sh: '#c89850', ol: '#4a3010' }, 'tri'),
-    ],
-    lights: [
-      { x: 10, y: 28, r: 62, color: '#ffb878', i: 1 },
-      { x: 88, y: 30, r: 34, color: '#6f8fff', i: 0.45 },
-      { x: 52, y: 52, r: 40, color: '#ffb878', i: 0.4 },
-    ],
+    ambient: 'rgba(4,3,8,0.12)', fog: 0,
+    layers: [{ src: 'own/the_house.png' }],
+    shapes: [],
+    lights: [{ x: 52, y: 64, r: 30, color: '#ff8a30', i: 0.5, kind: 'fire' }],
     onEnter: [{
       when: { notFlags: ['talked'] },
       do: {
@@ -339,34 +267,53 @@ export const prologueScenes: Record<string, Scene> = {
     ],
   },
 
+  // Night: the first camp, before everything goes wrong
+  arrival: {
+    id: 'arrival', name: 'Pinewood Ridge', ambience: 'camp',
+    sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 70,
+    ambient: 'rgba(2,3,8,0.1)', fog: 0,
+    layers: [{ src: 'own/campsite.png' }],
+    shapes: [],
+    lights: [{ x: 57, y: 83, r: 28, color: '#ff8a30', i: 0.5, kind: 'fire' }],
+    onEnter: [{
+      do: { text: [
+        'You pitch the tents by headlamp, then drag the logs around a fire Marcus swears he started himself.',
+        M('See? Excellent fire starter.'),
+        D('You used half a bottle of lighter fluid.'),
+        M('And look how well it worked.'),
+        'The flames settle. The woods hold their breath around you.',
+        D('Okay. Admit it. This was a good idea.'),
+        you('The best one.'),
+        'Dani stops laughing first. She is looking past the firelight, into the trees.',
+        D('...Did you hear that?'),
+        M('Squirrel.'),
+        D('That was not a squirrel.'),
+        M('Then it is a very big squirrel, and it can have my marshmallows.'),
+        'You laugh. You all laugh. It is the last time.',
+        'You crawl into your sleeping bag with the smell of woodsmoke in your hair, and for the first time in months, you fall asleep at once.',
+      ], then: { reset: true, card: 'The next morning', goto: 'camp' } },
+    }],
+    hotspots: [],
+  },
+
   // The drive: you sit in the middle of the back seat.
   car: {
     id: 'car', name: 'The Road', ambience: 'car',
     sky: ['#1a1428', '#e8844a'], ground: ['#0e1410', '#050806'], horizon: 46,
-    ambient: 'rgba(4,6,14,0.42)', fog: 0, road: { stopFlag: 'stopped' },
+    ambient: 'rgba(4,6,14,0.1)', fog: 0,
+    layers: [{ src: 'own/back_seat.png' }],
     shapes: [
-      // the thing in the road
-      box(156, 40, 8, 30, { c: '#c8cbc0', hi: '#eef0e6', sh: '#8a8e84', ol: '#2a2c28', when: { flags: ['roadThing'] } } as Style),
+      // the thing in the road, only while the scare is on
       ...[
-        box(152, 44, 3, 26, { c: '#b8bbb0', ol: '#2a2c28' }), box(165, 44, 3, 26, { c: '#b8bbb0', ol: '#2a2c28' }),
-        box(156, 29, 9, 12, { c: '#d0d3c8', hi: '#ffffff', sh: '#8a8e84', ol: '#2a2c28' }, 'ell'),
-        box(157, 68, 2, 12, { c: '#a8aba0' }), box(161, 68, 2, 12, { c: '#a8aba0' }),
-        seg(157, 31, 148, 18, '#c8cbc0'), seg(148, 18, 144, 20, '#c8cbc0'), seg(152, 24, 147, 24, '#c8cbc0'),
-        seg(164, 31, 173, 18, '#c8cbc0'), seg(173, 18, 177, 20, '#c8cbc0'), seg(169, 24, 174, 24, '#c8cbc0'),
-      ].map((s): Shape => ({ ...s, when: { flags: ['roadThing'] } })),
-      // roof, pillars, mirror, dashboard
-      box(0, 0, 320, 16, { c: '#08090c' }), box(0, 0, 26, 130, { c: '#08090c', hi: '#14161c' }, 'tri'), box(294, 0, 26, 130, { c: '#08090c' }, 'tri'),
-      box(146, 14, 30, 11, { c: '#101216', hi: '#2a2e38', ol: '#050608' }),
-      box(106, 128, 108, 52, { c: '#0a0b0e', hi: '#1c1e26', ol: '#040405' }),
-      box(120, 136, 4, 3, { c: '#40a0ff' }), box(130, 136, 4, 3, { c: '#ff9030' }), box(190, 136, 4, 3, { c: '#40ff90' }), box(160, 140, 20, 6, { c: '#102030', hi: '#40a0ff', ol: '#040608' }),
-      // the friends, from behind
-      ...seatBack(88, 'marcus'),
-      ...seatBack(232, 'dani'),
+        box(156, 52, 8, 26, { c: '#c8cbc0', hi: '#eef0e6', sh: '#8a8e84', ol: '#2a2c28' }),
+        box(152, 54, 3, 22, { c: '#b8bbb0', ol: '#2a2c28' }), box(165, 54, 3, 22, { c: '#b8bbb0', ol: '#2a2c28' }),
+        box(156, 41, 9, 12, { c: '#d0d3c8', hi: '#ffffff', sh: '#8a8e84', ol: '#2a2c28' }, 'ell'),
+        box(157, 77, 2, 8, { c: '#a8aba0' }), box(161, 77, 2, 8, { c: '#a8aba0' }),
+        seg(157, 43, 149, 30, '#c8cbc0'), seg(149, 30, 145, 32, '#c8cbc0'), seg(153, 36, 148, 36, '#c8cbc0'),
+        seg(164, 43, 172, 30, '#c8cbc0'), seg(172, 30, 176, 32, '#c8cbc0'), seg(168, 36, 173, 36, '#c8cbc0'),
+      ].map((sh): Shape => ({ ...sh, when: { flags: ['roadThing'] } })),
     ],
-    lights: [
-      { x: 50, y: 78, r: 70, color: '#fff0c0', i: 0.8 },       // headlights
-      { x: 50, y: 82, r: 32, color: '#40a0ff', i: 0.4 },       // dashboard glow
-    ],
+    lights: [{ x: 50, y: 70, r: 30, color: '#fff0c0', i: 0.35 }],
     onEnter: [{
       when: { notFlags: ['carIntro'] },
       do: { set: ['carIntro'], text: [
@@ -377,7 +324,7 @@ export const prologueScenes: Record<string, Scene> = {
     }],
     hotspots: [
       {
-        id: 'marcus', label: 'Marcus', rect: [17, 28, 23, 50],
+        id: 'marcus', label: 'Marcus', rect: [19, 32, 19, 40],
         onTap: [
           { when: { flags: ['talkedM', 'talkedD'] }, do: ROAD_SCARE },
           { when: { flags: ['talkedD'], notFlags: ['talkedM'] }, do: { ...marcusTalk, set: ['talkedM'], then: ROAD_SCARE } },
@@ -386,7 +333,7 @@ export const prologueScenes: Record<string, Scene> = {
         ],
       },
       {
-        id: 'dani', label: 'Dani', rect: [63, 28, 24, 50],
+        id: 'dani', label: 'Dani', rect: [63, 32, 20, 40],
         onTap: [
           { when: { flags: ['talkedM', 'talkedD'] }, do: ROAD_SCARE },
           { when: { flags: ['talkedM'], notFlags: ['talkedD'] }, do: { ...daniTalk, set: ['talkedD'], then: ROAD_SCARE } },
@@ -395,11 +342,11 @@ export const prologueScenes: Record<string, Scene> = {
         ],
       },
       {
-        id: 'radio', label: 'Radio', rect: [40, 72, 14, 10],
+        id: 'radio', label: 'Radio', rect: [43, 60, 14, 12],
         onTap: [{ do: { text: ['A country station, fading in and out between pines.', D('Leave it. It is perfect.')] } }],
       },
       {
-        id: 'windshield', label: 'The road', rect: [34, 14, 32, 40],
+        id: 'windshield', label: 'The road', rect: [34, 16, 32, 30],
         onTap: [{ do: { text: ['Pines, and more pines. The light has gone amber and long.', 'The yellow line unspools beneath you, one dash at a time.'] } }],
       },
     ],

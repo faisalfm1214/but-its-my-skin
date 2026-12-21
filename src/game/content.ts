@@ -1,5 +1,4 @@
 import type { Combo, Item, Scene } from '../engine/types';
-import { bodyShapes } from './bodyArt';
 import { prologueCombos, prologueItems, prologueScenes } from './prologue';
 
 export const START_SCENE = 'livingroom';
@@ -10,7 +9,7 @@ export const items: Record<string, Item> = {
   batteries:     { id: 'batteries',     name: 'Batteries',          icon: '🔋', desc: 'Two AAs. Still sealed.' },
   flashlight_on: { id: 'flashlight_on', name: 'Working flashlight', icon: '💡', desc: 'A weak yellow beam.' },
   hatchet:       { id: 'hatchet',       name: 'Hatchet',            icon: '🪓', desc: 'Marcus never goes anywhere without it.' },
-  scrap:         { id: 'scrap',         name: 'Torn flannel',       icon: '🧵', desc: "Marcus's shirt. It's wet." },
+  scrap:         { id: 'scrap',         name: 'Torn jacket scrap', icon: '🧵', desc: "Marcus's jacket. It's wet." },
   bracelet:      { id: 'bracelet',      name: 'Woven bracelet',     icon: '📿', desc: "Dani's. She never takes it off." },
 };
 
@@ -157,7 +156,7 @@ export const scenes: Record<string, Scene> = {
       {
         id: 'fabric', label: 'Fabric', rect: [48, 36, 10, 14],
         onTap: [
-          { when: { notFlags: ['gotScrap'] }, do: { set: ['gotScrap'], give: 'scrap', scare: true, text: ["A scrap of flannel snagged on a branch. Marcus's.", 'It is still warm.'] } },
+          { when: { notFlags: ['gotScrap'] }, do: { set: ['gotScrap'], give: 'scrap', scare: true, text: ["A scrap of green canvas snagged on a branch. Marcus's jacket.", 'It is still warm.'] } },
           { do: { text: 'Just bark and mist.' } },
         ],
       },
@@ -264,32 +263,33 @@ export const scenes: Record<string, Scene> = {
   },
 
   body_close: {
-    id: 'body_close', name: 'Marcus', ambience: 'cave', tension: 0, bats: false, hires: true, flies: [60, 50, 12],
+    id: 'body_close', name: 'Marcus', ambience: 'cave', tension: 0, bats: false, flies: [30, 75, 10],
     sky: ['#0a0606', '#150b0b'], ground: ['#120a0a', '#050303'], horizon: 70,
-    ambient: 'rgba(2,1,1,0.72)', fog: 0.6, fogColor: '120,150,60',
-    shapes: bodyShapes(),
-    lights: [{ x: 56, y: 52, r: 80, color: '#a05848', i: 0.9 }],
+    ambient: 'rgba(2,1,1,0.05)', fog: 0,
+    layers: [{ src: 'own/deeper_cave.png' }],
+    shapes: [],
+    lights: [],
     onEnter: [{
       when: { notFlags: ['knowsMarcus'] },
       do: { set: ['knowsMarcus'], tension: 0, sfx: 'ring', text: [
         'Your light shakes across it.',
         'Something that used to be a person.',
-        'Torn flannel. Red and black plaid. Dark and wet.',
+        'A torn green jacket. A red shirt underneath, dark and wet.',
         'On the wrist: a watch. Cracked glass. Stopped at 3:12.',
         'You bought him that watch. Last Christmas. He said it was too nice to wear camping.',
         you('...Marcus?'),
         "It's Marcus.",
         you('No. No, no, no, no.'),
-        'Your knees give out. The scrap of his shirt is still in your pocket. The rest of him is right here.',
+        'Your knees give out. The scrap of his jacket is still in your pocket. The rest of him is right here.',
       ] },
     }],
     hotspots: [
       {
-        id: 'marcus', label: 'Marcus', rect: [0, 20, 100, 70],
+        id: 'marcus', label: 'Marcus', rect: [20, 58, 62, 40],
         onTap: [{ do: { text: [you("I'm sorry. I'm so sorry. I should have woken up."), 'He cannot hear you.'] } }],
       },
       {
-        id: 'watch', label: 'Watch', rect: [66, 36, 16, 28],
+        id: 'watch', label: 'Watch', rect: [19, 84, 9, 12],
         onTap: [{ do: { text: '3:12. The second hand is gone. Everything else is, too.' } }],
       },
       {
