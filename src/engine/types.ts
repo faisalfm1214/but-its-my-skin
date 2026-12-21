@@ -86,6 +86,8 @@ export interface Scene {
   tension?: number;                  // baseline score tension while in this scene
   bats?: boolean;
   stars?: boolean;
+  hires?: boolean;                   // render this scene at 640x360 for fine detail (close-ups)
+  flies?: [number, number, number];  // buzzing flies: centre x, y and radius (% of stage)
   layers?: Layer[];
   shapes: Shape[];
   lights: Light[];

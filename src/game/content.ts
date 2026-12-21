@@ -1,4 +1,5 @@
 import type { Combo, Item, Scene, Shape } from '../engine/types';
+import { bodyShapes } from './bodyArt';
 
 export const START_SCENE = 'camp';
 
@@ -19,21 +20,6 @@ export const combos: Combo[] = [
 ];
 
 const you = (text: string) => ({ who: 'YOU', text });
-
-// The close-up is composed in canvas pixels (320x180); these convert to the percentages shapes use.
-const X = (px: number): number => px / 3.2;
-const Y = (py: number): number => py / 1.8;
-const box = (px: number, py: number, pw: number, ph: number, rest: Omit<Shape, 'k' | 'x' | 'y' | 'w' | 'h'>, k: Shape['k'] = 'rect'): Shape => ({ k, x: X(px), y: Y(py), w: X(pw), h: Y(ph), ...rest });
-const seg = (x0: number, y0: number, x1: number, y1: number, c: string): Shape => ({ k: 'line', x: X(x0), y: Y(y0), w: X(x1 - x0), h: Y(y1 - y0), c });
-
-/** Torn red-and-black flannel with a ragged right edge. */
-const flannel = (px: number, py: number, pw: number, ph: number): Shape[] => {
-  const out: Shape[] = [box(px, py, pw, ph, { c: '#8a2020', hi: '#c04040', sh: '#561212', ol: '#1a0606', tex: 0.05 })];
-  for (let i = 5; i < pw - 2; i += 9) out.push(box(px + i, py, 3, ph, { c: '#1c0a0a' }));
-  for (let j = 7; j < ph - 2; j += 11) out.push(box(px, py + j, pw, 3, { c: '#1c0a0a' }));
-  for (let j = 0; j < ph; j += 12) out.push(box(px + pw - 2, py + j, 9, 7, { c: '#8a2020', ol: '#1a0606' }, 'tri')); // torn teeth
-  return out;
-};
 
 // Backgrounds are CC0 pixel art (see CREDITS.md) recoloured per scene; props are drawn from shaded pixel shapes.
 export const scenes: Record<string, Scene> = {
@@ -286,29 +272,11 @@ export const scenes: Record<string, Scene> = {
   },
 
   body_close: {
-    id: 'body_close', name: 'Marcus', ambience: 'cave', tension: 0, bats: false,
+    id: 'body_close', name: 'Marcus', ambience: 'cave', tension: 0, bats: false, hires: true, flies: [60, 50, 12],
     sky: ['#0a0606', '#150b0b'], ground: ['#120a0a', '#050303'], horizon: 70,
     ambient: 'rgba(2,1,1,0.72)', fog: 0.6, fogColor: '120,150,60',
-    shapes: [
-      box(8, 112, 304, 64, { c: '#3a0606', hi: '#7a1616', sh: '#240404', tex: 0.08 }, 'ell'),             // pool of blood on the stone
-      ...flannel(0, 34, 96, 92),                                                                          // what is left of his shirt
-      box(86, 70, 190, 34, { c: '#bba797', hi: '#e2d4c4', sh: '#7e6c5e', ol: '#1a1410' }),                // forearm
-      box(86, 94, 190, 6, { c: '#8a786a' }),                                                              // underside shadow
-      box(256, 64, 54, 46, { c: '#bba797', hi: '#e2d4c4', sh: '#7e6c5e', ol: '#1a1410' }, 'ell'),         // hand, palm up
-      ...[0, 1, 2, 3].map((i): Shape => box(296, 68 + i * 10, 26, 8, { c: '#bba797', hi: '#e2d4c4', sh: '#7e6c5e', ol: '#1a1410' })),
-      // claw gouges across the forearm
-      seg(112, 71, 140, 100, '#4a0808'), seg(122, 70, 150, 99, '#5a0a0a'), seg(132, 70, 160, 98, '#4a0808'),
-      seg(113, 71, 141, 100, '#240404'), seg(123, 70, 151, 99, '#240404'),
-      box(150, 100, 3, 9, { c: '#5a0a0a' }), box(160, 98, 2, 12, { c: '#4a0808' }),                      // drips
-      // the watch: strap, glass, cracks, and the hands stopped at 3:12
-      box(176, 66, 56, 40, { c: '#2a2420', hi: '#4a403a', ol: '#0a0806' }),
-      box(184, 64, 40, 44, { c: '#cfd8e0', hi: '#ffffff', sh: '#8a96a2', ol: '#101418' }, 'ell'),
-      box(189, 70, 30, 32, { c: '#eef3f8', ol: '#8a96a2' }, 'ell'),
-      seg(204, 86, 214, 86, '#101418'), seg(204, 86, 204, 73, '#101418'), seg(205, 86, 205, 73, '#101418'),
-      seg(196, 72, 212, 98, '#3a4048'), seg(199, 96, 216, 82, '#3a4048'), seg(204, 86, 197, 98, '#3a4048'),
-      box(207, 90, 3, 5, { c: '#7a1010' }),
-    ],
-    lights: [{ x: 58, y: 48, r: 70, color: '#a05848', i: 0.85 }],
+    shapes: bodyShapes(),
+    lights: [{ x: 56, y: 52, r: 80, color: '#a05848', i: 0.9 }],
     onEnter: [{
       when: { notFlags: ['knowsMarcus'] },
       do: { set: ['knowsMarcus'], tension: 0, sfx: 'ring', text: [
@@ -329,7 +297,7 @@ export const scenes: Record<string, Scene> = {
         onTap: [{ do: { text: [you("I'm sorry. I'm so sorry. I should have woken up."), 'He cannot hear you.'] } }],
       },
       {
-        id: 'watch', label: 'Watch', rect: [54, 34, 17, 26],
+        id: 'watch', label: 'Watch', rect: [66, 36, 16, 28],
         onTap: [{ do: { text: '3:12. The second hand is gone. Everything else is, too.' } }],
       },
       {

@@ -1,6 +1,6 @@
 import type { Cond, Layer, Light, Scene, Shape } from './types';
 
-export const W = 320, H = 180;           // internal resolution: scaled up for the chunky pixel look
+export let W = 320, H = 180;             // internal resolution: scaled up for the chunky pixel look (640x360 for hires scenes)
 const BRIGHT = new URLSearchParams(location.search).has('bright'); // ?bright skips the darkness, for reviewing the art
 const FPS_MS = 33;                       // ~30 fps
 
@@ -19,10 +19,11 @@ const rng = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
 export class Renderer {
   readonly canvas = document.createElement('canvas');
   private ctx = this.canvas.getContext('2d')!;
+  private shapeCache?: { key: string; cv: HTMLCanvasElement };
   private light = document.createElement('canvas');
   private lctx = this.light.getContext('2d')!;
   private scene?: Scene;
-  private ptr = { x: W * 0.55, y: H * 0.6 };
+  private ptr = { x: 0.55, y: 0.6 };   // normalised 0..1
   check: (c?: Cond) => boolean = () => true;
   flashOn: () => boolean = () => false;
 
@@ -32,10 +33,18 @@ export class Renderer {
     this.canvas.className = 'layer scene';
   }
 
-  setScene(s: Scene): void { this.scene = s; }
+  setScene(s: Scene): void {
+    const nw = s.hires ? 640 : 320, nh = s.hires ? 360 : 180;
+    if (nw !== W) {
+      W = nw; H = nh;
+      this.canvas.width = this.light.width = W; this.canvas.height = this.light.height = H;
+      this.shapeCache = undefined;
+    }
+    this.scene = s;
+  }
 
   /** Pointer in stage-relative 0..1 coordinates. */
-  setPointer(nx: number, ny: number): void { this.ptr = { x: nx * W, y: ny * H }; }
+  setPointer(nx: number, ny: number): void { this.ptr = { x: nx, y: ny }; }
 
   start(): void {
     let last = 0;
@@ -51,6 +60,30 @@ export class Renderer {
     for (let i = 0; i < n; i++) {
       this.ctx.fillStyle = mix(a, b, i / (n - 1));
       this.ctx.fillRect(0, Math.floor(top + (hgt * i) / n), W, Math.ceil(hgt / n) + 1);
+    }
+  }
+
+  /** Shapes never move, so they are painted once per visible set and then blitted every frame. */
+  private drawShapes(s: Scene): void {
+    const key = s.id + W + s.shapes.map((sh) => (this.check(sh.when) ? 1 : 0)).join('');
+    if (this.shapeCache?.key !== key) {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const main = this.ctx;
+      this.ctx = cv.getContext('2d')!;
+      for (const sh of s.shapes) if (this.check(sh.when)) this.shape(sh);
+      this.ctx = main;
+      this.shapeCache = { key, cv };
+    }
+    this.ctx.drawImage(this.shapeCache.cv, 0, 0);
+  }
+
+  private drawFlies([fx, fy, fr]: [number, number, number], t: number): void {
+    const c = this.ctx, k = W / 320;
+    for (let i = 0; i < 8; i++) {
+      const a = t * (2 + i * 0.37) + i * 2.1, r = ((fr / 100) * W) * (0.45 + 0.55 * Math.abs(Math.sin(t * 0.8 + i)));
+      const x = Math.round((fx / 100) * W + Math.cos(a) * r), y = Math.round((fy / 100) * H + Math.sin(a * 1.3) * r * 0.55);
+      c.fillStyle = '#050505'; c.fillRect(x, y, Math.ceil(2 * k), Math.ceil(1.5 * k));
+      if (Math.sin(t * 40 + i * 5) > 0.3) { c.fillStyle = 'rgba(200,210,220,.55)'; c.fillRect(x, y - Math.ceil(k), Math.ceil(2 * k), Math.ceil(k)); } // wing flicker
     }
   }
 
@@ -180,17 +213,18 @@ export class Renderer {
       }
     }
     for (const l of s.layers ?? []) this.drawLayer(l, t);
-    for (const sh of s.shapes) if (this.check(sh.when)) this.shape(sh);
+    this.drawShapes(s);
+    if (s.flies) this.drawFlies(s.flies, t);
 
     if (s.fog) for (let i = 0; i < 3; i++) {
       const x = ((t * (3 + i * 2) + i * 110) % (W + 160)) - 80;
       c.fillStyle = `rgba(${s.fogColor ?? '150,170,190'},${0.09 * s.fog})`;
-      c.beginPath(); c.ellipse(x, H * (0.52 + i * 0.12), 90, 11 + i * 3, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(x * (W / 320), H * (0.52 + i * 0.12), 90 * (W / 320), (11 + i * 3) * (W / 320), 0, 0, Math.PI * 2); c.fill();
     }
 
     // lighting: lay darkness down, then cut pools of light out of it
     const lights: Light[] = s.lights.filter((l) => this.check(l.when));
-    if (this.flashOn()) lights.push({ x: (this.ptr.x / W) * 100, y: (this.ptr.y / H) * 100, r: 24, color: '#fff0b8', i: 1 });
+    if (this.flashOn()) lights.push({ x: this.ptr.x * 100, y: this.ptr.y * 100, r: 24, color: '#fff0b8', i: 1 });
     const l = this.lctx;
     l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H);
     l.fillStyle = s.ambient; l.fillRect(0, 0, W, H);
