@@ -47,3 +47,6 @@ body { display: grid; place-items: center; }
 .fade { transition: opacity .8s; }
 #rotate { display: none; position: fixed; inset: 0; background: #000; z-index: 99; place-items: center; text-align: center; font-size: 5vw; padding: 1em; }
 @media (orientation: portrait) and (max-width: 900px) { #rotate { display: grid; } }
+
+.screen.card p { font-size: calc(var(--u) * 4); opacity: .95; max-width: 80%; letter-spacing: .08em; animation: cardin 1.2s ease-out; }
+@keyframes cardin { from { opacity: 0 } to { opacity: .95 } }

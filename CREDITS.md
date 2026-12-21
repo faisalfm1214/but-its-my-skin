@@ -9,3 +9,7 @@ Third-party art used in this game. All of it is CC0 (public domain), so no attri
 
 The images are recoloured at runtime to fit the game's palette (see `src/engine/render.ts`); the original files in the repo are unmodified.
 Everything else (code, story, props, lighting) is original; see the README for licensing.
+
+## Original art
+
+- `public/art/own/cave.png`: the cave backdrop, supplied by the project owner. All rights reserved (see LICENSE).

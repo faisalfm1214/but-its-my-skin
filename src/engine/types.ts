@@ -21,7 +21,9 @@ export interface Effect {
   end?: boolean;       // show the end card
   tension?: number;    // 0..1: how far the score has built (heartbeat, dissonance)
   bats?: boolean;      // bats chirping
-  sfx?: 'shriek' | 'ring';
+  sfx?: 'shriek' | 'ring' | 'static' | 'brake';
+  card?: string;       // black title card shown before moving on (time jumps)
+  reset?: boolean;     // wipe inventory and flags (a new chapter) before applying the rest
   zoom?: [number, number]; // jump-scare zoom toward this point (% of stage), then goto is instant
   then?: Effect;       // runs after this one finishes (lets sound land between lines of text)
 }
@@ -54,8 +56,8 @@ export interface Shape {
 
 /** A CC0 pixel-art image drawn behind the props, recoloured by a 3-stop gradient map so everything shares one palette. */
 export interface Layer {
-  src: string;                       // file name in public/art/cc0
-  tint: [string, string, string];    // dark, mid, light colours
+  src: string;                       // file in public/art/cc0, or 'own/...' relative to public/art
+  tint?: [string, string, string];   // dark, mid, light colours; omit to show the image exactly as drawn
   steps?: number;                    // palette steps (default 6)
   crop?: [number, number, number, number];
   x?: number; y?: number;            // placement in canvas pixels (default 0,0)
@@ -76,7 +78,8 @@ export interface Light {
 export interface Scene {
   id: string;
   name: string;
-  ambience: 'camp' | 'woods' | 'cave';
+  ambience: 'camp' | 'woods' | 'cave' | 'house' | 'car';
+  road?: { stopFlag?: string };      // animated road ahead (driving scenes); stops while the flag is set
   sky: [string, string];
   ground: [string, string];
   horizon: number;                   // % from top where ground starts
@@ -86,6 +89,7 @@ export interface Scene {
   tension?: number;                  // baseline score tension while in this scene
   bats?: boolean;
   stars?: boolean;
+  batSprites?: [number, number, number, number][]; // animated bats: x, y (canvas px), size, starting wing frame
   hires?: boolean;                   // render this scene at 640x360 for fine detail (close-ups)
   flies?: [number, number, number];  // buzzing flies: centre x, y and radius (% of stage)
   layers?: Layer[];

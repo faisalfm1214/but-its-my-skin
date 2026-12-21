@@ -135,6 +135,37 @@ export class Sound {
     this.stinger();
   }
 
+  /** Radio static that swells, then is cut dead. */
+  static(): void {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx, t = ctx.currentTime, dur = 2.6;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.4 + 0.6 * Math.sin(i / 900) ** 2);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(1200, t); bp.frequency.linearRampToValueAtTime(3200, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.02, t); g.gain.exponentialRampToValueAtTime(0.35, t + dur - 0.05); g.gain.setValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(this.master); src.start(t);
+  }
+
+  /** Tyres screaming, then a heavy thump as the car stops. */
+  brake(): void {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 1.3, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.Q.value = 6;
+    hp.frequency.setValueAtTime(2600, t); hp.frequency.exponentialRampToValueAtTime(700, t + 1.1);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+    src.connect(hp).connect(g).connect(this.master); src.start(t);
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.frequency.setValueAtTime(90, t + 1.1); o.frequency.exponentialRampToValueAtTime(30, t + 1.5);
+    og.gain.setValueAtTime(0.0001, t); og.gain.setValueAtTime(0.5, t + 1.1); og.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+    o.connect(og).connect(this.master); o.start(t); o.stop(t + 1.7);
+  }
+
   /** The high ringing silence after a shock. */
   ring(): void {
     if (!this.ctx || !this.master) return;
@@ -144,10 +175,10 @@ export class Sound {
     o.connect(g).connect(this.master); o.start(t); o.stop(t + 4.6);
   }
 
-  ambience(kind: 'camp' | 'woods' | 'cave'): void {
+  ambience(kind: 'camp' | 'woods' | 'cave' | 'house' | 'car'): void {
     if (!this.ctx || !this.windFilter || !this.droneGain) return;
     const t = this.ctx.currentTime + 1.5;
-    const cfg = { camp: [600, 0.025], woods: [350, 0.05], cave: [160, 0.06] }[kind];
+    const cfg = { camp: [600, 0.025], woods: [350, 0.05], cave: [160, 0.06], house: [140, 0.004], car: [1100, 0.09] }[kind];
     this.windFilter.frequency.linearRampToValueAtTime(cfg[0], t);
     this.droneGain.gain.linearRampToValueAtTime(cfg[1], t);
   }

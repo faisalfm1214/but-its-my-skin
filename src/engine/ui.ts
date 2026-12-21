@@ -164,6 +164,15 @@ export class UI {
     await new Promise((r) => setTimeout(r, 520));
   }
 
+  /** A black title card for time jumps: fades the scene out, shows the text, then waits for the next scene to fade in. */
+  async card(text: string): Promise<void> {
+    await this.fade(true);
+    const c = el('div', 'screen card', this.stage);
+    el('p', '', c).textContent = text;
+    await new Promise((r) => setTimeout(r, 2600));
+    c.remove();
+  }
+
   /** Full-screen card (title, end). Resolves with the label of the button pressed. */
   screen(title: string, body: string, buttons: string[]): Promise<string> {
     return new Promise((resolve) => {

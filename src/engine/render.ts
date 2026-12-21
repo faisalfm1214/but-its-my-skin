@@ -2,6 +2,10 @@ import type { Cond, Layer, Light, Scene, Shape } from './types';
 
 export let W = 320, H = 180;             // internal resolution: scaled up for the chunky pixel look (640x360 for hires scenes)
 const BRIGHT = new URLSearchParams(location.search).has('bright'); // ?bright skips the darkness, for reviewing the art
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Bat wing frames, from the supplied cave art ('#' = body/wing, 'o' = body)
+const BAT_UP = ['#.............#', '##...........##', '###.........###', '####..#.#..####', '.#############.', '..####ooo####..', '......ooo......', '.......o.......'];
+const BAT_DOWN = ['.....#.#.......', '...#########...', '.#############.', '###.##ooo##.###', '##...#ooo#...##', '#.............#'];
 const FPS_MS = 33;                       // ~30 fps
 
 const hex = (c: string): [number, number, number] => {
@@ -19,6 +23,7 @@ const rng = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
 export class Renderer {
   readonly canvas = document.createElement('canvas');
   private ctx = this.canvas.getContext('2d')!;
+  private roadPhase = 0; private roadSpeed = 1; private lastT = 0;
   private shapeCache?: { key: string; cv: HTMLCanvasElement };
   private light = document.createElement('canvas');
   private lctx = this.light.getContext('2d')!;
@@ -75,6 +80,36 @@ export class Renderer {
       this.shapeCache = { key, cv };
     }
     this.ctx.drawImage(this.shapeCache.cv, 0, 0);
+  }
+
+  /** Driving view: a perspective road with scrolling dashes and pines rushing past. Eases to a stop when the flag is set. */
+  private drawRoad(road: NonNullable<Scene['road']>, t: number): void {
+    const c = this.ctx, vx = W / 2, vy = H * 0.46, dt = Math.min(0.1, t - this.lastT); this.lastT = t;
+    const target = road.stopFlag && this.check({ flags: [road.stopFlag] }) ? 0 : 1;
+    this.roadSpeed += (target - this.roadSpeed) * Math.min(1, dt * (target === 0 ? 6 : 1.5));
+    this.roadPhase += dt * 1.6 * this.roadSpeed;
+    // the asphalt: widens toward the viewer
+    for (let y = Math.ceil(vy); y < H; y++) {
+      const z = (y - vy) / (H - vy), half = W * 0.012 + W * 0.62 * z;
+      c.fillStyle = mix('#16171c', '#2a2b32', z); c.fillRect(Math.round(vx - half), y, Math.round(half * 2), 1);
+      c.fillStyle = '#c8c0a0'; c.fillRect(Math.round(vx - half), y, 1 + Math.floor(z * 2), 1); c.fillRect(Math.round(vx + half) - 1 - Math.floor(z * 2), y, 1 + Math.floor(z * 2), 1); // edge lines
+    }
+    const N = 8;
+    for (let i = 0; i < N; i++) { // centre dashes
+      const z = ((i + this.roadPhase) % N) / N, zz = z * z, y = vy + (H - vy) * zz, h = 1 + 20 * zz, w = 1 + 6 * zz;
+      c.fillStyle = '#d8c070'; c.fillRect(Math.round(vx - w / 2), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+    }
+    const M = 7;
+    for (const side of [-1, 1]) for (let k = 0; k < M; k++) { // roadside pines, nearer = bigger and darker
+      const z = ((k + this.roadPhase * 0.6 + (side > 0 ? 0.5 : 0)) % M) / M, zz = z * z;
+      const bx = vx + side * (W * 0.03 + W * 0.7 * zz) , by = vy + (H - vy) * zz + 2, hh = 6 + 150 * zz, ww = hh * 0.42;
+      c.fillStyle = mix('#2a3446', '#020304', zz);
+      for (let tier = 0; tier < 3; tier++) {
+        const ty = by - hh + (hh * 0.28) * tier, tw = ww * (0.55 + 0.25 * tier), th = hh * 0.46;
+        c.beginPath(); c.moveTo(bx, ty); c.lineTo(bx + tw / 2, ty + th); c.lineTo(bx - tw / 2, ty + th); c.closePath(); c.fill();
+      }
+      c.fillRect(Math.round(bx - Math.max(1, ww * 0.06)), Math.round(by - hh * 0.2), Math.max(1, Math.round(ww * 0.12)), Math.round(hh * 0.2));
+    }
   }
 
   private drawFlies([fx, fy, fr]: [number, number, number], t: number): void {
@@ -159,6 +194,7 @@ export class Renderer {
       const cx = cv.getContext('2d')!;
       cx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
       const data = cx.getImageData(0, 0, sw, sh), d = data.data;
+      if (!l.tint) { this.layerCache.set(key, cv); return; }   // shown exactly as drawn
       const stops = l.tint.map(hex), steps = l.steps ?? 6;
       let lo = 1, hi = 0; // stretch contrast first: the source tones can sit very close together
       for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { const v = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255; lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -172,7 +208,7 @@ export class Renderer {
       cx.putImageData(data, 0, 0);
       this.layerCache.set(key, cv);
     };
-    img.src = `${import.meta.env.BASE_URL}art/cc0/${l.src}`;
+    img.src = `${import.meta.env.BASE_URL}art/${l.src.includes('/') ? l.src : `cc0/${l.src}`}`;
     return null;
   }
 
@@ -198,6 +234,18 @@ export class Renderer {
     }
   }
 
+  /** Flapping, drifting bat silhouettes with red eyes, drawn after the lighting so they stay crisp. */
+  private drawBats(bats: [number, number, number, number][], t: number): void {
+    const c = this.ctx, ms = REDUCED_MOTION ? 0 : t * 1000;
+    bats.forEach(([x, y, size, f], i) => {
+      const down = (Math.floor(ms / (size > 1 ? 220 : 140)) + f) % 2, sprite = down ? BAT_DOWN : BAT_UP;
+      const bx = Math.round(x + Math.sin(ms / 900 + i * 2) * 6), by = Math.round(y + Math.sin(ms / 500 + i) * 3);
+      c.fillStyle = '#07040a';
+      sprite.forEach((row, j) => [...row].forEach((ch, k) => { if (ch !== '.') c.fillRect(bx + k * size, by + j * size, size, size); }));
+      if (size > 1) { c.fillStyle = '#ff3b30'; const ey = by + (down ? 3 : 5) * size; for (const k of [6, 8]) c.fillRect(bx + k * size, ey, 2, 2); }
+    });
+  }
+
   private draw(t: number): void {
     const s = this.scene; if (!s) return;
     const c = this.ctx;
@@ -213,6 +261,7 @@ export class Renderer {
       }
     }
     for (const l of s.layers ?? []) this.drawLayer(l, t);
+    if (s.road) this.drawRoad(s.road, t);
     this.drawShapes(s);
     if (s.flies) this.drawFlies(s.flies, t);
 
@@ -235,5 +284,6 @@ export class Renderer {
     c.globalCompositeOperation = 'lighter';
     for (const ll of lights) this.pool(c, (ll.x / 100) * W, (ll.y / 100) * H, (ll.r / 100) * W * 0.8 * wob(ll), (a) => rgba(ll.color, a * 0.22), ll.i);
     c.globalCompositeOperation = 'source-over';
+    if (s.batSprites) this.drawBats(s.batSprites, t);
   }
 }

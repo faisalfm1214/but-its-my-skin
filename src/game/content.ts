@@ -1,9 +1,11 @@
-import type { Combo, Item, Scene, Shape } from '../engine/types';
+import type { Combo, Item, Scene } from '../engine/types';
 import { bodyShapes } from './bodyArt';
+import { prologueCombos, prologueItems, prologueScenes } from './prologue';
 
-export const START_SCENE = 'camp';
+export const START_SCENE = 'livingroom';
 
 export const items: Record<string, Item> = {
+  ...prologueItems,
   flashlight:    { id: 'flashlight',    name: 'Flashlight',         icon: '🔦', desc: 'No batteries.' },
   batteries:     { id: 'batteries',     name: 'Batteries',          icon: '🔋', desc: 'Two AAs. Still sealed.' },
   flashlight_on: { id: 'flashlight_on', name: 'Working flashlight', icon: '💡', desc: 'A weak yellow beam.' },
@@ -13,6 +15,7 @@ export const items: Record<string, Item> = {
 };
 
 export const combos: Combo[] = [
+  ...prologueCombos,
   {
     a: 'flashlight', b: 'batteries',
     do: { take: ['flashlight', 'batteries'], give: 'flashlight_on', set: ['light'], text: 'You slot the batteries in. The beam is weak and yellow, but it holds.' },
@@ -23,6 +26,7 @@ const you = (text: string) => ({ who: 'YOU', text });
 
 // Backgrounds are CC0 pixel art (see CREDITS.md) recoloured per scene; props are drawn from shaded pixel shapes.
 export const scenes: Record<string, Scene> = {
+  ...prologueScenes,
   camp: {
     id: 'camp', name: 'Campsite', ambience: 'camp',
     sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
@@ -176,24 +180,12 @@ export const scenes: Record<string, Scene> = {
   // ───────────────────────── THE CAVE ─────────────────────────
   cave: {
     id: 'cave', name: 'The Cave', ambience: 'cave', tension: 0.3, bats: true,
-    sky: ['#040506', '#0c0e10'], ground: ['#0a0c0a', '#020302'], horizon: 60,
-    ambient: 'rgba(1,2,3,0.88)', fog: 1.2, fogColor: '120,150,60',
-    layers: [
-      { src: 'caverns.png', crop: [96, 100, 320, 40], y: 14, dh: 92, tint: ['#020303', '#0d120e', '#2e3a28'], steps: 6 },
-      { src: 'caverns.png', crop: [96, 84, 320, 16], y: 0, tint: ['#020303', '#0d120e', '#2e3a28'], steps: 6 },
-      { src: 'caverns.png', crop: [96, 140, 320, 40], y: 106, tint: ['#020303', '#0d120e', '#2e3a28'], steps: 6 },
-    ],
-    shapes: [
-      // bats hanging under the rock
-      ...[24, 29, 35, 47, 55, 63, 74].flatMap((x, i): Shape[] => [
-        { k: 'stal', x, y: 11 + (i % 3) * 2, w: 3, h: 6, c: '#1c1419', ol: '#050304' },
-        { k: 'rect', x: x + 1, y: 13 + (i % 3) * 2, w: 0.4, h: 0.6, c: '#d03030' },
-      ]),
-      // the dark puddle on the ledge
-      { k: 'ell', x: 40, y: 74, w: 22, h: 8, c: '#3a0909', hi: '#7a1818', ol: '#140404' },
-      { k: 'rect', x: 66, y: 80, w: 6, h: 1, c: '#3a0909' },
-    ],
-    lights: [{ x: 0, y: 55, r: 40, color: '#8aa0c8', i: 0.45 }],
+    sky: ['#0a0710', '#1a0c12'], ground: ['#0a0608', '#030203'], horizon: 70,
+    ambient: 'rgba(2,2,5,0.5)', fog: 0,
+    layers: [{ src: 'own/cave.png' }],               // supplied artwork, shown exactly as drawn
+    batSprites: [[70, 42, 2, 0], [228, 30, 2, 1], [118, 74, 1, 1], [198, 58, 1, 0], [213, 82, 1, 1], [160, 44, 1, 0], [146, 100, 1, 0], [178, 70, 1, 1]],
+    shapes: [],
+    lights: [{ x: 55.6, y: 51, r: 34, color: '#ff7828', i: 0.45, kind: 'fire' }],   // the glow ahead
     onEnter: [{
       when: { notFlags: ['enteredCave'] },
       do: { set: ['enteredCave'], text: [
@@ -203,21 +195,21 @@ export const scenes: Record<string, Scene> = {
       ] },
     }],
     hotspots: [
-      { id: 'out', label: 'Back outside', rect: [0, 30, 7, 48], onTap: [{ do: { goto: 'woods' } }] },
+      { id: 'out', label: 'Back outside', rect: [0, 66, 10, 30], onTap: [{ do: { goto: 'woods' } }] },
       {
-        id: 'bats', label: 'Ceiling', rect: [18, 2, 62, 24],
+        id: 'bats', label: 'Bats', rect: [18, 6, 66, 40],
         onTap: [{ do: { text: ['Bats. Dozens of them, packed tight against the stone, shifting and chirping.', 'Something has disturbed them. Something has been disturbing them for days.'] } }],
       },
       {
-        id: 'claws', label: 'Gouges', rect: [7, 22, 9, 30],
+        id: 'claws', label: 'Gouges', rect: [8, 14, 12, 48],
         onTap: [{ do: { text: ['Four deep gouges raked into the rock. Fresh stone dust underneath.', 'They are higher than you can reach. You do not want to think about what made them.'] } }],
       },
       {
-        id: 'puddle', label: 'Dark puddle', rect: [38, 70, 26, 14],
+        id: 'puddle', label: 'Blood', rect: [38, 82, 20, 12],
         onTap: [{ do: { text: ['Something dark and thick. The smell is strongest here.', 'You retch, and your eyes water, and you keep looking anyway.'] } }],
       },
       {
-        id: 'deeper', label: 'Go deeper', rect: [85, 32, 15, 48],
+        id: 'deeper', label: 'Go deeper', rect: [38, 22, 34, 40],
         onTap: [{ do: { text: 'You hold the flashlight in both hands and go deeper.', goto: 'cave_deep' } }],
       },
     ],

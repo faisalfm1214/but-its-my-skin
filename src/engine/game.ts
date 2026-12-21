@@ -55,6 +55,7 @@ export class Game {
 
   private async apply(e: Effect): Promise<void> {
     const s = this.state;
+    if (e.reset) { s.inv = []; s.flags = []; this.selected = null; }
     for (const f of e.set ?? []) if (!s.flags.includes(f)) s.flags.push(f);
     if (e.clear) s.flags = s.flags.filter((f) => !e.clear!.includes(f));
     if (e.take) s.inv = s.inv.filter((i) => !e.take!.includes(i));
@@ -64,11 +65,14 @@ export class Game {
     if (e.bats !== undefined) this.sound.bats(e.bats);
     if (e.sfx === 'shriek') this.sound.shriek();
     if (e.sfx === 'ring') this.sound.ring();
+    if (e.sfx === 'static') this.sound.static();
+    if (e.sfx === 'brake') this.sound.brake();
     if (e.scare) { this.sound.stinger(); this.ui.scare(); }
     if (e.zoom) { this.sound.stinger(); await this.ui.zoom(...e.zoom); }
     if (e.text) await this.ui.say(Array.isArray(e.text) ? e.text : [e.text]);
     this.save();
     if (e.end) { await this.theEnd(); return; }
+    if (e.card) await this.ui.card(e.card);
     if (e.goto) await this.enter(e.goto, Boolean(e.zoom));
     if (e.then) await this.apply(e.then);
   }
