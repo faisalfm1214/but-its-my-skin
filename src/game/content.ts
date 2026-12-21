@@ -20,40 +20,52 @@ export const combos: Combo[] = [
 
 const you = (text: string) => ({ who: 'YOU', text });
 
-/** A row of pine silhouettes along the horizon. */
-const treeline = (y: number, h: number, color: string, hi: string, seed: number): Shape[] => {
-  const out: Shape[] = [];
-  for (let x = -4 + (seed % 5); x < 104; x += 7 + ((x * seed) % 4)) out.push({ k: 'pine', x, y: y - ((x * seed) % 5), w: 8, h: h + ((x * seed) % 7), c: color, hi });
+// The close-up is composed in canvas pixels (320x180); these convert to the percentages shapes use.
+const X = (px: number): number => px / 3.2;
+const Y = (py: number): number => py / 1.8;
+const box = (px: number, py: number, pw: number, ph: number, rest: Omit<Shape, 'k' | 'x' | 'y' | 'w' | 'h'>, k: Shape['k'] = 'rect'): Shape => ({ k, x: X(px), y: Y(py), w: X(pw), h: Y(ph), ...rest });
+const seg = (x0: number, y0: number, x1: number, y1: number, c: string): Shape => ({ k: 'line', x: X(x0), y: Y(y0), w: X(x1 - x0), h: Y(y1 - y0), c });
+
+/** Torn red-and-black flannel with a ragged right edge. */
+const flannel = (px: number, py: number, pw: number, ph: number): Shape[] => {
+  const out: Shape[] = [box(px, py, pw, ph, { c: '#8a2020', hi: '#c04040', sh: '#561212', ol: '#1a0606', tex: 0.05 })];
+  for (let i = 5; i < pw - 2; i += 9) out.push(box(px + i, py, 3, ph, { c: '#1c0a0a' }));
+  for (let j = 7; j < ph - 2; j += 11) out.push(box(px, py + j, pw, 3, { c: '#1c0a0a' }));
+  for (let j = 0; j < ph; j += 12) out.push(box(px + pw - 2, py + j, 9, 7, { c: '#8a2020', ol: '#1a0606' }, 'tri')); // torn teeth
   return out;
 };
 
-// All art is generated from simple shapes and lights for now, so real pixel art can replace it scene by scene.
+// Backgrounds are CC0 pixel art (see CREDITS.md) recoloured per scene; props are drawn from shaded pixel shapes.
 export const scenes: Record<string, Scene> = {
   camp: {
     id: 'camp', name: 'Campsite', ambience: 'camp',
     sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
     ambient: 'rgba(2,4,9,0.7)', fog: 1, stars: true,
+    layers: [
+      { src: 'parallax-forest-back-trees.png', tint: ['#04070f', '#13213a', '#2c4768'], tile: true, steps: 5 },
+      { src: 'parallax-forest-middle-trees.png', tint: ['#020405', '#07100f', '#102020'], tile: true, steps: 3 },
+    ],
     shapes: [
-      { k: 'ell', x: 76, y: 5, w: 5, h: 9, c: '#e8eeff' },
-      ...treeline(46, 26, '#070d0b', '#12201a', 3),
-      ...treeline(50, 20, '#0a1310', '#16261e', 5),
+      { k: 'ell', x: 76, y: 4, w: 5, h: 9, c: '#e8eeff', hi: '#ffffff' },                       // moon
       // your tent
-      { k: 'tri', x: 5, y: 36, w: 24, h: 34, c: '#6b5b3a', hi: '#a58f5c' },
-      { k: 'tri', x: 14, y: 54, w: 6, h: 16, c: '#120d06' },
+      { k: 'tri', x: 5, y: 36, w: 24, h: 34, c: '#7a6a44', hi: '#c4b080', sh: '#4a3f26', ol: '#120e08', tex: 0.05 },
+      { k: 'tri', x: 14, y: 53, w: 6, h: 17, c: '#0c0905', ol: '#2a2214' },
+      { k: 'rect', x: 4, y: 70, w: 26, h: 1, c: '#1a140a' },
       // their tent: door torn open, a dark stain on the ground
-      { k: 'tri', x: 35, y: 38, w: 22, h: 32, c: '#4f6247', hi: '#7f9a72' },
-      { k: 'tri', x: 42, y: 54, w: 8, h: 16, c: '#030503' },
-      { k: 'rect', x: 40, y: 70, w: 5, h: 2, c: '#3a0a0a' },
+      { k: 'tri', x: 35, y: 38, w: 22, h: 32, c: '#5f7656', hi: '#9fc090', sh: '#384a33', ol: '#0b110a', tex: 0.05 },
+      { k: 'tri', x: 41, y: 53, w: 9, h: 17, c: '#020402', ol: '#1e2a1b' },
+      { k: 'rect', x: 40, y: 54, w: 2, h: 14, c: '#5f7656', sh: '#384a33' },
+      { k: 'rect', x: 39, y: 71, w: 7, h: 2, c: '#4a0c0c' },
       // cooler
-      { k: 'rect', x: 66, y: 60, w: 14, h: 13, c: '#8a2f2f', hi: '#d46a6a' },
-      { k: 'rect', x: 65, y: 58, w: 16, h: 3, c: '#d8d2c4', hi: '#ffffff' },
+      { k: 'rect', x: 66, y: 61, w: 14, h: 12, c: '#9a3434', hi: '#d86a6a', sh: '#6a2020', ol: '#180606' },
+      { k: 'rect', x: 65, y: 58, w: 16, h: 4, c: '#d8d2c4', hi: '#ffffff', sh: '#a8a294', ol: '#1a1a1a' },
+      { k: 'rect', x: 70, y: 56, w: 6, h: 2, c: '#222', ol: '#000' },
       // cold fire pit
-      { k: 'ell', x: 44, y: 76, w: 15, h: 8, c: '#181818' },
-      { k: 'rect', x: 47, y: 77, w: 9, h: 2, c: '#3a2a1c' },
-      { k: 'rect', x: 51, y: 77, w: 1, h: 1, c: '#7a2a10' },
-      // trail into the trees
-      { k: 'rect', x: 88, y: 28, w: 11, h: 44, c: '#020403' },
-      { k: 'pine', x: 86, y: 22, w: 12, h: 52, c: '#030605', hi: '#0b1511' },
+      { k: 'ell', x: 44, y: 77, w: 16, h: 7, c: '#262626', sh: '#141414', ol: '#050505', tex: 0.25 },
+      { k: 'rect', x: 47, y: 76, w: 10, h: 2, c: '#54402c', hi: '#7a5e40', ol: '#1a110a' },
+      { k: 'rect', x: 51, y: 77, w: 2, h: 1, c: '#c0481a' },
+      // the trail
+      { k: 'rect', x: 90, y: 40, w: 10, h: 40, c: '#020403' },
     ],
     lights: [
       { x: 78, y: 10, r: 75, color: '#6f8fff', i: 0.7 },       // moonlight
@@ -117,19 +129,26 @@ export const scenes: Record<string, Scene> = {
     id: 'woods', name: 'The Woods', ambience: 'woods',
     sky: ['#040605', '#0d1511'], ground: ['#0c1410', '#020403'], horizon: 62,
     ambient: 'rgba(1,2,3,0.95)', fog: 1.4,
+    layers: [
+      { src: 'parallax-forest-back-trees.png', tint: ['#030806', '#10201a', '#27483e'], tile: true, steps: 5 },
+      { src: 'parallax-forest-middle-trees.png', tint: ['#010302', '#040a08', '#0a1612'], tile: true, steps: 3 },
+      { src: 'parallax-forest-front-trees.png', tint: ['#010202', '#050b09', '#0d1a15'], tile: true, steps: 4 },
+    ],
     shapes: [
-      ...treeline(60, 34, '#050a08', '#0f1a15', 2),
-      ...treeline(66, 40, '#030605', '#0c1511', 4),
       // drag marks
-      { k: 'rect', x: 22, y: 72, w: 36, h: 2, c: '#3a0c0c' },
-      { k: 'rect', x: 25, y: 77, w: 33, h: 2, c: '#4a1010' },
+      { k: 'rect', x: 22, y: 72, w: 36, h: 2, c: '#4a0f0f', sh: '#2e0808' },
+      { k: 'rect', x: 25, y: 77, w: 33, h: 2, c: '#5a1212', sh: '#2e0808' },
       // torn fabric on a branch
-      { k: 'rect', x: 49, y: 38, w: 1, h: 10, c: '#1c140e' },
-      { k: 'rect', x: 50, y: 40, w: 6, h: 9, c: '#a02a2a', hi: '#d05050' },
+      { k: 'rect', x: 46, y: 37, w: 12, h: 1, c: '#1c140e' },
+      { k: 'rect', x: 50, y: 38, w: 3, h: 8, c: '#a02a2a', hi: '#d05050', sh: '#6a1818', ol: '#1a0808' },
+      { k: 'rect', x: 54, y: 38, w: 2, h: 5, c: '#7a1c1c', sh: '#4a1010' },
+      { k: 'rect', x: 51, y: 46, w: 1, h: 3, c: '#a02a2a' },
       // fallen tree, then the cave mouth once it is cleared
-      { k: 'rect', x: 66, y: 56, w: 24, h: 11, c: '#3a2b1f', hi: '#6a5238', when: { notFlags: ['logCleared'] } },
-      { k: 'tri', x: 72, y: 48, w: 10, h: 10, c: '#2a1f16', when: { notFlags: ['logCleared'] } },
-      { k: 'tri', x: 68, y: 36, w: 24, h: 40, c: '#2a2e31', hi: '#4a5156', when: { flags: ['logCleared'] } },
+      { k: 'rect', x: 66, y: 57, w: 24, h: 11, c: '#4a3724', hi: '#7a5c3a', sh: '#2e2216', ol: '#120c07', tex: 0.12, when: { notFlags: ['logCleared'] } },
+      { k: 'ell', x: 65, y: 57, w: 5, h: 11, c: '#8a6a44', ol: '#120c07', when: { notFlags: ['logCleared'] } },
+      { k: 'rect', x: 76, y: 52, w: 1, h: 5, c: '#2a1f16', when: { notFlags: ['logCleared'] } },
+      { k: 'rect', x: 82, y: 53, w: 1, h: 4, c: '#2a1f16', when: { notFlags: ['logCleared'] } },
+      { k: 'tri', x: 68, y: 36, w: 24, h: 40, c: '#3a3f44', hi: '#7a838a', sh: '#22262a', ol: '#0b0c0d', tex: 0.1, when: { flags: ['logCleared'] } },
       { k: 'tri', x: 74, y: 46, w: 12, h: 30, c: '#000', when: { flags: ['logCleared'] } },
     ],
     lights: [
@@ -171,23 +190,22 @@ export const scenes: Record<string, Scene> = {
   // ───────────────────────── THE CAVE ─────────────────────────
   cave: {
     id: 'cave', name: 'The Cave', ambience: 'cave', tension: 0.3, bats: true,
-    sky: ['#040506', '#0c0e10'], ground: ['#18181b', '#040405'], horizon: 60,
+    sky: ['#040506', '#0c0e10'], ground: ['#0a0c0a', '#020302'], horizon: 60,
     ambient: 'rgba(1,2,3,0.88)', fog: 1.2, fogColor: '120,150,60',
+    layers: [
+      { src: 'caverns.png', crop: [96, 100, 320, 40], y: 14, dh: 92, tint: ['#020303', '#0d120e', '#2e3a28'], steps: 6 },
+      { src: 'caverns.png', crop: [96, 84, 320, 16], y: 0, tint: ['#020303', '#0d120e', '#2e3a28'], steps: 6 },
+      { src: 'caverns.png', crop: [96, 140, 320, 40], y: 106, tint: ['#020303', '#0d120e', '#2e3a28'], steps: 6 },
+    ],
     shapes: [
-      { k: 'rect', x: 0, y: 0, w: 100, h: 14, c: '#08090a' },
-      ...[4, 13, 22, 31, 40, 52, 61, 70, 79, 90].map((x, i): Shape => ({ k: 'stal', x, y: 8, w: 5 + (i % 3) * 2, h: 10 + (i % 4) * 4, c: '#0d0e10', hi: '#1c1f22' })),
-      // bats hanging from the ceiling
-      ...[24, 29, 35, 47, 55, 63, 74].map((x, i): Shape => ({ k: 'stal', x, y: 17 + (i % 3) * 3, w: 2, h: 4, c: '#1a1318' })),
-      { k: 'rect', x: 0, y: 14, w: 7, h: 56, c: '#0a0b0c' },
-      { k: 'rect', x: 93, y: 14, w: 7, h: 56, c: '#0a0b0c' },
-      // gouges in the wall, too high to be human
-      { k: 'rect', x: 8, y: 26, w: 1, h: 22, c: '#3a3d40' }, { k: 'rect', x: 10, y: 24, w: 1, h: 24, c: '#3a3d40' },
-      { k: 'rect', x: 12, y: 27, w: 1, h: 21, c: '#3a3d40' }, { k: 'rect', x: 14, y: 25, w: 1, h: 23, c: '#3a3d40' },
-      // the dark puddle
-      { k: 'ell', x: 40, y: 74, w: 22, h: 8, c: '#2a0707', hi: '#5a1010' },
-      { k: 'rect', x: 66, y: 80, w: 6, h: 1, c: '#2a0707' },
-      // the way deeper
-      { k: 'tri', x: 86, y: 34, w: 14, h: 44, c: '#000' },
+      // bats hanging under the rock
+      ...[24, 29, 35, 47, 55, 63, 74].flatMap((x, i): Shape[] => [
+        { k: 'stal', x, y: 11 + (i % 3) * 2, w: 3, h: 6, c: '#1c1419', ol: '#050304' },
+        { k: 'rect', x: x + 1, y: 13 + (i % 3) * 2, w: 0.4, h: 0.6, c: '#d03030' },
+      ]),
+      // the dark puddle on the ledge
+      { k: 'ell', x: 40, y: 74, w: 22, h: 8, c: '#3a0909', hi: '#7a1818', ol: '#140404' },
+      { k: 'rect', x: 66, y: 80, w: 6, h: 1, c: '#3a0909' },
     ],
     lights: [{ x: 0, y: 55, r: 40, color: '#8aa0c8', i: 0.45 }],
     onEnter: [{
@@ -221,19 +239,19 @@ export const scenes: Record<string, Scene> = {
 
   cave_deep: {
     id: 'cave_deep', name: 'Deeper In', ambience: 'cave', tension: 0.65, bats: true,
-    sky: ['#030304', '#09090b'], ground: ['#141417', '#030304'], horizon: 58,
+    sky: ['#030304', '#09090b'], ground: ['#080a08', '#020302'], horizon: 58,
     ambient: 'rgba(1,1,2,0.92)', fog: 1.5, fogColor: '120,150,60',
+    layers: [
+      { src: 'caverns.png', crop: [96, 100, 320, 40], y: 14, dh: 92, tint: ['#010101', '#080a08', '#1c2318'], steps: 5 },
+      { src: 'caverns.png', crop: [96, 84, 320, 16], y: 0, tint: ['#010101', '#080a08', '#1c2318'], steps: 5 },
+      { src: 'caverns.png', crop: [96, 140, 320, 40], y: 106, tint: ['#010101', '#080a08', '#1c2318'], steps: 5 },
+    ],
     shapes: [
-      { k: 'rect', x: 0, y: 0, w: 100, h: 16, c: '#060607' },
-      ...[6, 18, 30, 44, 58, 72, 86].map((x, i): Shape => ({ k: 'stal', x, y: 10, w: 6 + (i % 2) * 3, h: 14 + (i % 3) * 5, c: '#0b0b0d', hi: '#1a1c1f' })),
-      { k: 'rect', x: 0, y: 16, w: 12, h: 54, c: '#08080a' },
-      { k: 'rect', x: 88, y: 16, w: 12, h: 54, c: '#08080a' },
-      // bloody handprint dragged down the wall
-      { k: 'rect', x: 27, y: 28, w: 6, h: 6, c: '#4a0808' }, { k: 'rect', x: 28, y: 34, w: 2, h: 12, c: '#380606' },
-      // drag marks along the floor
-      { k: 'rect', x: 14, y: 76, w: 58, h: 2, c: '#2a0707' }, { k: 'rect', x: 18, y: 81, w: 54, h: 2, c: '#350909' },
+      // bloody handprint dragged down the wall, drag marks along the ledge
+      { k: 'rect', x: 27, y: 28, w: 6, h: 6, c: '#5a0a0a', ol: '#1a0404' }, { k: 'rect', x: 28, y: 34, w: 2, h: 10, c: '#440808' },
+      { k: 'rect', x: 14, y: 76, w: 58, h: 2, c: '#3a0909' }, { k: 'rect', x: 18, y: 81, w: 54, h: 2, c: '#470b0b' },
       // the shape at the end of the tunnel
-      { k: 'ell', x: 70, y: 56, w: 22, h: 24, c: '#150b0b', hi: '#2a1a1a' },
+      { k: 'ell', x: 70, y: 58, w: 22, h: 20, c: '#1a0e0e', hi: '#3a2a2a', ol: '#060303' },
     ],
     lights: [],
     onEnter: [{
@@ -272,28 +290,25 @@ export const scenes: Record<string, Scene> = {
     sky: ['#0a0606', '#150b0b'], ground: ['#120a0a', '#050303'], horizon: 70,
     ambient: 'rgba(2,1,1,0.72)', fog: 0.6, fogColor: '120,150,60',
     shapes: [
-      { k: 'ell', x: 4, y: 60, w: 92, h: 34, c: '#3a0606', hi: '#6a1212' },            // pool of blood
-      // legs and boots, one bent wrong
-      { k: 'rect', x: 62, y: 62, w: 26, h: 9, c: '#2a3548', hi: '#3c4c66' },
-      { k: 'rect', x: 80, y: 70, w: 14, h: 8, c: '#2a3548' },
-      { k: 'rect', x: 88, y: 60, w: 9, h: 9, c: '#1a1410' }, { k: 'rect', x: 92, y: 76, w: 7, h: 7, c: '#1a1410' },
-      // torso in torn red-and-black flannel
-      { k: 'ell', x: 28, y: 46, w: 40, h: 28, c: '#7a1c1c', hi: '#a82a2a' },
-      { k: 'rect', x: 34, y: 48, w: 3, h: 24, c: '#1a0808' }, { k: 'rect', x: 46, y: 48, w: 3, h: 24, c: '#1a0808' }, { k: 'rect', x: 58, y: 49, w: 3, h: 22, c: '#1a0808' },
-      { k: 'rect', x: 32, y: 56, w: 32, h: 3, c: '#1a0808' }, { k: 'rect', x: 33, y: 65, w: 30, h: 3, c: '#1a0808' },
-      { k: 'tri', x: 40, y: 52, w: 12, h: 14, c: '#1c0404' }, { k: 'tri', x: 54, y: 58, w: 8, h: 10, c: '#240606' },    // torn open
-      // head, turned away, hair matted dark
-      { k: 'ell', x: 12, y: 46, w: 18, h: 20, c: '#6a5448', hi: '#8a7060' },
-      { k: 'ell', x: 11, y: 44, w: 19, h: 10, c: '#1a120e' },
-      { k: 'rect', x: 14, y: 58, w: 9, h: 5, c: '#3a0a0a' },
-      // the arm flung toward you: sleeve, pale hand, and the watch
-      { k: 'rect', x: 26, y: 34, w: 26, h: 7, c: '#7a1c1c', hi: '#a82a2a' },
-      { k: 'ell', x: 52, y: 31, w: 10, h: 9, c: '#b9a79a', hi: '#e0d0c4' },
-      { k: 'rect', x: 47, y: 34, w: 5, h: 6, c: '#cfd8e0', hi: '#ffffff' },
-      // the other arm, tucked under
-      { k: 'rect', x: 22, y: 70, w: 24, h: 6, c: '#5a1414' },
+      box(8, 112, 304, 64, { c: '#3a0606', hi: '#7a1616', sh: '#240404', tex: 0.08 }, 'ell'),             // pool of blood on the stone
+      ...flannel(0, 34, 96, 92),                                                                          // what is left of his shirt
+      box(86, 70, 190, 34, { c: '#bba797', hi: '#e2d4c4', sh: '#7e6c5e', ol: '#1a1410' }),                // forearm
+      box(86, 94, 190, 6, { c: '#8a786a' }),                                                              // underside shadow
+      box(256, 64, 54, 46, { c: '#bba797', hi: '#e2d4c4', sh: '#7e6c5e', ol: '#1a1410' }, 'ell'),         // hand, palm up
+      ...[0, 1, 2, 3].map((i): Shape => box(296, 68 + i * 10, 26, 8, { c: '#bba797', hi: '#e2d4c4', sh: '#7e6c5e', ol: '#1a1410' })),
+      // claw gouges across the forearm
+      seg(112, 71, 140, 100, '#4a0808'), seg(122, 70, 150, 99, '#5a0a0a'), seg(132, 70, 160, 98, '#4a0808'),
+      seg(113, 71, 141, 100, '#240404'), seg(123, 70, 151, 99, '#240404'),
+      box(150, 100, 3, 9, { c: '#5a0a0a' }), box(160, 98, 2, 12, { c: '#4a0808' }),                      // drips
+      // the watch: strap, glass, cracks, and the hands stopped at 3:12
+      box(176, 66, 56, 40, { c: '#2a2420', hi: '#4a403a', ol: '#0a0806' }),
+      box(184, 64, 40, 44, { c: '#cfd8e0', hi: '#ffffff', sh: '#8a96a2', ol: '#101418' }, 'ell'),
+      box(189, 70, 30, 32, { c: '#eef3f8', ol: '#8a96a2' }, 'ell'),
+      seg(204, 86, 214, 86, '#101418'), seg(204, 86, 204, 73, '#101418'), seg(205, 86, 205, 73, '#101418'),
+      seg(196, 72, 212, 98, '#3a4048'), seg(199, 96, 216, 82, '#3a4048'), seg(204, 86, 197, 98, '#3a4048'),
+      box(207, 90, 3, 5, { c: '#7a1010' }),
     ],
-    lights: [{ x: 48, y: 52, r: 62, color: '#a05848', i: 0.8 }],
+    lights: [{ x: 58, y: 48, r: 70, color: '#a05848', i: 0.85 }],
     onEnter: [{
       when: { notFlags: ['knowsMarcus'] },
       do: { set: ['knowsMarcus'], tension: 0, sfx: 'ring', text: [
@@ -310,11 +325,11 @@ export const scenes: Record<string, Scene> = {
     }],
     hotspots: [
       {
-        id: 'marcus', label: 'Marcus', rect: [8, 30, 90, 54],
+        id: 'marcus', label: 'Marcus', rect: [0, 20, 100, 70],
         onTap: [{ do: { text: [you("I'm sorry. I'm so sorry. I should have woken up."), 'He cannot hear you.'] } }],
       },
       {
-        id: 'watch', label: 'Watch', rect: [45, 30, 9, 13],
+        id: 'watch', label: 'Watch', rect: [54, 34, 17, 26],
         onTap: [{ do: { text: '3:12. The second hand is gone. Everything else is, too.' } }],
       },
       {
@@ -329,10 +344,12 @@ export const scenes: Record<string, Scene> = {
     id: 'cave_out', name: 'Outside the Cave', ambience: 'woods', tension: 0,
     sky: ['#1b2631', '#4a5b6c'], ground: ['#1d2b23', '#0a100d'], horizon: 58,
     ambient: 'rgba(3,5,8,0.5)', fog: 1, stars: false,
+    layers: [
+      { src: 'parallax-forest-back-trees.png', tint: ['#0a121a', '#27384a', '#5a7488'], tile: true, steps: 5 },
+      { src: 'parallax-forest-middle-trees.png', tint: ['#05090c', '#0e1a20', '#1c2e36'], tile: true, steps: 3 },
+    ],
     shapes: [
-      ...treeline(50, 28, '#0a1210', '#1c2d25', 6),
-      ...treeline(56, 24, '#070c0a', '#16241d', 8),
-      { k: 'tri', x: -4, y: 26, w: 30, h: 50, c: '#2a2e31', hi: '#4a5156' },       // the cave mouth
+      { k: 'tri', x: -4, y: 26, w: 30, h: 50, c: '#3a3f44', hi: '#8a939a', sh: '#22262a', ol: '#0b0c0d', tex: 0.1 },       // the cave mouth
       { k: 'tri', x: 4, y: 44, w: 14, h: 32, c: '#000' },
       // marks leading away from the cave: a dragged smear, handprints, one boot
       { k: 'rect', x: 18, y: 76, w: 50, h: 3, c: '#3a0a0a', when: { flags: ['heardDani'] } },

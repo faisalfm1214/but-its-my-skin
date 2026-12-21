@@ -1,6 +1,7 @@
-import type { Cond, Light, Scene, Shape } from './types';
+import type { Cond, Layer, Light, Scene, Shape } from './types';
 
 export const W = 320, H = 180;           // internal resolution: scaled up for the chunky pixel look
+const BRIGHT = new URLSearchParams(location.search).has('bright'); // ?bright skips the darkness, for reviewing the art
 const FPS_MS = 33;                       // ~30 fps
 
 const hex = (c: string): [number, number, number] => {
@@ -53,28 +54,106 @@ export class Renderer {
     }
   }
 
+  /** Pixel-exact shapes: no anti-aliasing, with outline, lit top edge, shaded right side and speckle texture. */
   private shape(s: Shape): void {
     const c = this.ctx;
     const x = Math.round((s.x / 100) * W), y = Math.round((s.y / 100) * H);
-    const w = Math.round((s.w / 100) * W), h = Math.round((s.h / 100) * H);
-    c.fillStyle = s.c;
-    if (s.k === 'rect') c.fillRect(x, y, w, h);
-    else if (s.k === 'ell') { c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill(); }
-    else if (s.k === 'tri') this.tri(x, y, w, h);
-    else if (s.k === 'stal') { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w / 2, y + h); c.closePath(); c.fill(); }
-    else { // pine: three stacked tiers and a trunk
-      c.fillRect(x + Math.floor(w * 0.45), y + Math.floor(h * 0.8), Math.max(2, Math.floor(w * 0.1)), Math.ceil(h * 0.2));
-      for (let i = 0; i < 3; i++) {
-        const tw = Math.round(w * (0.5 + 0.25 * i));
-        this.tri(x + Math.round((w - tw) / 2), y + Math.round(h * 0.26 * i), tw, Math.round(h * 0.44));
+    if (s.k === 'line') { // pixel line (Bresenham), 1px thick
+      let ax = x, ay = y;
+      const bx = Math.round(((s.x + s.w) / 100) * W), by = Math.round(((s.y + s.h) / 100) * H);
+      const dx = Math.abs(bx - ax), dy = -Math.abs(by - ay), sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
+      let err = dx + dy;
+      c.fillStyle = s.c;
+      for (;;) {
+        c.fillRect(ax, ay, 1, 1);
+        if (ax === bx && ay === by) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; ax += sx; }
+        if (e2 <= dx) { err += dx; ay += sy; }
       }
+      return;
     }
-    if (s.hi) { c.fillStyle = s.hi; if (s.k === 'rect') c.fillRect(x, y, w, 1); else if (s.k === 'tri') c.fillRect(x + Math.floor(w / 2), y, 1, 1); }
+    const w = Math.max(1, Math.round((s.w / 100) * W)), h = Math.max(1, Math.round((s.h / 100) * H));
+    const inside = this.mask(s, x, y, w, h);
+    const rnd = rng(x * 31 + y * 17 + w);
+    const [x0, y0, x1, y1] = [x - 1, y - 1, x + w + 1, y + h + 1];
+    for (let py = y0; py < y1; py++) for (let px = x0; px < x1; px++) {
+      if (px < 0 || py < 0 || px >= W || py >= H) continue;
+      if (!inside(px, py)) {
+        if (s.ol && (inside(px - 1, py) || inside(px + 1, py) || inside(px, py - 1) || inside(px, py + 1))) { c.fillStyle = s.ol; c.fillRect(px, py, 1, 1); }
+        continue;
+      }
+      let col = s.c;
+      if (s.sh && px - x > w * 0.62) col = s.sh;
+      if (s.tex && rnd() < s.tex) col = s.sh ?? s.ol ?? '#000';
+      if (s.hi && !inside(px, py - 1)) col = s.hi;
+      else if (s.hi && !inside(px - 1, py) && px - x < w * 0.5) col = s.hi;
+      c.fillStyle = col; c.fillRect(px, py, 1, 1);
+    }
   }
 
-  private tri(x: number, y: number, w: number, h: number): void {
+  /** Returns a pixel-exact inside test for the shape's outline. */
+  private mask(s: Shape, x: number, y: number, w: number, h: number): (px: number, py: number) => boolean {
+    const cx = x + w / 2, cy = y + h / 2;
+    switch (s.k) {
+      case 'line': return () => false;
+      case 'rect': return (px, py) => px >= x && px < x + w && py >= y && py < y + h;
+      case 'ell': return (px, py) => ((px + 0.5 - cx) / (w / 2)) ** 2 + ((py + 0.5 - cy) / (h / 2)) ** 2 <= 1;
+      case 'tri': return (px, py) => py >= y && py < y + h && Math.abs(px + 0.5 - cx) <= ((py - y + 1) / h) * (w / 2);
+      case 'stal': return (px, py) => py >= y && py < y + h && Math.abs(px + 0.5 - cx) <= ((y + h - py) / h) * (w / 2);
+      case 'pine': {
+        const tiers = [0, 1, 2].map((i) => {
+          const tw = Math.round(w * (0.5 + 0.25 * i)), tx = x + Math.round((w - tw) / 2), ty = y + Math.round(h * 0.26 * i), th = Math.round(h * 0.44);
+          return (px: number, py: number) => py >= ty && py < ty + th && Math.abs(px + 0.5 - (tx + tw / 2)) <= ((py - ty + 1) / th) * (tw / 2);
+        });
+        const tx = x + Math.floor(w * 0.45), tw = Math.max(2, Math.floor(w * 0.1));
+        return (px, py) => tiers.some((f) => f(px, py)) || (px >= tx && px < tx + tw && py >= y + Math.floor(h * 0.8) && py < y + h);
+      }
+    }
+  }
+
+  // ───────── CC0 image layers, recoloured ─────────
+  private layerCache = new Map<string, HTMLCanvasElement | null>();
+
+  private layerImage(l: Layer): HTMLCanvasElement | null {
+    const key = JSON.stringify([l.src, l.tint, l.steps, l.crop]);
+    if (this.layerCache.has(key)) return this.layerCache.get(key)!;
+    this.layerCache.set(key, null); // loading
+    const img = new Image();
+    img.onload = () => {
+      const [sx, sy, sw, sh] = l.crop ?? [0, 0, img.width, img.height];
+      const cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
+      const cx = cv.getContext('2d')!;
+      cx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      const data = cx.getImageData(0, 0, sw, sh), d = data.data;
+      const stops = l.tint.map(hex), steps = l.steps ?? 6;
+      let lo = 1, hi = 0; // stretch contrast first: the source tones can sit very close together
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { const v = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      const span = Math.max(hi - lo, 0.001);
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = Math.min(1, Math.max(0, ((0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255 - lo) / span));
+        const q = Math.round(lum * (steps - 1)) / (steps - 1);       // few steps = chunky, consistent palette
+        const seg = q < 0.5 ? 0 : 1, t = seg === 0 ? q * 2 : (q - 0.5) * 2;
+        for (let k = 0; k < 3; k++) d[i + k] = Math.round(stops[seg][k] + (stops[seg + 1][k] - stops[seg][k]) * t);
+      }
+      cx.putImageData(data, 0, 0);
+      this.layerCache.set(key, cv);
+    };
+    img.src = `${import.meta.env.BASE_URL}art/cc0/${l.src}`;
+    return null;
+  }
+
+  private drawLayer(l: Layer, t: number): void {
+    const cv = this.layerImage(l); if (!cv) return;
     const c = this.ctx;
-    c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath(); c.fill();
+    c.imageSmoothingEnabled = false;
+    c.globalAlpha = l.alpha ?? 1;
+    const y = Math.round(l.y ?? 0);
+    if (l.tile) {
+      const off = l.drift ? Math.floor((t * l.drift) % cv.width) : 0;
+      for (let x = Math.round(l.x ?? 0) - off - cv.width; x < W; x += cv.width) c.drawImage(cv, x, y, cv.width, l.dh ?? cv.height);
+    } else c.drawImage(cv, Math.round(l.x ?? 0), y, cv.width, l.dh ?? cv.height);
+    c.globalAlpha = 1;
   }
 
   /** Light as stepped rings: gives a pixel-art falloff instead of a smooth gradient. */
@@ -100,6 +179,7 @@ export class Renderer {
         c.fillStyle = `rgba(220,230,255,${0.35 + 0.35 * Math.sin(t * 1.5 + ph)})`; c.fillRect(x, y, 1, 1);
       }
     }
+    for (const l of s.layers ?? []) this.drawLayer(l, t);
     for (const sh of s.shapes) if (this.check(sh.when)) this.shape(sh);
 
     if (s.fog) for (let i = 0; i < 3; i++) {
@@ -117,7 +197,7 @@ export class Renderer {
     l.globalCompositeOperation = 'destination-out';
     const wob = (ll: Light) => (ll.kind === 'fire' ? 1 + 0.08 * Math.sin(t * 13) + 0.05 * Math.random() : ll.r === 24 ? 1 + 0.015 * Math.sin(t * 40) : 1);
     for (const ll of lights) this.pool(l, (ll.x / 100) * W, (ll.y / 100) * H, (ll.r / 100) * W * wob(ll), (a) => `rgba(0,0,0,${a * 1.1})`, ll.i);
-    c.drawImage(this.light, 0, 0);
+    if (!BRIGHT) c.drawImage(this.light, 0, 0);
     c.globalCompositeOperation = 'lighter';
     for (const ll of lights) this.pool(c, (ll.x / 100) * W, (ll.y / 100) * H, (ll.r / 100) * W * 0.8 * wob(ll), (a) => rgba(ll.color, a * 0.22), ll.i);
     c.globalCompositeOperation = 'source-over';

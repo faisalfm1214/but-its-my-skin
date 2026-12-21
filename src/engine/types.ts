@@ -42,11 +42,27 @@ export interface Hotspot {
 
 /** A pixel-art prop. Coordinates are percentages of the stage, like hotspots. */
 export interface Shape {
-  k: 'rect' | 'ell' | 'tri' | 'pine' | 'stal';
+  k: 'rect' | 'ell' | 'tri' | 'pine' | 'stal' | 'line'; // 'line' runs from (x,y) to (x+w,y+h); w/h may be negative
   x: number; y: number; w: number; h: number;
   c: string;          // fill colour
-  hi?: string;        // 1px highlight on the lit edge
+  hi?: string;        // 1px highlight on the lit (top) edge
+  sh?: string;        // shadow colour on the unlit (right) side
+  ol?: string;        // 1px outline colour
+  tex?: number;       // 0..1: speckle texture density
   when?: Cond;
+}
+
+/** A CC0 pixel-art image drawn behind the props, recoloured by a 3-stop gradient map so everything shares one palette. */
+export interface Layer {
+  src: string;                       // file name in public/art/cc0
+  tint: [string, string, string];    // dark, mid, light colours
+  steps?: number;                    // palette steps (default 6)
+  crop?: [number, number, number, number];
+  x?: number; y?: number;            // placement in canvas pixels (default 0,0)
+  dh?: number;                       // draw height in canvas pixels (stretches the slice vertically)
+  tile?: boolean;                    // repeat horizontally to fill the width
+  drift?: number;                    // slow horizontal drift, pixels per second
+  alpha?: number;
 }
 
 /** A light source. 'flash' follows the pointer (the player's flashlight). */
@@ -70,6 +86,7 @@ export interface Scene {
   tension?: number;                  // baseline score tension while in this scene
   bats?: boolean;
   stars?: boolean;
+  layers?: Layer[];
   shapes: Shape[];
   lights: Light[];
   hotspots: Hotspot[];

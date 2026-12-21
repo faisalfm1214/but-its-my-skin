@@ -14,7 +14,9 @@ A short point-and-click horror game for the browser, playable on desktop and pho
 - Procedural audio (wind, a score that builds with tension and a heartbeat, bats, jump-scare stingers), so there are no audio files yet.
 - Progress saves automatically in the browser.
 
-Status: early vertical slice: the campsite, the woods, the cave (with the first jump scare) and the way out. Art is generated from simple shapes and lights, and will be replaced with hand-made pixel art scene by scene.
+Status: early vertical slice: the campsite, the woods, the cave (with the first jump scare) and the way out.
+
+Art: backgrounds are CC0 pixel art by Luis Zuno (ansimuz), recoloured at runtime to fit the game's palette (see [CREDITS.md](CREDITS.md)). Props, lighting and the cave close-up are drawn in code from shaded pixel shapes. Add `?bright` to the URL to view the art without the darkness.
 
 ## Tech
 
