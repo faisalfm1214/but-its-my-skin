@@ -213,6 +213,18 @@ export class Renderer {
     return null;
   }
 
+  private animStart = new Map<Layer, number>();
+
+  /** A one-shot flipbook (e.g. something crossing the road). Frames preload even while it is idle. */
+  private drawAnim(l: Layer, t: number): void {
+    const cvs = l.frames!.map((f) => this.layerImage({ src: f }));
+    if (!this.check(l.when)) { this.animStart.delete(l); return; }
+    if (!this.animStart.has(l)) this.animStart.set(l, t);
+    const i = Math.floor(((t - this.animStart.get(l)!) * 1000) / (l.ms ?? 80));
+    const cv = cvs[i];
+    if (cv) { this.ctx.imageSmoothingEnabled = false; this.ctx.drawImage(cv, 0, 0, cv.width, cv.height); }
+  }
+
   private drawLayer(l: Layer, t: number): void {
     const cv = this.layerImage(l); if (!cv) return;
     const c = this.ctx;
@@ -261,7 +273,10 @@ export class Renderer {
         c.fillStyle = `rgba(220,230,255,${0.35 + 0.35 * Math.sin(t * 1.5 + ph)})`; c.fillRect(x, y, 1, 1);
       }
     }
-    for (const l of s.layers ?? []) if (this.check(l.when)) this.drawLayer(l, t);
+    for (const l of s.layers ?? []) {
+      if (l.frames) this.drawAnim(l, t);
+      else if (this.check(l.when)) this.drawLayer(l, t);
+    }
     if (s.road) this.drawRoad(s.road, t);
     this.drawShapes(s);
     if (s.flies) this.drawFlies(s.flies, t);

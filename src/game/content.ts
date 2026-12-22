@@ -29,38 +29,10 @@ export const scenes: Record<string, Scene> = {
   camp: {
     id: 'camp', name: 'Campsite', ambience: 'camp',
     sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
-    ambient: 'rgba(2,4,9,0.7)', fog: 1, stars: true,
-    layers: [
-      { src: 'parallax-forest-back-trees.png', tint: ['#04070f', '#13213a', '#2c4768'], tile: true, steps: 5 },
-      { src: 'parallax-forest-middle-trees.png', tint: ['#020405', '#07100f', '#102020'], tile: true, steps: 3 },
-    ],
-    shapes: [
-      { k: 'ell', x: 76, y: 4, w: 5, h: 9, c: '#e8eeff', hi: '#ffffff' },                       // moon
-      // your tent
-      { k: 'tri', x: 5, y: 36, w: 24, h: 34, c: '#7a6a44', hi: '#c4b080', sh: '#4a3f26', ol: '#120e08', tex: 0.05 },
-      { k: 'tri', x: 14, y: 53, w: 6, h: 17, c: '#0c0905', ol: '#2a2214' },
-      { k: 'rect', x: 4, y: 70, w: 26, h: 1, c: '#1a140a' },
-      // their tent: door torn open, a dark stain on the ground
-      { k: 'tri', x: 35, y: 38, w: 22, h: 32, c: '#5f7656', hi: '#9fc090', sh: '#384a33', ol: '#0b110a', tex: 0.05 },
-      { k: 'tri', x: 41, y: 53, w: 9, h: 17, c: '#020402', ol: '#1e2a1b' },
-      { k: 'rect', x: 40, y: 54, w: 2, h: 14, c: '#5f7656', sh: '#384a33' },
-      { k: 'rect', x: 39, y: 71, w: 7, h: 2, c: '#4a0c0c' },
-      // cooler
-      { k: 'rect', x: 66, y: 61, w: 14, h: 12, c: '#9a3434', hi: '#d86a6a', sh: '#6a2020', ol: '#180606' },
-      { k: 'rect', x: 65, y: 58, w: 16, h: 4, c: '#d8d2c4', hi: '#ffffff', sh: '#a8a294', ol: '#1a1a1a' },
-      { k: 'rect', x: 70, y: 56, w: 6, h: 2, c: '#222', ol: '#000' },
-      // cold fire pit
-      { k: 'ell', x: 44, y: 77, w: 16, h: 7, c: '#262626', sh: '#141414', ol: '#050505', tex: 0.25 },
-      { k: 'rect', x: 47, y: 76, w: 10, h: 2, c: '#54402c', hi: '#7a5e40', ol: '#1a110a' },
-      { k: 'rect', x: 51, y: 77, w: 2, h: 1, c: '#c0481a' },
-      // the trail
-      { k: 'rect', x: 90, y: 40, w: 10, h: 40, c: '#020403' },
-    ],
-    lights: [
-      { x: 78, y: 10, r: 75, color: '#6f8fff', i: 0.7 },       // moonlight
-      { x: 38, y: 62, r: 55, color: '#7a8fb8', i: 0.45 },        // faint glow on the tents
-      { x: 51, y: 77, r: 9, color: '#ff7a2a', i: 0.35, kind: 'fire' }, // last embers
-    ],
+    ambient: 'rgba(2,3,8,0.04)', fog: 0,
+    layers: [{ src: 'own/empty_campsite.png' }],
+    shapes: [],
+    lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
     onEnter: [{
       when: { notFlags: ['intro'] },
       do: { set: ['intro'], text: [
@@ -72,40 +44,37 @@ export const scenes: Record<string, Scene> = {
     }],
     hotspots: [
       {
-        id: 'tent_mine', label: 'Your tent', rect: [5, 36, 24, 34],
+        id: 'tent_mine', label: 'Your side of the tent', rect: [5, 52, 14, 38],
         onTap: [
           { when: { notFlags: ['gotFlashlight'] }, do: { set: ['gotFlashlight'], give: 'flashlight', text: 'Under your sleeping bag: your flashlight. The battery compartment is empty. You are certain you loaded it last night.' } },
           { do: { text: 'Your sleeping bag. Still warm. Theirs were not.' } },
         ],
       },
       {
-        id: 'tent_theirs', label: 'Their tent', rect: [35, 38, 22, 32],
+        id: 'tent_theirs', label: 'Their side of the tent', rect: [19, 52, 14, 38],
         onTap: [
           { when: { notFlags: ['gotHatchet'] }, do: { set: ['gotHatchet'], give: 'hatchet', text: [
-            'The flap is torn open. Not unzipped. Torn.',
+            'The tent wall is torn open. Not unzipped. Torn.',
             'The fabric is ripped outward, as if something inside wanted out.',
             "Marcus's hatchet is lying in the dirt by the doorway. He'd never leave it behind.",
+          ] } },
+          { when: { notFlags: ['gotBatteries'] }, do: { set: ['gotBatteries'], give: 'batteries', text: [
+            'Two empty sleeping bags. One is stained dark near the hood. You look away.',
+            "Dani's pack is still here, zipped. Taped inside the top pocket: a pack of batteries.",
           ] } },
           { do: { text: 'Two empty sleeping bags. One is stained dark near the hood. You look away.' } },
         ],
       },
       {
-        id: 'cooler', label: 'Cooler', rect: [65, 58, 16, 15],
-        onTap: [
-          { when: { notFlags: ['gotBatteries'] }, do: { set: ['gotBatteries'], give: 'batteries', text: [
-            'The lid is open. The food is untouched, still sealed.',
-            'Your stomach twists anyway. You feel hungry, but the sandwiches smell wrong somehow.',
-            'Taped inside the lid: a pack of batteries.',
-          ] } },
-          { do: { text: 'The food is untouched. You are starving. You do not want any of it.' } },
-        ],
+        id: 'firepit', label: 'Fire', rect: [53, 70, 12, 18],
+        onTap: [{ do: { text: ['The fire is still burning.', 'No one has fed it. It should have died hours ago.', 'Something smells sweet and coppery on the air. You decide not to think about it.'] } }],
       },
       {
-        id: 'firepit', label: 'Fire pit', rect: [44, 74, 15, 12],
-        onTap: [{ do: { text: ['Cold ashes. The fire went out hours ago.', 'Something smells sweet and coppery on the air. You decide not to think about it.'] } }],
+        id: 'logs', label: 'Logs', rect: [37, 82, 14, 9],
+        onTap: [{ do: { text: ['Three logs around the fire. Three places to sit.', 'The nearest one is still warm.'] } }],
       },
       {
-        id: 'trail', label: 'Trail', rect: [86, 26, 13, 48],
+        id: 'trail', label: 'Trail', rect: [88, 30, 12, 52],
         onTap: [
           { when: { flags: ['light'] }, do: { goto: 'woods' } },
           { do: { text: 'The trail disappears into the trees. Too dark to follow without a light.' } },

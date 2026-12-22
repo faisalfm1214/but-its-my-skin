@@ -67,6 +67,7 @@ export interface Layer {
   drift?: number;                    // slow horizontal drift, pixels per second
   alpha?: number;
   when?: Cond;                       // only drawn while this holds
+  frames?: string[]; ms?: number;    // flipbook: plays once, ms per frame, from the moment `when` becomes true (src is ignored)
   patch?: [number, number, number, number]; // [x, y, w, h]: paint over that block with the pixels w to its left (removes a baked-in detail)
 }
 

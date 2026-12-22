@@ -12,4 +12,4 @@ Everything else (code, story, props, lighting) is original; see the README for l
 
 ## Original art
 
-- `public/art/own/*.png` (cave, deeper cave, the house, back seat, campsite, character sprites): supplied by the project owner. All rights reserved (see LICENSE).
+- `public/art/own/*.png` (scenes, item sprites, the creature animation, character sprites): supplied by the project owner. All rights reserved (see LICENSE).
