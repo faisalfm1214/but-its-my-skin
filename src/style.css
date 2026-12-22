@@ -50,3 +50,10 @@ body { display: grid; place-items: center; }
 
 .screen.card p { font-size: calc(var(--u) * 4); opacity: .95; max-width: 80%; letter-spacing: .08em; animation: cardin 1.2s ease-out; }
 @keyframes cardin { from { opacity: 0 } to { opacity: .95 } }
+
+#textbox.thought { border-color: #6f86b0; }
+#textbox.thought .body { color: #b8c8e8; font-style: italic; }
+.choices { position: absolute; left: 2.5%; right: 2.5%; bottom: calc(var(--u) * 15); display: flex; flex-direction: column; gap: calc(var(--u) * .8); z-index: 6; }
+.choice { text-align: left; padding: calc(var(--u) * 1) calc(var(--u) * 2); font: inherit; font-size: calc(var(--u) * 2.3); color: #fff6d6; cursor: pointer;
+  background: rgba(4,6,12,.92); border: calc(var(--u) * .3) solid #e6c46a; }
+.choice:hover, .choice:focus { background: #e6c46a; color: #000; }

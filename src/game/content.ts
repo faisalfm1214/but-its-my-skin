@@ -1,241 +1,293 @@
-import type { Combo, Item, Scene } from '../engine/types';
-import { prologueCombos, prologueItems, prologueScenes } from './prologue';
+import type { Combo, Item, Scene, Shape } from '../engine/types';
+import { D, M, prologueCombos, prologueItems, prologueScenes, think, you } from './prologue';
 
+/**
+ * The game's story and scenes. See STORY.md for the premise and the hard rules:
+ *  - no reflection of the player until the lake
+ *  - never show the transformation or the killing: cut to black
+ *  - every clue has an innocent explanation; his thoughts are sincere
+ *  - one sound motif: a quiet wet clicking
+ */
 export const START_SCENE = 'livingroom';
 
-export const items: Record<string, Item> = {
-  ...prologueItems,
-  flashlight:    { id: 'flashlight',    name: 'Flashlight',         icon: '🔦', desc: 'No batteries.' },
-  batteries:     { id: 'batteries',     name: 'Batteries',          icon: '🔋', desc: 'Two AAs. Still sealed.' },
-  flashlight_on: { id: 'flashlight_on', name: 'Working flashlight', icon: '💡', desc: 'A weak yellow beam.' },
-  hatchet:       { id: 'hatchet',       name: 'Hatchet',            icon: '🪓', desc: 'Marcus never goes anywhere without it.' },
-  scrap:         { id: 'scrap',         name: 'Torn jacket scrap', icon: '🧵', desc: "Marcus's jacket. It's wet." },
-  bracelet:      { id: 'bracelet',      name: 'Woven bracelet',     icon: '📿', desc: "Dani's. She never takes it off." },
-};
+export const items: Record<string, Item> = { ...prologueItems };
+export const combos: Combo[] = [...prologueCombos];
 
-export const combos: Combo[] = [
-  ...prologueCombos,
-  {
-    a: 'flashlight', b: 'batteries',
-    do: { take: ['flashlight', 'batteries'], give: 'flashlight_on', set: ['light'], text: 'You slot the batteries in. The beam is weak and yellow, but it holds.' },
-  },
+// ───────── small pixel props, authored in canvas pixels (320x180) ─────────
+const X = (px: number): number => px / 3.2;
+const Y = (py: number): number => py / 1.8;
+const dot = (px: number, py: number, c: string, w = 2, h = 2): Shape => ({ k: 'rect', x: X(px), y: Y(py), w: X(w), h: Y(h), c });
+/** Two glowing eyes. */
+const eyes = (px: number, py: number): Shape[] => [dot(px, py, '#ffd24a'), dot(px + 5, py, '#ffd24a')];
+/** A clawed print: a pad and three long claws. */
+const print = (px: number, py: number): Shape[] => [
+  { k: 'ell', x: X(px), y: Y(py), w: X(14), h: Y(7), c: '#1c1612', hi: '#4a3c30', ol: '#7a6650' },
+  ...[-5, 0, 5].map((dx): Shape => ({ k: 'line', x: X(px + 7 + dx), y: Y(py), w: X(dx), h: Y(-9), c: '#8a7660' })),
 ];
 
-const you = (text: string) => ({ who: 'YOU', text });
-
-// Backgrounds are CC0 pixel art (see CREDITS.md) recoloured per scene; props are drawn from shaded pixel shapes.
 export const scenes: Record<string, Scene> = {
   ...prologueScenes,
+
+  // 5. Campsite: slipping
   camp: {
     id: 'camp', name: 'Campsite', ambience: 'camp',
     sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
-    ambient: 'rgba(2,3,8,0.04)', fog: 0,
-    layers: [{ src: 'own/empty_campsite.png' }],
+    ambient: 'rgba(2,3,8,0.04)', fog: 0, clicks: 0,
+    layers: [{ src: 'own/5_campsite.png' }],
     shapes: [],
     lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
+    onEnter: [
+      {
+        when: { notFlags: ['campIntro'] },
+        do: { set: ['campIntro'], text: [
+          'You climb out of the car and breathe it all in.',
+          you('Rain\u2019s coming. And a deer, past the ridge.'),
+          D('How do you even...'),
+          M('Forecast says clear all weekend.'),
+          D('Nose like a bloodhound, this one.'),
+          think('I just know. Doesn\u2019t everybody?'),
+          'You pitch the tent together by headlamp, then drag logs around a fire Marcus swears he started himself.',
+        ] },
+      },
+    ],
+    hotspots: [
+      {
+        id: 'marcus', label: 'Marcus', rect: [41, 50, 9, 36],
+        onTap: [
+          { when: { notFlags: ['talkM'] }, do: { set: ['talkM'], text: [M('See? Excellent fire starter.'), D('You used half a bottle of lighter fluid.'), M('And look how well it worked.')] } },
+          { do: { text: M('Best weekend of the year. Do not tell me I am wrong.') } },
+        ],
+      },
+      {
+        id: 'dani', label: 'Dani', rect: [68, 50, 8, 36],
+        onTap: [
+          { when: { notFlags: ['talkD'] }, do: { set: ['talkD'], text: [
+            D('Marshmallow? I brought the good ones.'),
+            you('No thanks. I am not hungry.'),
+            D('You are never hungry. Who does that?'),
+            think('I will eat later.'),
+          ] } },
+          { do: { text: D('Last chance for the marshmallows. Going once.') } },
+        ],
+      },
+      {
+        id: 'fire', label: 'Fire', rect: [54, 68, 9, 22],
+        onTap: [{ do: { text: ['The fire pops and settles. It feels good on your face.', 'Marcus is telling a story. Dani is correcting it.'] } }],
+      },
+      {
+        id: 'away', label: 'The dark between the trees', rect: [88, 36, 11, 46],
+        when: { notFlags: ['wandered'] },
+        onTap: [{ do: { text: [you('Be right back. Need some air.'), M('Do not get eaten by a bear.')], goto: 'camp_away' } }],
+      },
+      {
+        id: 'tent', label: 'Tent', rect: [5, 50, 27, 40],
+        onTap: [
+          { when: { notFlags: ['wandered'] }, do: { text: 'Not tired yet. The fire is too good.' } },
+          { when: { flags: ['wandered'], notFlags: ['heardIt'] }, do: {
+            set: ['heardIt'],
+            text: [
+              'You crawl into your sleeping bag. Marcus is snoring within minutes.',
+              'The fire dies to embers. The woods go very quiet.',
+            ],
+            clicks: 0.7,
+            then: {
+              text: ['Somewhere out past the tent, something clicks. Wet. Soft. Patient.', D('Did you hear that?')],
+              choose: [
+                { label: '"It came from the woods."', do: { text: [you('It came from the woods.')] } },
+                { label: '"Probably an owl."', do: { text: [you('Probably an owl. It came from the woods.')] } },
+              ],
+              then: {
+                text: [D('...Okay.'), M('Go to sleep, you two. It is a squirrel.'), think('It is not a squirrel. But I should not say that.'), 'You lie awake, listening, until the clicking drifts away.'],
+                clicks: 0,
+                then: { card: 'The next morning', goto: 'trail' },
+              },
+            },
+          } },
+        ],
+      },
+    ],
+  },
+
+  // 5. Away from the fire: eyes only show when he is alone
+  camp_away: {
+    id: 'camp_away', name: 'Beyond the Firelight', ambience: 'woods',
+    sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
+    ambient: 'rgba(2,3,8,0.04)', fog: 0, clicks: 0.2,
+    layers: [{ src: 'own/5_watching_the_camp.png' }],
+    shapes: [...eyes(266, 116), ...eyes(150, 84), ...eyes(214, 92)],
+    lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
     onEnter: [{
-      when: { notFlags: ['intro'] },
-      do: { set: ['intro'], text: [
-        'You wake to silence.',
-        'No birds. No wind. No one snoring in the next tent.',
-        you('Marcus? Dani?'),
-        'Nothing answers. The fog is thick enough to taste.',
+      when: { notFlags: ['awayIntro'] },
+      do: { set: ['awayIntro'], text: [
+        'The fire looks small from here. The woods look very large.',
+        'Quiet. The way a held breath is quiet.',
       ] },
     }],
     hotspots: [
       {
-        id: 'tent_mine', label: 'Your side of the tent', rect: [5, 52, 14, 38],
-        onTap: [
-          { when: { notFlags: ['gotFlashlight'] }, do: { set: ['gotFlashlight'], give: 'flashlight', text: 'Under your sleeping bag: your flashlight. The battery compartment is empty. You are certain you loaded it last night.' } },
-          { do: { text: 'Your sleeping bag. Still warm. Theirs were not.' } },
-        ],
+        id: 'eyes', label: 'Small lights in the branches', rect: [78, 56, 14, 14],
+        onTap: [{ do: { text: ['Pairs of small lights in the trees. They blink, together. They do not move when you move.', think('The fire on wet leaves. That is all it is.')] } }],
       },
       {
-        id: 'tent_theirs', label: 'Their side of the tent', rect: [19, 52, 14, 38],
-        onTap: [
-          { when: { notFlags: ['gotHatchet'] }, do: { set: ['gotHatchet'], give: 'hatchet', text: [
-            'The tent wall is torn open. Not unzipped. Torn.',
-            'The fabric is ripped outward, as if something inside wanted out.',
-            "Marcus's hatchet is lying in the dirt by the doorway. He'd never leave it behind.",
-          ] } },
-          { when: { notFlags: ['gotBatteries'] }, do: { set: ['gotBatteries'], give: 'batteries', text: [
-            'Two empty sleeping bags. One is stained dark near the hood. You look away.',
-            "Dani's pack is still here, zipped. Taped inside the top pocket: a pack of batteries.",
-          ] } },
-          { do: { text: 'Two empty sleeping bags. One is stained dark near the hood. You look away.' } },
-        ],
-      },
-      {
-        id: 'firepit', label: 'Fire', rect: [53, 70, 12, 18],
-        onTap: [{ do: { text: ['The fire is still burning.', 'No one has fed it. It should have died hours ago.', 'Something smells sweet and coppery on the air. You decide not to think about it.'] } }],
-      },
-      {
-        id: 'logs', label: 'Logs', rect: [37, 82, 14, 9],
-        onTap: [{ do: { text: ['Three logs around the fire. Three places to sit.', 'The nearest one is still warm.'] } }],
-      },
-      {
-        id: 'trail', label: 'Trail', rect: [88, 30, 12, 52],
-        onTap: [
-          { when: { flags: ['light'] }, do: { goto: 'woods' } },
-          { do: { text: 'The trail disappears into the trees. Too dark to follow without a light.' } },
-        ],
+        id: 'back', label: 'Back to the fire', rect: [53, 68, 10, 22],
+        onTap: [{ do: { set: ['wandered'], text: ['You walk back toward the light. The lights in the trees go out one by one as you leave.'], goto: 'camp' } }],
       },
     ],
   },
 
-  woods: {
-    id: 'woods', name: 'The Woods', ambience: 'woods',
-    sky: ['#040605', '#0d1511'], ground: ['#0c1410', '#020403'], horizon: 62,
-    ambient: 'rgba(1,2,3,0.95)', fog: 1.4,
-    layers: [
-      { src: 'parallax-forest-back-trees.png', tint: ['#030806', '#10201a', '#27483e'], tile: true, steps: 5 },
-      { src: 'parallax-forest-middle-trees.png', tint: ['#010302', '#040a08', '#0a1612'], tile: true, steps: 3 },
-      { src: 'parallax-forest-front-trees.png', tint: ['#010202', '#050b09', '#0d1a15'], tile: true, steps: 4 },
-    ],
-    shapes: [
-      // drag marks
-      { k: 'rect', x: 22, y: 72, w: 36, h: 2, c: '#4a0f0f', sh: '#2e0808' },
-      { k: 'rect', x: 25, y: 77, w: 33, h: 2, c: '#5a1212', sh: '#2e0808' },
-      // torn fabric on a branch
-      { k: 'rect', x: 46, y: 37, w: 12, h: 1, c: '#1c140e' },
-      { k: 'rect', x: 50, y: 38, w: 3, h: 8, c: '#a02a2a', hi: '#d05050', sh: '#6a1818', ol: '#1a0808' },
-      { k: 'rect', x: 54, y: 38, w: 2, h: 5, c: '#7a1c1c', sh: '#4a1010' },
-      { k: 'rect', x: 51, y: 46, w: 1, h: 3, c: '#a02a2a' },
-      // fallen tree, then the cave mouth once it is cleared
-      { k: 'rect', x: 66, y: 57, w: 24, h: 11, c: '#4a3724', hi: '#7a5c3a', sh: '#2e2216', ol: '#120c07', tex: 0.12, when: { notFlags: ['logCleared'] } },
-      { k: 'ell', x: 65, y: 57, w: 5, h: 11, c: '#8a6a44', ol: '#120c07', when: { notFlags: ['logCleared'] } },
-      { k: 'rect', x: 76, y: 52, w: 1, h: 5, c: '#2a1f16', when: { notFlags: ['logCleared'] } },
-      { k: 'rect', x: 82, y: 53, w: 1, h: 4, c: '#2a1f16', when: { notFlags: ['logCleared'] } },
-      { k: 'tri', x: 68, y: 36, w: 24, h: 40, c: '#3a3f44', hi: '#7a838a', sh: '#22262a', ol: '#0b0c0d', tex: 0.1, when: { flags: ['logCleared'] } },
-      { k: 'tri', x: 74, y: 46, w: 12, h: 30, c: '#000', when: { flags: ['logCleared'] } },
-    ],
-    lights: [
-      { x: 4, y: 52, r: 16, color: '#7a8fb8', i: 0.3 },        // the camp, a pale glow behind you
-    ],
+  // 6. Forest trail: slipping
+  trail: {
+    id: 'trail', name: 'Forest Trail', ambience: 'woods',
+    sky: ['#0a1018', '#18232e'], ground: ['#0c120d', '#030504'], horizon: 55,
+    ambient: 'rgba(2,3,6,0.04)', fog: 0, clicks: 0.25,
+    layers: [{ src: 'own/6_forest_trail.png' }],
+    shapes: [],
+    lights: [],
     onEnter: [{
-      when: { notFlags: ['enteredWoods'] },
-      do: { set: ['enteredWoods'], text: ['The fog swallows the camp behind you.', 'Somewhere ahead, something drips.'] },
+      when: { notFlags: ['trailIntro'] },
+      do: { set: ['trailIntro'], text: [
+        'Morning, grey and damp. You pack the tent and follow the trail up the ridge.',
+        'An hour in, the path splits.',
+        M('Hang on. Let me check the map.'),
+      ] },
     }],
     hotspots: [
-      { id: 'back', label: 'Back to camp', rect: [0, 30, 9, 44], onTap: [{ do: { goto: 'camp' } }] },
       {
-        id: 'drag', label: 'Drag marks', rect: [22, 70, 36, 11],
-        onTap: [{ do: { set: ['sawDrag'], text: ['Two long furrows in the dirt, dark and wet.', "Something was pulled this way. Something heavy. Something that didn't want to go."] } }],
+        id: 'left', label: 'Left path', rect: [8, 28, 28, 58],
+        onTap: [{ do: { text: ['You take a step. Your body stops on its own.', think('Not that one. It smells like nothing. Wrong.')] } }],
+        onUse: { map: [{ do: { text: 'The map shows a fork, but not which way. Marcus circled the creek. There is nothing on it about a cave.' } }] },
       },
       {
-        id: 'fabric', label: 'Fabric', rect: [48, 36, 10, 14],
-        onTap: [
-          { when: { notFlags: ['gotScrap'] }, do: { set: ['gotScrap'], give: 'scrap', scare: true, text: ["A scrap of green canvas snagged on a branch. Marcus's jacket.", 'It is still warm.'] } },
-          { do: { text: 'Just bark and mist.' } },
-        ],
-      },
-      {
-        id: 'log', label: 'Fallen tree', rect: [66, 46, 24, 24],
-        when: { notFlags: ['logCleared'] },
-        onTap: [{ do: { text: 'A fallen pine blocks the trail. Beyond it, the dragging marks continue.' } }],
-        onUse: {
-          hatchet: [{ do: { set: ['logCleared'], scare: true, text: ['You swing. Again. Again.', 'The wood splits, and for a moment the whole forest goes quiet, as if it heard you.'] } }],
-        },
-      },
-      {
-        id: 'cave_path', label: 'Path to the cave', rect: [68, 36, 24, 40],
-        when: { flags: ['logCleared'] },
-        onTap: [{ do: { text: ['The trail narrows into a dark mouth in the rock.', 'The smell is stronger here. Your heart is pounding.', you('Marcus... Dani... please be okay.'), 'You step inside...'], goto: 'cave' } }],
+        id: 'right', label: 'Right path', rect: [56, 28, 30, 58],
+        onTap: [{ do: { set: ['knewTrail'], text: [
+          'You are already walking. You did not look at the map.',
+          M('Wait. How did you know that?'),
+          think('I must have been here as a kid.'),
+          you('Lucky guess. It just felt right.'),
+          M('Map says right, too. Huh. Okay.'),
+          'Marcus folds the map and does not look at you for a while.',
+        ], goto: 'cave_entrance' } }],
       },
     ],
   },
 
-  // ───────────────────────── THE CAVE ─────────────────────────
+  // 7. Cave entrance
+  cave_entrance: {
+    id: 'cave_entrance', name: 'The Cave', ambience: 'cave', tension: 0.15, clicks: 0.35,
+    sky: ['#0a0a0c', '#101014'], ground: ['#0a0a0c', '#030304'], horizon: 55,
+    ambient: 'rgba(1,1,2,0.04)', fog: 0,
+    layers: [{ src: 'own/7_cave_entrance.png' }],
+    shapes: [],
+    lights: [],
+    onEnter: [{
+      when: { notFlags: ['entranceIntro'] },
+      do: { set: ['entranceIntro'], text: [
+        'The trail ends at a split in the rock, black as a mouth.',
+        M('Whoa. Check this out. A real cave.'),
+        D('No. Absolutely not. I am not going in there.'),
+        M('Come on, it will take five minutes.'),
+        D('I will wait out here. Take pictures. Do not die.'),
+        think('It smells like home.'),
+        think('Like home would, if home were damp.'),
+        M('You coming?'),
+      ] },
+    }],
+    hotspots: [
+      {
+        id: 'dani', label: 'Dani', rect: [3, 60, 18, 34],
+        onTap: [{ do: { text: [D('I am staying right here, on this nice normal rock.'), D('Be fast.')] } }],
+      },
+      {
+        id: 'in', label: 'Into the cave', rect: [30, 22, 42, 66],
+        onTap: [{ do: { text: [you('Yeah. I am coming.'), 'Marcus clicks on his headlamp. You do not need yours.'], goto: 'cave' } }],
+      },
+    ],
+  },
+
+  // 8. Cave: losing time
   cave: {
-    id: 'cave', name: 'The Cave', ambience: 'cave', tension: 0.3, bats: true,
+    id: 'cave', name: 'The Cave', ambience: 'cave', tension: 0.35, bats: true, clicks: 0.55,
     sky: ['#0a0710', '#1a0c12'], ground: ['#0a0608', '#030203'], horizon: 70,
-    ambient: 'rgba(2,2,5,0.5)', fog: 0,
-    layers: [{ src: 'own/cave.png' }],               // supplied artwork, shown exactly as drawn
+    ambient: 'rgba(2,2,5,0.04)', fog: 0,
+    layers: [{ src: 'own/8_cave.png' }],
     batSprites: [[70, 42, 2, 0], [228, 30, 2, 1], [118, 74, 1, 1], [198, 58, 1, 0], [213, 82, 1, 1], [160, 44, 1, 0], [146, 100, 1, 0], [178, 70, 1, 1]],
     shapes: [],
-    lights: [{ x: 55.6, y: 51, r: 34, color: '#ff7828', i: 0.45, kind: 'fire' }],   // the glow ahead
+    lights: [{ x: 55.6, y: 51, r: 34, color: '#ff7828', i: 0.35, kind: 'fire' }],
     onEnter: [{
-      when: { notFlags: ['enteredCave'] },
-      do: { set: ['enteredCave'], text: [
-        'The smell hits you first.',
-        'Rotten. Sweet. Rancid, like meat left out in the sun for days. You gag into your sleeve.',
-        'Overhead, something chitters in the dark.',
+      when: { notFlags: ['caveIntro'] },
+      do: { set: ['caveIntro'], text: [
+        'The air is thick and wet. Something chirps in the ceiling.',
+        M('Smells like a wet dog in here.'),
+        M('You okay? You have gone quiet.'),
+        you('Just listening.'),
       ] },
     }],
     hotspots: [
-      { id: 'out', label: 'Back outside', rect: [0, 66, 10, 30], onTap: [{ do: { goto: 'woods' } }] },
       {
         id: 'bats', label: 'Bats', rect: [18, 6, 66, 40],
-        onTap: [{ do: { text: ['Bats. Dozens of them, packed tight against the stone, shifting and chirping.', 'Something has disturbed them. Something has been disturbing them for days.'] } }],
+        onTap: [{ do: { text: ['Bats, dozens of them, hanging in the glow.', M('Do not look at them too long. They can tell.')] } }],
       },
       {
-        id: 'claws', label: 'Gouges', rect: [8, 14, 12, 48],
-        onTap: [{ do: { text: ['Four deep gouges raked into the rock. Fresh stone dust underneath.', 'They are higher than you can reach. You do not want to think about what made them.'] } }],
-      },
-      {
-        id: 'puddle', label: 'Blood', rect: [38, 82, 20, 12],
-        onTap: [{ do: { text: ['Something dark and thick. The smell is strongest here.', 'You retch, and your eyes water, and you keep looking anyway.'] } }],
+        id: 'blood', label: 'Something dark on the floor', rect: [38, 82, 20, 12],
+        onTap: [{ do: { text: [M('Is that blood?'), you('Animal. A deer, probably.'), think('It smells familiar. Everything in here does.')] } }],
       },
       {
         id: 'deeper', label: 'Go deeper', rect: [38, 22, 34, 40],
-        onTap: [{ do: { text: 'You hold the flashlight in both hands and go deeper.', goto: 'cave_deep' } }],
+        onTap: [
+          { when: { notFlags: ['ventured'] }, do: { set: ['ventured'], clicks: 0.8, text: [
+            'The tunnel narrows. Somewhere ahead, a soft wet click. Then another.',
+            M('Do you hear that?'),
+            you('Water. Dripping.'),
+            M('That is not dripping.'),
+          ] } },
+          { do: { clicks: 1, text: [
+            'Deeper. The clicking surrounds you now. It is warm, in a way you cannot explain, and it feels like being called.',
+            M('Hey. Hey, are you okay? You are not talking. Your eyes\u2014'),
+            M('Hey. Stop. Stop looking at me like\u2014'),
+          ], then: { sfx: 'cry', cut: 3500, goto: 'wet_hands' } } },
+        ],
       },
     ],
   },
 
-  cave_deep: {
-    id: 'cave_deep', name: 'Deeper In', ambience: 'cave', tension: 0.65, bats: true,
-    sky: ['#030304', '#09090b'], ground: ['#080a08', '#020302'], horizon: 58,
-    ambient: 'rgba(1,1,2,0.92)', fog: 1.5, fogColor: '120,150,60',
-    layers: [
-      { src: 'caverns.png', crop: [96, 100, 320, 40], y: 14, dh: 92, tint: ['#010101', '#080a08', '#1c2318'], steps: 5 },
-      { src: 'caverns.png', crop: [96, 84, 320, 16], y: 0, tint: ['#010101', '#080a08', '#1c2318'], steps: 5 },
-      { src: 'caverns.png', crop: [96, 140, 320, 40], y: 106, tint: ['#010101', '#080a08', '#1c2318'], steps: 5 },
-    ],
-    shapes: [
-      // bloody handprint dragged down the wall, drag marks along the ledge
-      { k: 'rect', x: 27, y: 28, w: 6, h: 6, c: '#5a0a0a', ol: '#1a0404' }, { k: 'rect', x: 28, y: 34, w: 2, h: 10, c: '#440808' },
-      { k: 'rect', x: 14, y: 76, w: 58, h: 2, c: '#3a0909' }, { k: 'rect', x: 18, y: 81, w: 54, h: 2, c: '#470b0b' },
-      // the shape at the end of the tunnel
-      { k: 'ell', x: 70, y: 58, w: 22, h: 20, c: '#1a0e0e', hi: '#3a2a2a', ol: '#060303' },
-    ],
+  // 8. Wet hands
+  wet_hands: {
+    id: 'wet_hands', name: 'Deeper', ambience: 'cave', tension: 0.2, clicks: 0.1,
+    sky: ['#05060a', '#0a0b10'], ground: ['#05060a', '#020203'], horizon: 55,
+    ambient: 'rgba(1,1,2,0.04)', fog: 0,
+    layers: [{ src: 'own/8_wet_hands.png' }],
+    shapes: [],
     lights: [],
     onEnter: [{
-      when: { notFlags: ['enteredDeep'] },
-      do: { set: ['enteredDeep'], text: ['The tunnel narrows. The chirping gets louder, faster, like it is warning you.', 'The smell is almost solid now.'] },
+      when: { notFlags: ['wetIntro'] },
+      do: { set: ['wetIntro'], text: [
+        'You wake on cold stone. You do not remember lying down.',
+        think('My hands are wet.'),
+        think('I tried to stop the bleeding. I tried.'),
+      ] },
     }],
     hotspots: [
-      { id: 'back', label: 'Back', rect: [0, 30, 9, 48], onTap: [{ do: { goto: 'cave' } }] },
       {
-        id: 'hand', label: 'Handprint', rect: [24, 26, 12, 22],
-        onTap: [{ do: { text: ['A bloody handprint, smeared downward.', 'Whoever left it was sliding down the wall. Trying to hold on.'] } }],
+        id: 'hands', label: 'Your hands', rect: [20, 56, 62, 38],
+        onTap: [{ do: { text: [think('Warm. Dark. Sticky to the wrists.'), think('I tried to hold it closed. I tried so hard.')] } }],
       },
       {
-        id: 'drag', label: 'Drag marks', rect: [12, 74, 62, 10],
-        onTap: [{ do: { text: ['The drag marks run deeper, all the way down the tunnel.', 'Something was pulled this way. It stopped fighting before the end.'] } }],
+        id: 'light', label: 'Flashlight', rect: [72, 38, 14, 10],
+        onTap: [{ do: { text: 'It rolled across the floor. The beam is still on, still steady. You leave it where it is.' } }],
       },
       {
-        id: 'shape', label: 'Something ahead', rect: [68, 52, 26, 32],
-        when: { notFlags: ['approach'] },
-        onTap: [{ do: { set: ['approach'], tension: 0.9, bats: false, text: [
-          'Your light catches something at the end of the tunnel.',
-          'A shape. Slumped against the rock.',
-          'The chirping stops. All at once.',
-        ] } }],
-      },
-      {
-        id: 'shape2', label: 'Step closer', rect: [68, 52, 26, 32],
-        when: { flags: ['approach'] },
-        onTap: [{ do: { set: ['sawBody'], zoom: [80, 66], goto: 'body_close' } }],
+        id: 'marcus', label: 'Marcus', rect: [4, 2, 62, 40],
+        onTap: [{ do: { set: ['sawMarcus'], zoom: [40, 22], goto: 'body' } }],
       },
     ],
   },
 
-  body_close: {
-    id: 'body_close', name: 'Marcus', ambience: 'cave', tension: 0, bats: false, flies: [30, 75, 10],
+  // 8. Marcus
+  body: {
+    id: 'body', name: 'Marcus', ambience: 'cave', tension: 0.5, clicks: 0.15, flies: [30, 75, 10],
     sky: ['#0a0606', '#150b0b'], ground: ['#120a0a', '#050303'], horizon: 70,
-    ambient: 'rgba(2,1,1,0.05)', fog: 0,
-    layers: [{ src: 'own/deeper_cave.png' }],
+    ambient: 'rgba(2,1,1,0.04)', fog: 0,
+    layers: [{ src: 'own/8_deeper_cave.png' }],
     shapes: [],
     lights: [],
     onEnter: [{
@@ -247,81 +299,209 @@ export const scenes: Record<string, Scene> = {
         'On the wrist: a watch. Cracked glass. Stopped at 3:12.',
         'You bought him that watch. Last Christmas. He said it was too nice to wear camping.',
         you('...Marcus?'),
-        "It's Marcus.",
+        'It is Marcus.',
         you('No. No, no, no, no.'),
-        'Your knees give out. The scrap of his jacket is still in your pocket. The rest of him is right here.',
+        'You cry for him, and every sob is real.',
       ] },
     }],
     hotspots: [
       {
         id: 'marcus', label: 'Marcus', rect: [20, 58, 62, 40],
-        onTap: [{ do: { text: [you("I'm sorry. I'm so sorry. I should have woken up."), 'He cannot hear you.'] } }],
+        onTap: [{ do: { text: [you('I am sorry. I am so sorry. I should have gone first.'), 'He cannot hear you.'] } }],
       },
       {
         id: 'watch', label: 'Watch', rect: [19, 84, 9, 12],
         onTap: [{ do: { text: '3:12. The second hand is gone. Everything else is, too.' } }],
       },
       {
-        id: 'leave', label: 'Leave the cave', rect: [0, 84, 28, 16],
+        id: 'tunnel', label: 'The dark tunnel', rect: [74, 36, 24, 30],
+        onTap: [{ do: { set: ['sawEyes'], text: ['Two red points in the dark at the end of the tunnel. They look at you for a long time. Then they are gone.', think('It is still here. Whatever did this.')] } }],
+      },
+      {
+        id: 'leave', label: 'Get out', rect: [0, 84, 28, 16],
         when: { flags: ['knowsMarcus'] },
-        onTap: [{ do: { text: 'You do not remember standing up. You do not remember the tunnel. Only the light, getting brighter.', goto: 'cave_out' } }],
+        onTap: [{ do: { text: 'You do not remember standing up. Only the light, getting brighter.', goto: 'cave_out' } }],
       },
     ],
   },
 
+  // 9. Something got out
   cave_out: {
-    id: 'cave_out', name: 'Outside the Cave', ambience: 'woods', tension: 0,
-    sky: ['#1b2631', '#4a5b6c'], ground: ['#1d2b23', '#0a100d'], horizon: 58,
-    ambient: 'rgba(3,5,8,0.5)', fog: 1, stars: false,
-    layers: [
-      { src: 'parallax-forest-back-trees.png', tint: ['#0a121a', '#27384a', '#5a7488'], tile: true, steps: 5 },
-      { src: 'parallax-forest-middle-trees.png', tint: ['#05090c', '#0e1a20', '#1c2e36'], tile: true, steps: 3 },
-    ],
-    shapes: [
-      { k: 'tri', x: -4, y: 26, w: 30, h: 50, c: '#3a3f44', hi: '#8a939a', sh: '#22262a', ol: '#0b0c0d', tex: 0.1 },       // the cave mouth
-      { k: 'tri', x: 4, y: 44, w: 14, h: 32, c: '#000' },
-      // marks leading away from the cave: a dragged smear, handprints, one boot
-      { k: 'rect', x: 18, y: 76, w: 50, h: 3, c: '#3a0a0a', when: { flags: ['heardDani'] } },
-      { k: 'rect', x: 24, y: 81, w: 3, h: 3, c: '#5a0a0a', when: { flags: ['heardDani'] } },
-      { k: 'rect', x: 38, y: 79, w: 3, h: 3, c: '#5a0a0a', when: { flags: ['heardDani'] } },
-      { k: 'rect', x: 52, y: 82, w: 3, h: 3, c: '#5a0a0a', when: { flags: ['heardDani'] } },
-      { k: 'rect', x: 44, y: 84, w: 4, h: 2, c: '#120d0a', when: { flags: ['heardDani'] } },
-      { k: 'rect', x: 58, y: 77, w: 3, h: 2, c: '#e0a030', hi: '#ffd070', when: { notFlags: ['gotBracelet'], flags: ['heardDani'] } },
-      { k: 'rect', x: 86, y: 38, w: 12, h: 38, c: '#030504' },
-    ],
-    lights: [{ x: 60, y: 14, r: 80, color: '#9ab0c8', i: 0.55 }],
+    id: 'cave_out', name: 'The Cave Mouth', ambience: 'woods', tension: 0.1, clicks: 0.2,
+    sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
+    ambient: 'rgba(2,3,8,0.04)', fog: 0,
+    layers: [{ src: 'own/9_something_got_out.png' }],
+    shapes: [],
+    lights: [],
     onEnter: [{
-      when: { notFlags: ['heardDani'] },
-      do: { set: ['heardDani'], text: [
-        'Cold air. Gray light. You drag in breath after breath.',
-        you('He is dead. Marcus is dead.'),
-      ], then: { sfx: 'shriek', scare: true, text: [
-        'Behind you, a branch snaps.',
-        'Then a sound. Thin. Wet. Not an animal. Not quite human, either.',
-        'It rises, cracks, and stops.',
-        'Something crashes away through the trees. Then silence.',
-      ], then: { text: [you('Hello?! Dani?!'), 'Nothing. Only your own voice, coming back from the rocks.'] } } },
+      when: { notFlags: ['outIntro'] },
+      do: { set: ['outIntro'], text: [
+        'The cave mouth. Moonlight. You have been in there the whole day.',
+        'On the ground, a wide dark trail of blood leads out into the night.',
+        'It begins exactly where you are standing.',
+        think('It dragged itself out. Right past me. I was lying right here and it just... left.'),
+      ] },
     }],
     hotspots: [
       {
-        id: 'marks', label: 'Marks in the dirt', rect: [16, 70, 54, 18],
-        when: { flags: ['heardDani'] },
-        onTap: [{ do: { set: ['sawMarks'], text: [
-          'A wide, uneven smear in the mud, as if someone hauled themselves along on their elbows.',
-          'Handprints pressed into the dirt, fingers splayed. Blood, fresh enough to still shine.',
-          'One boot print. Then a dragged line where the other foot should be.',
-          'Whoever made these is alive. And badly, badly hurt.',
-        ] } }],
+        id: 'trail', label: 'Blood trail', rect: [38, 66, 22, 34],
+        onTap: [{ do: { set: ['sawTrail'], text: ['It starts at your feet. It leads out, toward the trees, toward the trail, toward Dani.', think('It is going after her. I have to get there first.')] } }],
       },
       {
-        id: 'bracelet', label: 'Something shiny', rect: [56, 74, 7, 7],
-        when: { flags: ['heardDani'], notFlags: ['gotBracelet'] },
-        onTap: [{ do: { set: ['gotBracelet'], give: 'bracelet', text: ['A woven bracelet, the string snapped. Dani made one for each of you last summer.', 'She was here. She was alive.'] } }],
+        id: 'out', label: 'Out into the night', rect: [42, 16, 24, 40],
+        when: { flags: ['sawTrail'] },
+        onTap: [{ do: { text: [
+          D('Hey! Hey, there you are. I heard something\u2014'),
+          D('Where is Marcus?'),
+          you('Something killed him. In the cave. It got out.'),
+          D('What? What do you mean, killed?'),
+          you('We have to go. Now. It is out here.'),
+          'You believe every word. You have never believed anything so completely.',
+        ], goto: 'flee' } }],
       },
+    ],
+  },
+
+  // 9. Running: prints appear wherever he has just stood
+  flee: {
+    id: 'flee', name: 'Running', ambience: 'woods', tension: 0.5, clicks: 0.4,
+    sky: ['#0a1018', '#18232e'], ground: ['#0c120d', '#030504'], horizon: 55,
+    ambient: 'rgba(2,3,6,0.04)', fog: 0,
+    layers: [{ src: 'own/6_forest_trail.png' }],
+    shapes: [...print(150, 150), ...print(96, 128), ...print(206, 118)],
+    lights: [],
+    onEnter: [{
+      when: { notFlags: ['fleeIntro'] },
+      do: { set: ['fleeIntro'], text: [
+        'You run. Branches whip your face. Dani stumbles behind you, sobbing.',
+        D('Wait. Wait, stop. Look at the ground.'),
+        'Prints in the mud. Long, clawed, pressed deep. Right at your feet.',
+        D('They are right where you were standing.'),
+        think('It was right behind me. It is following us.'),
+        you('Keep moving. The lake. The road is past the lake.'),
+      ] },
+    }],
+    hotspots: [
       {
-        id: 'follow', label: 'Follow the trail', rect: [84, 36, 15, 42],
-        when: { flags: ['sawMarks'] },
-        onTap: [{ do: { text: ['The trail leads uphill, toward the ridge where you saw the watchtower.', 'Your legs are shaking. Something hungry stirs behind your ribs.'], end: true } }],
+        id: 'run', label: 'Keep running', rect: [36, 24, 30, 68],
+        onTap: [{ do: { text: 'The trees thin out. Water, black and flat, in the moonlight.', goto: 'dani_sees' } }],
+      },
+    ],
+  },
+
+  // 10. Dani sees it
+  dani_sees: {
+    id: 'dani_sees', name: 'The Lake Shore', ambience: 'woods', tension: 0.4, clicks: 0.3,
+    sky: ['#0a1018', '#18232e'], ground: ['#0c120d', '#030504'], horizon: 55,
+    ambient: 'rgba(2,3,6,0.04)', fog: 0,
+    layers: [{ src: 'own/10_she_sees_it.png' }],
+    shapes: [],
+    lights: [],
+    onEnter: [{
+      do: {
+        text: [
+          'The lake. Dani stops at the shore, shaking, her flashlight pointed at the ground.',
+          D('He is dead. Marcus is really dead.'),
+          you('I know. I am so sorry. I should have gone first.'),
+          D('Can I ask you something?'),
+          D('Tell me about the lake house. That night you said you remembered. How did it end?'),
+        ],
+        choose: [
+          { label: '"They threw us out at dawn."', do: { text: [you('They threw us out at dawn.')] } },
+          { label: '"We watched the sun come up."', do: { text: [you('We watched the sun come up.')] } },
+          { label: '"It was perfect. I would not change a thing."', do: { text: [you('It was perfect. I would not change a thing.')] } },
+        ],
+        then: {
+          text: [
+            D('There is no lake house.'),
+            D('I made it up. Three weeks ago. You said "How could I forget."'),
+            you('Dani, I just mixed it up\u2014'),
+            D('Marcus laughed it off. I laughed it off. You have been wrong for months.'),
+            D('Why are you not shaking? Your hands are not even shaking.'),
+            'She backs away. Her eyes slide past you, to something over your shoulder, and her face comes apart.',
+            { who: 'DANI', text: 'Oh god. Oh god, oh god, oh god\u2014' },
+            think('Behind me. The thing from the cave. It followed us. It is behind me.'),
+          ],
+          then: { scare: true, sfx: 'cry', goto: 'dani_fights' },
+        },
+      },
+    }],
+    hotspots: [],
+  },
+
+  // 10. Dani fights back
+  dani_fights: {
+    id: 'dani_fights', name: 'The Lake Shore', ambience: 'woods', tension: 0.9, clicks: 0.8,
+    sky: ['#0a1018', '#18232e'], ground: ['#0c120d', '#030504'], horizon: 55,
+    ambient: 'rgba(2,3,6,0.04)', fog: 0,
+    layers: [{ src: 'own/10_dani_fights_back.png' }],
+    shapes: [],
+    lights: [],
+    onEnter: [{
+      do: {
+        text: [
+          D('Get away from me! Get away!'),
+          'She swings the flashlight. It cracks against your arm. It does not hurt.',
+          you('Dani, it is me! It is me, it is okay\u2014'),
+          think('Calm her down. Just calm her down. Gently.'),
+          'You reach out for her with both hands. Ordinary hands. Warm, the way they have always been.',
+        ],
+        then: { clicks: 1, cut: 4000, goto: 'dani_after' },
+      },
+    }],
+    hotspots: [],
+  },
+
+  // 10. After
+  dani_after: {
+    id: 'dani_after', name: 'The Lake Shore', ambience: 'woods', tension: 0, clicks: 0,
+    sky: ['#0a1018', '#18232e'], ground: ['#0c120d', '#030504'], horizon: 55,
+    ambient: 'rgba(2,3,6,0.04)', fog: 0,
+    layers: [{ src: 'own/10_after.png' }],
+    shapes: [],
+    lights: [],
+    onEnter: [{
+      do: {
+        text: [
+          'Silence. The water laps at the shore.',
+          'Dani is in your arms. She is not moving.',
+          you('Dani. Dani, please.'),
+          'You cry for her. Every sob is real.',
+          think('It took them both. It took everyone I had.'),
+          think('There is blood on my hands. I need to wash it off.'),
+        ],
+        then: { goto: 'lake' },
+      },
+    }],
+    hotspots: [],
+  },
+
+  // 11. The lake: the first reflection in the whole game
+  lake: {
+    id: 'lake', name: 'The Lake', ambience: 'woods', tension: 0, clicks: 0,
+    sky: ['#0a1018', '#18232e'], ground: ['#0c120d', '#030504'], horizon: 55,
+    ambient: 'rgba(2,3,6,0.02)', fog: 0,
+    layers: [
+      { src: 'own/11_the_lake.png' },
+      { src: 'own/11_reflection.png', frames: Array.from({ length: 9 }, (_, i) => `own/reflect/${String(i).padStart(2, '0')}.png`), ms: 450, hold: true, when: { flags: ['reflecting'] } },
+    ],
+    shapes: [],
+    lights: [],
+    onEnter: [{
+      when: { notFlags: ['lakeIntro'] },
+      do: { set: ['lakeIntro'], text: [
+        'You walk to the edge of the water. The moon is out. The lake is still.',
+        think('I just want to go home.'),
+      ] },
+    }],
+    hotspots: [
+      {
+        id: 'water', label: 'The water', rect: [0, 58, 100, 42],
+        when: { notFlags: ['reflecting'] },
+        onTap: [{ do: {
+          set: ['reflecting'],
+          then: { wait: 7500, clicks: 1, then: { wait: 3000, cut: 500, end: true } },
+        } }],
       },
     ],
   },

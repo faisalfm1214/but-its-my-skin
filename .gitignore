@@ -3,3 +3,8 @@ dist
 .DS_Store
 *.local
 .claude/
+
+# working files, not part of the game
+STORY.md
+cave.html
+horror_game_scenes.html

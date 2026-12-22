@@ -1,20 +1,26 @@
-import type { Combo, Effect, Hotspot, Item, Layer, Scene } from '../engine/types';
+import type { Combo, Effect, Hotspot, Item, Layer, Rule, Scene } from '../engine/types';
 
-/** The pre-camping story: a talk on the couch, packing at home, and the drive up. */
+/** Scenes 1-4 (see STORY.md): the couch, packing, the drive, and the thing on the road. */
 
-const M = (text: string) => ({ who: 'MARCUS', text });
-const D = (text: string) => ({ who: 'DANI', text });
-const you = (text: string) => ({ who: 'YOU', text });
+export const M = (text: string) => ({ who: 'MARCUS', text });
+export const D = (text: string) => ({ who: 'DANI', text });
+export const you = (text: string) => ({ who: 'YOU', text });
+/** An inner thought. Sincere: he is never knowingly lying. */
+export const think = (text: string) => ({ who: '*', text });
 
 // ───────── items ─────────
-export const prologueItems: Record<string, Item> = {};
+export const prologueItems: Record<string, Item> = {
+  flashlight: { id: 'flashlight', name: 'Flashlight', icon: '🔦', desc: 'Your dad\u2019s steel flashlight. Heavy. It has never let you down.' },
+  map:        { id: 'map',        name: 'Map',        icon: '🗺️', desc: 'Pinewood Ridge. Marcus circled the creek in red.' },
+};
 export const prologueCombos: Combo[] = [];
 
-// ───────── packing ─────────
+// ───────── 2. packing ─────────
 // x, y, w, h in canvas pixels, from the supplied art; sprites sit on the bedroom picture until packed.
-const PACK: { id: string; label: string; r: [number, number, number, number]; line: string }[] = [
-  { id: 'flashlight', label: 'Flashlight', r: [62, 111, 21, 12], line: 'Your dad\u2019s steel flashlight. You slot in fresh batteries and test the beam against the wall. Twice. Then it goes in the top pocket.' },
-  { id: 'map', label: 'Map', r: [92, 116, 27, 18], line: 'A paper map of Pinewood Ridge. No signal up there, so paper it is. Marcus circled the creek in red.' },
+// There is no food to pack. That is a clue.
+const PACK: { id: string; label: string; r: [number, number, number, number]; line: string; give?: string }[] = [
+  { id: 'flashlight', label: 'Flashlight', r: [62, 111, 21, 12], give: 'flashlight', line: 'Your dad\u2019s steel flashlight. Fresh batteries. You test the beam against the wall. Twice. Then it goes in the top pocket.' },
+  { id: 'map', label: 'Map', r: [92, 116, 27, 18], give: 'map', line: 'A paper map of Pinewood Ridge. No signal up there, so paper it is. Marcus circled the creek in red.' },
   { id: 'first_aid_kit', label: 'First aid kit', r: [126, 103, 21, 18], line: 'The first aid kit. Dani says you pack it like someone expecting a war. You say better that than a bad day.' },
   { id: 'rope', label: 'Rope', r: [40, 128, 28, 17], line: 'A coil of rope. You will probably only use it to hang a food bag. Probably.' },
   { id: 'water_bottle', label: 'Water bottle', r: [222, 82, 11, 24], line: 'Water, filled to the brim.' },
@@ -29,14 +35,17 @@ const packHotspots = PACK.map((it): Hotspot => ({
   onTap: [
     {
       when: { flags: packedAll.filter((f) => f !== `packed_${it.id}`) },
-      do: { set: [`packed_${it.id}`, 'ready'], text: [it.line, "That's everything.", 'Outside, a car horn: two short beeps.', M('You coming, or are we camping in your driveway?')] },
+      do: {
+        set: [`packed_${it.id}`, 'ready'], give: it.give,
+        text: [it.line, think('That is everything. I will eat later.'), 'Outside, a car horn: two short beeps.', M('You coming, or are we camping in your driveway?')],
+      },
     },
-    { do: { set: [`packed_${it.id}`], text: it.line } },
+    { do: { set: [`packed_${it.id}`], give: it.give, text: it.line } },
   ],
 }));
 const packLayers = PACK.map((it): Layer => ({ src: `own/items/${it.id}.png`, x: it.r[0], y: it.r[1], when: { notFlags: [`packed_${it.id}`] } }));
 
-// ───────── the drive ─────────
+// ───────── 3 and 4. the drive ─────────
 const ROAD_SCARE: Effect = {
   text: [
     D('Huh. No bars. Not even one.'),
@@ -45,25 +54,26 @@ const ROAD_SCARE: Effect = {
   ],
   then: {
     sfx: 'static', set: ['dark'],
-    text: ['The radio hisses on by itself, a thin crawl of static.', 'The light drains out of the sky all at once.', M('That is... weird. I turned that off.'), D('Marcus...')],
+    text: ['The radio hisses on by itself, a thin crawl of static.', 'The light drains out of the sky all at once.'],
     then: {
-      sfx: 'brake', scare: true, flash: ['cross', 1300], text: [M('HOLD ON-')],
+      scare: true, flash: ['cross', 1300],
+      text: [you('Stop\u2014!')],
       then: {
         text: [
-          'The tyres scream. Everything lurches forward. The seatbelt bites into your chest.',
-          'Silence. The engine ticks.',
-          'Something crossed in front of the headlights. Too tall. Too many angles. A rack of antlers like dead branches, and a single red eye that turned to look at you.',
-          M('What was that?'),
-          D('A deer. It was a deer.'),
-          M('Deer do not stand on two legs.'),
-          D('It was a deer, Marcus. Drive.'),
-          'Nobody laughs. Marcus checks the mirror, then the road, then puts the car back in gear.',
-          'You keep looking back at the spot until the trees swallow it.',
+          'Something crossed the road in front of the headlights. Low. Fast. Too many angles, and a rack of antlers like dead branches.',
+          M('What? What is it?'),
+          you('On the road. Something just\u2014'),
+          M('I did not see anything.'),
+          D('Are you okay? You are white as a sheet.'),
+          M('Dude, you have been staring out that window for an hour. You are tired.'),
+          you('...Yeah. Probably just tired.'),
+          'Marcus checks the mirror, then the road. The mirror is dark. He looks away from it, back at the road.',
+          'You keep watching the place where it crossed until the trees swallow it.',
         ],
         then: {
           clear: ['dark'],
           text: ['By the time you reach the ridge, the last of the light is gone.'],
-          then: { reset: true, goto: 'arrival' },
+          then: { goto: 'camp' },
         },
       },
     },
@@ -86,31 +96,51 @@ const daniTalk: Effect = {
   text: [
     D('Okay, last chance to back out. I read about this place last night.'),
     M('No scary stories.'),
-    D('The locals call it Hungry Ridge. Apparently, back when the winters up there got really bad, people would...'),
+    D('The locals call it Hungry Ridge. Apparently, back when the winters got really bad, people would...'),
     M('Nope. Nope. No stories.'),
-    D('I did not even say anything.'),
-    M('You were about to say something with a lot of teeth in it.'),
-    D('Fine. Fine! Here.'),
-    'She turns around and presses a handful of trail mix into your palm. All the chocolate bits.',
-    D('Eat. You get weird when you are hungry.'),
+    D('Fine. Fine! Here. Snack?'),
+    'She turns around and holds out a bag of trail mix. All the chocolate bits.',
+    you('Thanks.'),
+    'You slip it into your jacket pocket.',
+    D('You are not going to eat any?'),
+    you('Later. Car makes me queasy.'),
+    D('Suit yourself. More for me.'),
+  ],
+};
+const radioTalk: Effect = {
+  text: [
+    think('Ask about the music. People do that.'),
+    you('What is this song?'),
+    M('Seriously? You do not know this one? It was literally on every road trip we ever took.'),
+    you('I know it. I just forgot the name.'),
+    D('"Take Me Somewhere." Marcus cried to it once.'),
+    M('I did not cry. I had something in my eye.'),
   ],
 };
 
+/** A conversation that can be had once; the scare begins when the last of the three is done. */
+const chat = (me: string, others: string[], talk: Effect, again: Effect): Rule[] => [
+  { when: { flags: [me, ...others] }, do: ROAD_SCARE },
+  { when: { flags: others, notFlags: [me] }, do: { ...talk, set: [me], then: ROAD_SCARE } },
+  { when: { notFlags: [me] }, do: { ...talk, set: [me] } },
+  { do: again },
+];
+
 // ───────── scenes ─────────
 export const prologueScenes: Record<string, Scene> = {
-  // Thursday night: the couch
+  // 1. Thursday night: fitting in
   livingroom: {
     id: 'livingroom', name: 'Marcus\u2019s Place', ambience: 'house',
     sky: ['#26192a', '#43304a'], ground: ['#3a2818', '#160e07'], horizon: 70,
-    ambient: 'rgba(4,3,8,0.12)', fog: 0,
-    layers: [{ src: 'own/the_house.png' }],
+    ambient: 'rgba(4,3,8,0.04)', fog: 0,
+    layers: [{ src: 'own/1_the_house.png' }],
     shapes: [],
     lights: [{ x: 52, y: 64, r: 30, color: '#ff8a30', i: 0.5, kind: 'fire' }],
     onEnter: [{
       when: { notFlags: ['talked'] },
       do: {
         text: [
-          'Thursday night. Marcus\u2019s couch. A half-eaten pizza on the table, and the same argument you have been having for three weeks.',
+          'Thursday night. Marcus\u2019s couch, the fire low, and the same argument you have been having for three weeks.',
           M('Okay. Final offer. Two nights up at Pinewood Ridge. No phones, no work, no excuses.'),
           D('No phones? You have checked yours four times since I sat down.'),
           M('Five. But it is a sacrifice I am willing to make.'),
@@ -121,40 +151,44 @@ export const prologueScenes: Record<string, Scene> = {
           'They both look at you. Waiting, the way they always do when they already know your answer.',
           you('I am in.'),
           D('That was fast.'),
-          you('The woods are the one place I have ever felt... quiet. When things got loud at home, I used to walk out to the treeline and just breathe.'),
+          you('The woods are the one place I have ever felt... quiet. When things got loud, I used to walk out to the treeline and just breathe.'),
           you('Nothing out there asks anything of me. It is the only place my head goes still.'),
-          M('Yeah. I remember. You would vanish for hours and come back like a different person.'),
+          M('Yeah. You would vanish for hours and come back like a different person.'),
           you('A calmer one, hopefully.'),
           M('The best one.'),
-          D('Okay, okay, we get it, you love trees. But I am bringing the good marshmallows, and Marcus is not allowed anywhere near the fire.'),
-          M('I am an excellent fire starter.'),
-          D('You set a tent on fire.'),
-          M('One time. And the tent was already compromised.'),
-          D('Hold on, before I forget.'),
-          'She digs through her bag and pulls out three woven bracelets, thread braided tight.',
-          D('I made these. One each. Do not be weird about it.'),
-          M('Too late. I am already being weird about it.'),
-          'Marcus ties his on beside the watch you gave him last Christmas.',
-          M('I wore it. Even though it is way too nice for camping.'),
-          you('That is why I bought it.'),
-          'Dani is already knotting yours around your wrist. It is a little crooked. You like it that way.',
-          M('Saturday. Three o\u2019clock. I am driving.'),
-          D('Your car makes that noise.'),
-          M('It is a charming noise.'),
-          'For the first time in a long while, you cannot wait for what comes next.',
+          D('Okay, okay, we get it, you love trees. Hey. Before I forget.'),
+          D('Remember that night at the lake house?'),
         ],
-        then: { set: ['talked'], card: 'Saturday', goto: 'house' },
+        choose: [
+          { label: '"How could I forget?"', do: { text: [you('How could I forget?')] } },
+          { label: '"That was a good one."', do: { text: [you('That was a good one.')] } },
+          { label: '"You tell it better."', do: { text: [you('You tell it better.')] } },
+        ],
+        then: {
+          text: [
+            think('Smile now. People smile at this.'),
+            'You smile. Marcus laughs. Dani does not, not right away.',
+            D('...'),
+            D('You have been different lately.'),
+            M('Different how? He is exactly the same. Boring as ever.'),
+            'Marcus laughs it off. Dani laughs a beat late.',
+            M('Saturday. Three o\u2019clock. I am driving.'),
+            D('Your car makes that noise.'),
+            M('It is a charming noise.'),
+          ],
+          then: { set: ['talked'], card: 'Saturday', goto: 'house' },
+        },
       },
     }],
     hotspots: [],
   },
 
-  // Saturday: packing
+  // 2. Saturday: packing
   house: {
     id: 'house', name: 'Home', ambience: 'house',
     sky: ['#26192a', '#43304a'], ground: ['#3a2818', '#160e07'], horizon: 70,
     ambient: 'rgba(4,3,8,0.03)', fog: 0,
-    layers: [{ src: 'own/pack_for_the_trip.png' }, ...packLayers],
+    layers: [{ src: 'own/2_pack_for_the_trip.png' }, ...packLayers],
     shapes: [],
     lights: [{ x: 83, y: 52, r: 20, color: '#ffc070', i: 0.35 }],
     onEnter: [{
@@ -177,54 +211,25 @@ export const prologueScenes: Record<string, Scene> = {
       {
         id: 'door', label: 'Front door', rect: [86, 18, 13, 54],
         onTap: [
-          { when: { flags: ['ready'] }, do: { text: ['You shoulder the pack and lock up behind you.', 'You do not look back. There is no reason to.'], reset: true, card: 'Saturday, 3:12 PM', goto: 'car' } },
+          { when: { flags: ['ready'] }, do: { text: ['You shoulder the pack and lock up behind you.', 'You do not look back. There is no reason to.'], card: 'Saturday, 3:12 PM', goto: 'car' } },
           { do: { text: 'Not yet. You will forget something. You always do.' } },
         ],
       },
     ],
   },
 
-  // Night: the first camp, before everything goes wrong
-  arrival: {
-    id: 'arrival', name: 'Pinewood Ridge', ambience: 'camp',
-    sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 70,
-    ambient: 'rgba(2,3,8,0.1)', fog: 0,
-    layers: [{ src: 'own/campsite.png' }],
-    shapes: [],
-    lights: [{ x: 57, y: 83, r: 28, color: '#ff8a30', i: 0.5, kind: 'fire' }],
-    onEnter: [{
-      do: { text: [
-        'You pitch the tents by headlamp, then drag the logs around a fire Marcus swears he started himself.',
-        M('See? Excellent fire starter.'),
-        D('You used half a bottle of lighter fluid.'),
-        M('And look how well it worked.'),
-        'The flames settle. The woods hold their breath around you.',
-        D('Okay. Admit it. This was a good idea.'),
-        you('The best one.'),
-        'Dani stops laughing first. She is looking past the firelight, into the trees.',
-        D('...Did you hear that?'),
-        M('Squirrel.'),
-        D('That was not a squirrel.'),
-        M('Then it is a very big squirrel, and it can have my marshmallows.'),
-        'You laugh. You all laugh. It is the last time.',
-        'You crawl into your sleeping bag with the smell of woodsmoke in your hair, and for the first time in months, you fall asleep at once.',
-      ], then: { reset: true, card: 'The next morning', goto: 'camp' } },
-    }],
-    hotspots: [],
-  },
-
-  // The drive: you sit in the middle of the back seat.
+  // 3 and 4. The drive: you sit in the middle of the back seat.
   car: {
     id: 'car', name: 'The Road', ambience: 'car',
     sky: ['#1a1428', '#e8844a'], ground: ['#0e1410', '#050806'], horizon: 46,
-    ambient: 'rgba(4,6,14,0.1)', fog: 0,
+    ambient: 'rgba(4,6,14,0.04)', fog: 0,
     layers: [
-      { src: 'own/back_seat.png' },
+      { src: 'own/3_back_seat.png' },
       { src: 'own/dark_road.png', when: { flags: ['dark'] } },
-      { src: 'own/dark_road.png', frames: Array.from({ length: 14 }, (_, i) => `own/crawl/${String(i).padStart(2, '0')}.png`), ms: 80, when: { flags: ['cross'] } },
+      { src: 'own/4_something_crossing.png', frames: Array.from({ length: 14 }, (_, i) => `own/crawl/${String(i).padStart(2, '0')}.png`), ms: 60, when: { flags: ['cross'] } },
     ],
     shapes: [],
-    lights: [{ x: 50, y: 70, r: 30, color: '#fff0c0', i: 0.35 }],
+    lights: [],
     onEnter: [{
       when: { notFlags: ['carIntro'] },
       do: { set: ['carIntro'], text: [
@@ -236,25 +241,15 @@ export const prologueScenes: Record<string, Scene> = {
     hotspots: [
       {
         id: 'marcus', label: 'Marcus', rect: [19, 32, 19, 40],
-        onTap: [
-          { when: { flags: ['talkedM', 'talkedD'] }, do: ROAD_SCARE },
-          { when: { flags: ['talkedD'], notFlags: ['talkedM'] }, do: { ...marcusTalk, set: ['talkedM'], then: ROAD_SCARE } },
-          { when: { notFlags: ['talkedM'] }, do: { ...marcusTalk, set: ['talkedM'] } },
-          { do: { text: M('Eyes on the road? Eyes on the road. I know.') } },
-        ],
+        onTap: chat('talkedM', ['talkedD', 'talkedR'], marcusTalk, { text: M('Eyes on the road? Eyes on the road. I know.') }),
       },
       {
         id: 'dani', label: 'Dani', rect: [63, 32, 20, 40],
-        onTap: [
-          { when: { flags: ['talkedM', 'talkedD'] }, do: ROAD_SCARE },
-          { when: { flags: ['talkedM'], notFlags: ['talkedD'] }, do: { ...daniTalk, set: ['talkedD'], then: ROAD_SCARE } },
-          { when: { notFlags: ['talkedD'] }, do: { ...daniTalk, set: ['talkedD'] } },
-          { do: { text: D('Do not look at me like that. I told you, I am not telling the story.') } },
-        ],
+        onTap: chat('talkedD', ['talkedM', 'talkedR'], daniTalk, { text: D('Do not look at me like that. I told you, I am not telling the story.') }),
       },
       {
         id: 'radio', label: 'Radio', rect: [43, 60, 14, 12],
-        onTap: [{ do: { text: ['A country station, fading in and out between pines.', D('Leave it. It is perfect.')] } }],
+        onTap: chat('talkedR', ['talkedM', 'talkedD'], radioTalk, { text: ['A country station, fading in and out between pines.', D('Leave it. It is perfect.')] }),
       },
       {
         id: 'windshield', label: 'The road', rect: [34, 16, 32, 30],

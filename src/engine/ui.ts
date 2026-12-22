@@ -108,11 +108,13 @@ export class UI {
   async say(lines: Line[]): Promise<void> {
     this.textbox.classList.add('on');
     for (const line of lines) {
-      const who = typeof line === 'string' ? '' : line.who;
+      const rawWho = typeof line === 'string' ? '' : line.who;
+      const thought = rawWho === '*', who = thought ? '' : rawWho;
       const full = typeof line === 'string' ? line : line.text;
       this.nameTag.textContent = who;
       this.nameTag.style.display = who ? 'block' : 'none';
       this.textbox.classList.toggle('speech', Boolean(who));
+      this.textbox.classList.toggle('thought', thought);
       await new Promise<void>((done) => {
         this.body.textContent = ''; this.more.style.visibility = 'hidden';
         let i = 0;
@@ -125,7 +127,24 @@ export class UI {
         };
       });
     }
-    this.textbox.classList.remove('on');
+    this.textbox.classList.remove('on', 'thought');
+  }
+
+  /** The player picks one of several replies. Resolves with the index. */
+  choose(labels: string[]): Promise<number> {
+    return new Promise((resolve) => {
+      const box = el('div', 'choices', this.root);
+      labels.forEach((label, i) => {
+        const b = el<HTMLButtonElement>('button', 'choice', box); b.textContent = label;
+        b.addEventListener('click', () => { box.remove(); resolve(i); });
+      });
+    });
+  }
+
+  /** Hard cut to black: no fade. The next scene change fades back in. */
+  async cut(ms: number): Promise<void> {
+    this.root.style.transition = 'none'; this.root.style.opacity = '0';
+    await new Promise((r) => setTimeout(r, ms));
   }
 
   private finishTyping(): void {

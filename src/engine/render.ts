@@ -221,7 +221,7 @@ export class Renderer {
     if (!this.check(l.when)) { this.animStart.delete(l); return; }
     if (!this.animStart.has(l)) this.animStart.set(l, t);
     const i = Math.floor(((t - this.animStart.get(l)!) * 1000) / (l.ms ?? 80));
-    const cv = cvs[i];
+    const cv = cvs[Math.min(i, l.hold ? cvs.length - 1 : cvs.length)];
     if (cv) { this.ctx.imageSmoothingEnabled = false; this.ctx.drawImage(cv, 0, 0, cv.width, cv.height); }
   }
 

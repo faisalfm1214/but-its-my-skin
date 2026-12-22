@@ -6,7 +6,7 @@ export interface Cond {
   notFlags?: string[];
 }
 
-/** A line of text: plain narration, or dialogue with a speaker name tag. */
+/** A line of text: plain narration, or dialogue with a speaker name tag. A speaker of '*' is an inner thought (italic, no name tag). */
 export type Line = string | { who: string; text: string };
 
 /** Things that happen when a rule fires. Applied in a fixed order (see Game.apply). */
@@ -21,10 +21,14 @@ export interface Effect {
   end?: boolean;       // show the end card
   tension?: number;    // 0..1: how far the score has built (heartbeat, dissonance)
   bats?: boolean;      // bats chirping
-  sfx?: 'shriek' | 'ring' | 'static' | 'brake';
+  sfx?: 'shriek' | 'ring' | 'static' | 'brake' | 'cry';
   card?: string;       // black title card shown before moving on (time jumps)
   reset?: boolean;     // wipe inventory and flags (a new chapter) before applying the rest
   zoom?: [number, number]; // jump-scare zoom toward this point (% of stage), then goto is instant
+  clicks?: number;     // the wet clicking motif, 0 (off) .. 1 (right beside you)
+  wait?: number;       // pause this many ms before the text
+  choose?: { label: string; do: Effect }[]; // after the text, the player picks one; its effect runs, then `then`
+  cut?: number;        // cut to black and hold this many ms (no fade). Follow with goto or end.
   flash?: [string, number]; // set a flag now and clear it again after this many ms, without waiting
   then?: Effect;       // runs after this one finishes (lets sound land between lines of text)
 }
@@ -57,7 +61,7 @@ export interface Shape {
 
 /** A CC0 pixel-art image drawn behind the props, recoloured by a 3-stop gradient map so everything shares one palette. */
 export interface Layer {
-  src: string;                       // file in public/art/cc0, or 'own/...' relative to public/art
+  src: string;                       // file relative to public/art/own
   tint?: [string, string, string];   // dark, mid, light colours; omit to show the image exactly as drawn
   steps?: number;                    // palette steps (default 6)
   crop?: [number, number, number, number];
@@ -67,6 +71,7 @@ export interface Layer {
   drift?: number;                    // slow horizontal drift, pixels per second
   alpha?: number;
   when?: Cond;                       // only drawn while this holds
+  hold?: boolean;                    // flipbook: stay on the last frame instead of vanishing
   frames?: string[]; ms?: number;    // flipbook: plays once, ms per frame, from the moment `when` becomes true (src is ignored)
   patch?: [number, number, number, number]; // [x, y, w, h]: paint over that block with the pixels w to its left (removes a baked-in detail)
 }
@@ -91,6 +96,7 @@ export interface Scene {
   fog?: number;                      // 0..1
   fogColor?: string;                 // 'r,g,b' (the cave haze is sickly green)
   tension?: number;                  // baseline score tension while in this scene
+  clicks?: number;                   // baseline level of the wet clicking motif
   bats?: boolean;
   stars?: boolean;
   batSprites?: [number, number, number, number][]; // animated bats: x, y (canvas px), size, starting wing frame

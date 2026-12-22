@@ -72,10 +72,15 @@ export class Game {
     if (e.sfx === 'ring') this.sound.ring();
     if (e.sfx === 'static') this.sound.static();
     if (e.sfx === 'brake') this.sound.brake();
+    if (e.sfx === 'cry') this.sound.cry();
+    if (e.clicks !== undefined) this.sound.clicks(e.clicks);
     if (e.scare) { this.sound.stinger(); this.ui.scare(); }
     if (e.zoom) { this.sound.stinger(); await this.ui.zoom(...e.zoom); }
+    if (e.wait) await new Promise((r) => setTimeout(r, e.wait));
     if (e.text) await this.ui.say(Array.isArray(e.text) ? e.text : [e.text]);
+    if (e.choose) { const i = await this.ui.choose(e.choose.map((o) => o.label)); await this.apply(e.choose[i].do); }
     this.save();
+    if (e.cut) await this.ui.cut(e.cut);
     if (e.end) { await this.theEnd(); return; }
     if (e.card) await this.ui.card(e.card);
     if (e.goto) await this.enter(e.goto, Boolean(e.zoom));
@@ -95,7 +100,7 @@ export class Game {
     this.state.scene = id; this.selected = null;
     const scene = this.scenes[id];
     this.refresh(); this.sound.ambience(scene.ambience);
-    this.sound.tension(scene.tension ?? 0); this.sound.bats(scene.bats ?? false);
+    this.sound.tension(scene.tension ?? 0); this.sound.bats(scene.bats ?? false); this.sound.clicks(scene.clicks ?? 0);
     if (instant) this.ui.resetZoom(); else await this.ui.fade(false);
     this.save();
     await this.run(scene.onEnter);
@@ -130,8 +135,8 @@ export class Game {
   }
 
   private async theEnd(): Promise<void> {
-    await this.ui.fade(true);
-    await this.ui.screen('To be continued...', 'Thanks for playing this early build.', ['Play again']);
+    await this.ui.cut(3000);   // silence in the dark. Nothing explains what you saw.
+    await this.ui.screen('But its my skin...', '', ['Play again']);
     localStorage.removeItem(SAVE_KEY);
     location.reload();
   }

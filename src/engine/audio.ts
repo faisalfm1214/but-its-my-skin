@@ -149,6 +149,54 @@ export class Sound {
     src.connect(bp).connect(g).connect(this.master); src.start(t);
   }
 
+  // ───── the wet clicking motif: something nearby, in the dark ─────
+  private clickTimer?: number;
+  private clickLevel = 0;
+
+  clicks(level: number): void {
+    this.clickLevel = level;
+    clearTimeout(this.clickTimer); this.clickTimer = undefined;
+    if (level <= 0) return;
+    const loop = (): void => {
+      if (this.clickLevel <= 0) return;
+      this.click();
+      this.clickTimer = window.setTimeout(loop, (2600 - 2000 * this.clickLevel) * (0.6 + Math.random() * 0.9)) as unknown as number;
+    };
+    this.clickTimer = window.setTimeout(loop, 700) as unknown as number;
+  }
+
+  /** One wet click: a tongue-on-palate pop plus a smaller echo. */
+  private click(): void {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx, vol = 0.05 + 0.13 * this.clickLevel;
+    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(this.master);
+    for (const [dt, k] of [[0, 1], [0.07 + Math.random() * 0.05, 0.5]] as const) {
+      const t = ctx.currentTime + dt;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(900 + Math.random() * 400, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.05);
+      g.gain.setValueAtTime(vol * k, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
+      o.connect(g).connect(pan); o.start(t); o.stop(t + 0.07);
+      const n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.04), ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      n.buffer = b;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 5;
+      const ng = ctx.createGain(); ng.gain.value = vol * 0.6 * k;
+      n.connect(bp).connect(ng).connect(pan); n.start(t);
+    }
+  }
+
+  /** A short, ragged cry: under a second, never longer. */
+  cry(): void {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    for (const det of [1, 1.013]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(380 * det, t); o.frequency.exponentialRampToValueAtTime(900 * det, t + 0.25); o.frequency.exponentialRampToValueAtTime(300 * det, t + 0.7);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+      o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.8);
+    }
+  }
+
   /** Tyres screaming, then a heavy thump as the car stops. */
   brake(): void {
     if (!this.ctx || !this.master) return;
