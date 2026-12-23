@@ -6,7 +6,7 @@ body { display: grid; place-items: center; }
 #stage { position: relative; overflow: hidden; background: #000; }
 .layer { position: absolute; inset: 0; }
 .bg { background-size: cover; background-position: center; transition: opacity .6s; }
-.scene { width: 100%; height: 100%; image-rendering: pixelated; filter: contrast(1.18) saturate(.62) sepia(.22) hue-rotate(-12deg) brightness(1.08); }
+.scene { width: 100%; height: 100%; image-rendering: auto; filter: contrast(1.14) saturate(.62) sepia(.22) hue-rotate(-12deg) brightness(1.08); }
 .prop { position: absolute; cursor: pointer; display: grid; place-items: end center; font-size: calc(var(--u) * 1.8); color: transparent;
   text-shadow: none; padding-bottom: .2em; text-align: center; line-height: 1.1; border-radius: calc(var(--u) * .6); }
 .prop:hover { background: rgba(255, 240, 180, .07); }
@@ -77,8 +77,8 @@ body { display: grid; place-items: center; }
 
 .sensebtn { width: auto !important; padding: 0 calc(var(--u) * 1) !important; font-size: calc(var(--u) * 1.6) !important; letter-spacing: .05em; }
 
-.grain { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; mix-blend-mode: overlay; opacity: .32; }
-.scan { pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, rgba(0,0,0,0) 1px 3px); mix-blend-mode: multiply; }
+.grain { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; mix-blend-mode: overlay; opacity: .13; }
+.scan { pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, rgba(0,0,0,0) 1px 3px); mix-blend-mode: multiply; }
 .about p { font-size: calc(var(--u) * 2.6); opacity: .9; }
 .about p.small { font-size: calc(var(--u) * 1.7); opacity: .55; }
 .about .link { color: #c8b890; font-size: calc(var(--u) * 3); text-decoration: underline; }

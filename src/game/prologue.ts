@@ -112,14 +112,14 @@ const daniTalk: Effect = {
   choose: [
     { label: 'Eat some', do: { set: ['ateSnack'], text: [
       you('Sure.'),
-      'You eat a handful. Salt, sweet, the chocolate going soft on your tongue.',
-      think('It tastes better than I remember.'),
+      'You eat a handful. Too sweet, then too salty, the chocolate going to wax on your tongue.',
+      think('It tastes worse than I remember.'),
       D('See? Told you. Chocolate bits.'),
     ] } },
     { label: 'Take the whole bag', voice: true, when: { flags: ['voice'] }, do: { set: ['ateSnack'], text: [
       you('Actually, can I just\u2014'),
-      'You eat half the bag before you notice.',
-      think('It tastes better than I remember.'),
+      'You eat half the bag before you notice. It is like chewing paper.',
+      think('It tastes worse than I remember. Why do I keep eating it?'),
       other('more.'),
       D('Whoa. Hungry much?'),
       M('Leave some for the rest of us.'),

@@ -4,7 +4,7 @@ import { worlds, type WorldDef } from '../game/worlds';
 import { disposeTree, ps1Tree } from '../game/kit';
 
 const BRIGHT = new URLSearchParams(location.search).has('bright');
-const RES: [number, number] = [384, 216];   // chunky on purpose: scaled up with nearest-neighbour
+const RES: [number, number] = [640, 360];   // chunky on purpose: scaled up with nearest-neighbour
 
 /** Percent rects (x, y, w, h) of each hotspot, projected from 3D each frame. */
 export type HotRects = Record<string, [number, number, number, number]>;

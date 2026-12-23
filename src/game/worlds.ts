@@ -67,10 +67,10 @@ const car: WorldBuilder = () => {
   const dusk = new THREE.Color(0x3a2a40);
   root.add(new THREE.AmbientLight(0x8090c0, 1.6));
   // road and trees streaming past
-  const roadTex = tex(8, 64, (g, w, h) => { g.fillStyle = '#242428'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8c060'; g.fillRect(3, 6, 2, 22); g.fillStyle = '#aaa'; g.fillRect(0, 0, 1, h); g.fillRect(7, 0, 1, h); }, [1, 40]);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(6, 160), new THREE.MeshLambertMaterial({ map: roadTex }));
-  road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -70); root.add(road);
-  root.add(at(ground(300, [41, 60, 46]), 0, -0.02, -60));
+  const roadTex = tex(8, 64, (g, w, h) => { g.fillStyle = '#4a4c56'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d070'; g.fillRect(3, 6, 2, 26); g.fillStyle = '#aaa'; g.fillRect(0, 0, 1, h); g.fillRect(7, 0, 1, h); }, [1, 40]);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(7, 160), new THREE.MeshLambertMaterial({ map: roadTex }));
+  road.rotation.x = -Math.PI / 2; road.position.set(0, -0.25, -70); root.add(road);
+  root.add(at(ground(300, [41, 60, 46]), 0, -0.3, -60));
   const trees = forest(0, 1, () => false);
   const N = 70, r = rng(5);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 7, 5), lam(0x2a1f17), N);
@@ -79,24 +79,21 @@ const car: WorldBuilder = () => {
   for (let i = 0; i < N; i++) pts.push({ x: (r() < 0.5 ? -1 : 1) * (4 + r() * 9), z: -r() * 90 });
   trees.add(trunk, crown); root.add(trees);
   const dm = new THREE.Object3D();
-  // seats and the people up front, seen from behind
-  const seat = lam(0x3a4050);
-  for (const x of [-0.42, 0.42]) {
-    root.add(box(0.55, 0.75, 0.16, seat, x, 0.62, -0.25), box(0.28, 0.24, 0.1, seat, x, 1.12, -0.25));
-  }
-  const m = person(MARCUS, { sit: true }); m.position.set(-0.42, 0.18, -1.0); m.rotation.y = Math.PI; root.add(m);
-  const d = person(DANI, { sit: true }); d.position.set(0.42, 0.18, -1.0); d.rotation.y = Math.PI; root.add(d);
+  // seats and the people up front, seen from behind. No walls: just a dash, thin pillars and open windows.
+  const seat = lam(0x3a4050), dark = lam(0x20232c), trim = lam(0x15171d);
+  for (const x of [-0.42, 0.42]) root.add(box(0.5, 0.55, 0.14, seat, x, 0.62, -0.2), box(0.26, 0.2, 0.1, seat, x, 1.0, -0.2));
+  const m = person(MARCUS, { sit: true }); m.position.set(-0.42, 0.12, -0.55); m.rotation.y = Math.PI; root.add(m);
+  const d = person(DANI, { sit: true }); d.position.set(0.42, 0.12, -0.55); d.rotation.y = Math.PI; root.add(d);
   m.armL.rotation.x = -1.2; m.armR.rotation.x = -1.2;
-  // cabin
-  const dark = lam(0x2a2e38), roofM = lam(0x12141a);
-  root.add(box(2, 0.08, 6, dark, 0, 0.0, 0.2), box(2, 0.08, 6, roofM, 0, 1.8, 0.2));
-  root.add(box(0.08, 1.8, 6, dark, -1.0, 0.9, 0.2), box(0.08, 1.8, 6, dark, 1.0, 0.9, 0.2));
-  for (const x of [-1, 1]) { const p = box(0.1, 0.1, 1.5, dark, x * 0.95, 1.2, -2.2); p.rotation.x = 0.35; root.add(p); }
-  root.add(box(2, 0.36, 0.7, dark, 0, 0.45, -2.05));
-  root.add(box(0.5, 0.12, 0.2, glow(0x3a6a58), 0, 0.7, -1.72), box(0.04, 0.04, 0.04, glow(0x40a0ff), -0.7, 0.66, -1.7), box(0.04, 0.04, 0.04, glow(0xff9030), 0.7, 0.66, -1.7));
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 14), dark); wheel.position.set(-0.42, 0.95, -1.5); wheel.rotation.x = -0.9; root.add(wheel);
-  root.add(box(0.5, 0.14, 0.05, glow(0x020203), 0, 1.35, -1.9));   // the rearview mirror: dark, always
-  const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.5, 0.5, 1); head.position.set(0, 0.7, -1.9); head.target.position.set(0, 0, -16); root.add(head, head.target);
+  root.add(box(2, 0.08, 6, dark, 0, 0.3, 0.2));                                 // floor
+  root.add(box(0.1, 0.7, 6, dark, -1.0, 0.65, 0.2), box(0.1, 0.7, 6, dark, 1.0, 0.65, 0.2)); // low doors
+  root.add(box(2.2, 0.1, 0.1, trim, 0, 1.85, -2.2));                              // top of the windshield
+  for (const x of [-1, 1]) { const p = box(0.09, 1.5, 0.09, trim, x * 0.98, 1.1, -2.2); p.rotation.x = 0.0; root.add(p); }
+  root.add(box(2, 0.4, 0.7, dark, 0, 0.55, -2.05));                                // dash
+  root.add(box(0.5, 0.12, 0.2, glow(0x4a8a70), 0, 0.78, -1.72), box(0.04, 0.04, 0.04, glow(0x40a0ff), -0.7, 0.76, -1.7), box(0.04, 0.04, 0.04, glow(0xff9030), 0.7, 0.76, -1.7));
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 16), dark); wheel.position.set(-0.42, 0.95, -1.5); wheel.rotation.x = -0.9; root.add(wheel);
+  root.add(box(0.5, 0.14, 0.05, glow(0x020203), 0, 1.6, -2.1));                    // the rearview mirror: dark, always
+  const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.5, 0.5, 1); head.position.set(0, 0.7, -1.9); head.target.position.set(0, -0.2, -16); root.add(head, head.target);
   const dash = new THREE.PointLight(0x40a0ff, 0.5, 3); dash.position.set(0, 0.9, -1.6); root.add(dash);
   const cabinL = new THREE.PointLight(0xb4c0e0, 0.5, 6); cabinL.position.set(0, 1.3, 0.6); root.add(cabinL);
   const c = creature(); c.group.visible = false; root.add(c.group);
@@ -104,8 +101,8 @@ const car: WorldBuilder = () => {
   let speed = 11;
   return {
     root, bg: 0x3a2a40, fog: [0x3a2a40, 0.028],
-    hot: { marcus: [-0.42, 1.0, -1.0, 0.32], dani: [0.42, 1.0, -1.0, 0.32], radio: [0, 0.7, -1.72, 0.2], windshield: [0, 1.0, -6, 1.1] },
-    cam: { pos: [0, 1.5, 2.0], look: [0, 0.95, -4], fov: 60, yaw: 0.7, pitch: 0.3 },
+    hot: { marcus: [-0.42, 1.0, -0.55, 0.3], dani: [0.42, 1.0, -0.55, 0.3], radio: [0, 0.78, -1.72, 0.22], windshield: [0, 0.6, -12, 2.2] },
+    cam: { pos: [0, 1.85, 1.3], look: [0, 0.1, -9], fov: 66, yaw: 0.7, pitch: 0.3 },
     update: (t, dt, check) => {
       const dark_ = check({ flags: ['dark'] });
       speed = 11;

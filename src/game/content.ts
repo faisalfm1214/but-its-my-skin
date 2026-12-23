@@ -74,8 +74,8 @@ export const scenes: Record<string, Scene> = {
         onTap: [
           { when: { notFlags: ['talkD'], flags: ['ateSnack'] }, do: { set: ['talkD'], text: [
             D('Marshmallow? I brought the good ones.'),
-            'You take one. Burnt sugar, sticky and warm.',
-            think('Better than I remember. Why is everything better than I remember?'),
+            'You take one. Burnt sugar, sticky, and under it something flat and wrong.',
+            think('Worse than I remember. Why is everything worse than I remember?'),
             D('Look at you, finally hungry.'),
           ] } },
           { when: { notFlags: ['talkD'] }, do: { set: ['talkD'], text: [

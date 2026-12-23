@@ -10,7 +10,7 @@ export function tex(w: number, h: number, draw: (g: G2, w: number, h: number) =>
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d')!, w, h);
   const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -85,44 +85,55 @@ export interface Look { skin: number; hair: number; jacket: number; shirt: numbe
 export const MARCUS: Look = { skin: 0x7a4a2e, hair: 0x1a120d, jacket: 0x4a5a38, shirt: 0x8a2a2a, pants: 0x2f3a52, beard: true };
 export const DANI: Look = { skin: 0xd4a07c, hair: 0x6a3a22, jacket: 0xa8682a, shirt: 0xdcd6c6, pants: 0x1e222a, hat: 0x2f6068, ponytail: true };
 
-const face = (look: Look, scared: boolean): THREE.CanvasTexture => tex(24, 24, (g, w, h) => {
-  const c = (n: number): string => '#' + n.toString(16).padStart(6, '0');
-  g.fillStyle = c(look.skin); g.fillRect(0, 0, w, h);
-  g.fillStyle = c(look.hair); g.fillRect(0, 0, w, 5);
-  if (look.beard) { g.fillRect(0, 15, w, 9); g.fillStyle = c(look.skin); g.fillRect(8, 17, 8, 2); g.fillStyle = '#5a2a22'; g.fillRect(9, 18, 6, 1); }
-  g.fillStyle = '#f4f0e8'; g.fillRect(5, 9, scared ? 5 : 4, scared ? 5 : 3); g.fillRect(14, 9, scared ? 5 : 4, scared ? 5 : 3);
-  g.fillStyle = '#120c0a'; g.fillRect(scared ? 7 : 6, scared ? 11 : 10, 2, 2); g.fillRect(scared ? 16 : 15, scared ? 11 : 10, 2, 2);
-  g.fillStyle = c(look.hair); g.fillRect(4, scared ? 6 : 7, 6, 1); g.fillRect(14, scared ? 6 : 7, 6, 1);
-  if (!look.beard) { g.fillStyle = scared ? '#2a0a0a' : '#9a5a4a'; if (scared) g.fillRect(9, 16, 6, 6); else g.fillRect(9, 18, 6, 1); }
-  if (look.hat) { g.fillStyle = c(look.hat); g.fillRect(0, 0, w, 5); }
-}, [1, 1]);
+const face = (look: Look, scared: boolean): THREE.CanvasTexture => {
+  const t = tex(64, 64, (g, w, h) => {
+    const c = (n: number): string => '#' + n.toString(16).padStart(6, '0');
+    g.clearRect(0, 0, w, h);
+    if (look.beard) { g.fillStyle = c(look.hair); g.beginPath(); g.ellipse(w / 2, h * 0.78, w * 0.36, h * 0.26, 0, 0, 6.3); g.fill(); g.fillStyle = '#4a2220'; g.fillRect(w * 0.4, h * 0.7, w * 0.2, 3); }
+    g.fillStyle = '#e8e2d4';
+    const ew = scared ? 13 : 10, eh = scared ? 13 : 7;
+    g.beginPath(); g.ellipse(w * 0.32, h * 0.46, ew / 2, eh / 2, 0, 0, 6.3); g.fill();
+    g.beginPath(); g.ellipse(w * 0.68, h * 0.46, ew / 2, eh / 2, 0, 0, 6.3); g.fill();
+    g.fillStyle = '#0c0807';
+    g.beginPath(); g.arc(w * 0.32, h * 0.47, scared ? 2.2 : 3, 0, 6.3); g.fill();
+    g.beginPath(); g.arc(w * 0.68, h * 0.47, scared ? 2.2 : 3, 0, 6.3); g.fill();
+    g.strokeStyle = c(look.hair); g.lineWidth = 3;
+    g.beginPath(); g.moveTo(w * 0.2, h * (scared ? 0.26 : 0.34)); g.lineTo(w * 0.42, h * 0.3); g.moveTo(w * 0.58, h * 0.3); g.lineTo(w * 0.8, h * (scared ? 0.26 : 0.34)); g.stroke();
+    if (!look.beard) { g.fillStyle = scared ? '#2a0808' : '#7a4038'; if (scared) { g.beginPath(); g.ellipse(w / 2, h * 0.8, 8, 11, 0, 0, 6.3); g.fill(); } else g.fillRect(w * 0.38, h * 0.78, w * 0.24, 2.5); }
+  });
+  t.magFilter = t.minFilter = THREE.LinearFilter; return t;
+};
 
-export interface Person extends THREE.Group { armL: THREE.Group; armR: THREE.Group; head: THREE.Mesh }
+export interface Person extends THREE.Group { armL: THREE.Group; armR: THREE.Group; head: THREE.Group }
+const cap = (r: number, len: number, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh => { const k = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), m); k.position.set(x, y, z); return k; };
+const ball = (r: number, m: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): THREE.Mesh => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); k.position.set(x, y, z); k.scale.set(sx, sy, sz); return k; };
+
+/** A soft, slightly wrong-looking person: rounded limbs, a smooth head, a flat painted face. */
 export function person(look: Look, opts: { sit?: boolean; scared?: boolean } = {}): Person {
   const g = new THREE.Group() as Person;
   const skin = lam(look.skin), hair = lam(look.hair), jacket = lam(look.jacket), shirt = lam(look.shirt), pants = lam(look.pants);
-  const hipY = opts.sit ? 0.0 : 0.8;
   if (opts.sit) {
-    g.add(box(0.2, 0.18, 0.5, pants, -0.12, 0.48, 0.25), box(0.2, 0.18, 0.5, pants, 0.12, 0.48, 0.25));
-    g.add(box(0.17, 0.48, 0.17, pants, -0.12, 0.24, 0.48), box(0.17, 0.48, 0.17, pants, 0.12, 0.24, 0.48));
+    for (const x of [-0.12, 0.12]) { const th = cap(0.09, 0.4, pants, x, 0.5, 0.25); th.rotation.x = Math.PI / 2; g.add(th, cap(0.08, 0.38, pants, x, 0.26, 0.5)); }
   } else {
-    g.add(box(0.2, 0.8, 0.22, pants, -0.12, 0.4, 0), box(0.2, 0.8, 0.22, pants, 0.12, 0.4, 0));
+    for (const x of [-0.11, 0.11]) g.add(cap(0.09, 0.62, pants, x, 0.4, 0));
   }
-  const ty = (opts.sit ? 0.5 : hipY) + 0.32;
-  g.add(box(0.5, 0.64, 0.28, jacket, 0, ty, 0), box(0.2, 0.3, 0.02, shirt, 0, ty + 0.14, 0.15));
+  const ty = (opts.sit ? 0.5 : 0.8) + 0.3;
+  const torso = cap(0.2, 0.34, jacket, 0, ty, 0); torso.scale.z = 0.72; g.add(torso);
+  g.add(ball(0.09, shirt, 0, ty + 0.34, 0.06, 1, 0.7, 0.8));
   const mkArm = (x: number): THREE.Group => {
-    const a = new THREE.Group(); a.position.set(x, ty + 0.26, 0);
-    a.add(box(0.14, 0.58, 0.15, jacket, 0, -0.27, 0), box(0.12, 0.12, 0.12, skin, 0, -0.6, 0)); return a;
+    const a = new THREE.Group(); a.position.set(x, ty + 0.25, 0);
+    a.add(cap(0.065, 0.42, jacket, 0, -0.26, 0), ball(0.07, skin, 0, -0.56, 0)); return a;
   };
-  g.armL = mkArm(-0.33); g.armR = mkArm(0.33); g.add(g.armL, g.armR);
-  const hy = ty + 0.32 + 0.16;
-  const fm = lam(face(look, Boolean(opts.scared)));
-  g.head = box(0.26, 0.28, 0.26, [skin, skin, hair, skin, fm, hair], 0, hy + 0.12, 0);
-  g.add(g.head);
-  g.add(box(0.28, 0.1, 0.28, hair, 0, hy + 0.27, -0.01));
-  if (look.hat) g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.14, 8), lam(look.hat)), box(0.02, 0.02, 0.02, hair, 0, 0, 0));
-  if (look.hat) { const hat = g.children[g.children.length - 2]; hat.position.set(0, hy + 0.3, 0); g.remove(g.children[g.children.length - 1]); }
-  if (look.ponytail) g.add(box(0.1, 0.34, 0.1, hair, 0, hy - 0.02, -0.18));
+  g.armL = mkArm(-0.29); g.armR = mkArm(0.29); g.add(g.armL, g.armR);
+  const head = new THREE.Group() as THREE.Group; g.head = head;
+  head.position.set(0, ty + 0.58, 0);
+  head.add(cap(0.04, 0.06, skin, 0, -0.14, 0), ball(0.135, skin, 0, 0, 0, 1, 1.12, 1.02));
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8, 0, Math.PI * 2, 0, 1.75), hair); hairCap.scale.set(1, 1.1, 1.05); hairCap.position.set(0, 0.015, -0.015); hairCap.rotation.x = -0.25; head.add(hairCap);
+  const fp = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.25), new THREE.MeshBasicMaterial({ map: face(look, Boolean(opts.scared)), transparent: true, depthWrite: false }));
+  fp.position.set(0, 0, 0.14); head.add(fp);
+  if (look.hat) { head.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.155, 0.1, 12), lam(look.hat))); head.children[head.children.length - 1].position.set(0, 0.15, 0); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.015, 12), lam(look.hat)); brim.position.set(0, 0.1, 0.03); head.add(brim); }
+  if (look.ponytail) { const pt = cap(0.04, 0.2, hair, 0, -0.08, -0.17); pt.rotation.x = 0.35; head.add(pt); }
+  g.add(head);
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   return g;
 }
@@ -155,22 +166,23 @@ export function tent(color = 0x6a6a4a): THREE.Group {
 }
 
 // ───────── the creature: an antlered black shape ─────────
+const tine = (len: number, r: number, m: THREE.Material, x: number, y: number, rz: number): THREE.Mesh => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r, len, 6), m); k.position.set(x, y, 0); k.rotation.z = rz; return k; };
 export function antlers(s = 1): THREE.Group {
   const g = new THREE.Group(), m = lam(0x0a0808);
   for (const side of [-1, 1]) {
-    const main = box(0.04 * s, 0.7 * s, 0.04 * s, m, side * 0.18 * s, 0.34 * s, 0); main.rotation.z = -side * 0.5; g.add(main);
-    for (let i = 0; i < 3; i++) { const t = box(0.03 * s, 0.34 * s, 0.03 * s, m, side * (0.28 + i * 0.1) * s, (0.5 + i * 0.2) * s, 0); t.rotation.z = side * (0.4 - i * 0.2); g.add(t); }
+    g.add(tine(0.8 * s, 0.03 * s, m, side * 0.2 * s, 0.36 * s, -side * 0.45));
+    for (let i = 0; i < 3; i++) g.add(tine(0.36 * s, 0.022 * s, m, side * (0.3 + i * 0.11) * s, (0.52 + i * 0.2) * s, side * (0.5 - i * 0.22)));
   }
   return g;
 }
 export function creature(): { group: THREE.Group; animate: (t: number) => void } {
   const g = new THREE.Group(), m = lam(0x050404), eye = glow(0xff2a1a);
-  g.add(box(0.5, 0.4, 1.3, m, 0, 0.7, 0));
-  const head = box(0.3, 0.3, 0.4, m, 0, 0.95, 0.8); g.add(head);
-  head.add(box(0.05, 0.05, 0.02, eye, -0.08, 0.04, 0.21), box(0.05, 0.05, 0.02, eye, 0.08, 0.04, 0.21));
+  const bd = cap(0.25, 0.8, m, 0, 0.7, 0); bd.rotation.x = Math.PI / 2; g.add(bd);
+  const head = ball(0.17, m, 0, 0.95, 0.85, 1, 1, 1.3); g.add(head);
+  head.add(ball(0.025, eye, -0.07, 0.04, 0.15), ball(0.025, eye, 0.07, 0.04, 0.15));
   const a = antlers(1.3); a.position.set(0, 1.05, 0.75); a.rotation.x = 0.3; g.add(a);
   const limbs: THREE.Mesh[] = [];
-  for (const [x, z] of [[-0.3, 0.5], [0.3, 0.5], [-0.3, -0.5], [0.3, -0.5]]) { const l = box(0.1, 0.8, 0.1, m, x, 0.4, z); l.geometry.translate(0, -0.2, 0); l.position.y = 0.7; g.add(l); limbs.push(l); }
+  for (const [x, z] of [[-0.3, 0.5], [0.3, 0.5], [-0.3, -0.5], [0.3, -0.5]]) { const l = cap(0.05, 0.7, m, x, 0.4, z); l.geometry.translate(0, -0.3, 0); l.position.y = 0.7; g.add(l); limbs.push(l); }
   return { group: g, animate: (t) => limbs.forEach((l, i) => { l.rotation.x = Math.sin(t * 14 + i * 1.6) * 0.8; }) };
 }
 
@@ -209,7 +221,7 @@ export const clawPrint = (g: G2, w: number, h: number): void => {
 
 export function eyesPair(x: number, y: number, z: number, color = 0xffd24a): THREE.Group {
   const g = new THREE.Group(); g.position.set(x, y, z);
-  g.add(box(0.07, 0.04, 0.02, glow(color), -0.1, 0, 0), box(0.07, 0.04, 0.02, glow(color), 0.1, 0, 0));
+  for (const x of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), glow(color)); e.position.x = x; e.scale.set(1.4, 0.7, 0.4); g.add(e); }
   return g;
 }
 
@@ -223,7 +235,7 @@ export function disposeTree(o: THREE.Object3D): void {
 }
 
 // ───────── PS1 look ─────────
-export const SNAP: [number, number] = [320, 180];   // vertices wobble on a coarse grid, like the old consoles
+export const SNAP: [number, number] = [480, 270];   // vertices wobble on a coarse grid, like the old consoles
 
 /** Snap vertices to the pixel grid and shade flat: the jitter and wobble of PS1 geometry. */
 export function ps1(m: THREE.Material): void {
@@ -256,7 +268,7 @@ function loadModel(name: string): Promise<THREE.Object3D> {
         const m = c as THREE.Mesh;
         if (!m.isMesh) return;
         const old = m.material as THREE.MeshStandardMaterial;
-        if (old.map) { old.map.magFilter = old.map.minFilter = THREE.NearestFilter; old.map.generateMipmaps = false; }
+        if (old.map) { old.map.magFilter = old.map.minFilter = THREE.LinearFilter; old.map.generateMipmaps = false; }
         const nm = new THREE.MeshLambertMaterial({ map: old.map ?? null, color: old.map ? 0xffffff : old.color });
         ps1(nm); m.material = nm;
       });
