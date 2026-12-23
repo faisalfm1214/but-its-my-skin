@@ -187,7 +187,6 @@ export const scenes: Record<string, Scene> = {
       {
         id: 'left', label: 'Left path', rect: [8, 28, 28, 58],
         onTap: [{ do: { text: ['You take a step. Your body stops on its own.', think('Not that one. It smells like nothing. Wrong.')] } }],
-        onUse: { map: [{ do: { text: 'The map shows a fork, but not which way. Marcus circled the creek. There is nothing on it about a cave.' } }] },
       },
       {
         id: 'right', label: 'Right path', rect: [56, 28, 30, 58],
@@ -347,7 +346,7 @@ export const scenes: Record<string, Scene> = {
       do: { text: [
         'It is black in here. Blacker than the rest of the cave.',
         'Something is lying on the floor in front of you. You can hear it. A slow, wet sound, like breathing through cloth.',
-        think('Light. I need to see it.'),
+        think('I need light. I need to see what it is.'),
       ] },
     }, {
       when: { flags: ['revealed'], notFlags: ['knowsMarcus'] },
@@ -367,10 +366,9 @@ export const scenes: Record<string, Scene> = {
       {
         id: 'marcus', label: 'Marcus', rect: [20, 58, 62, 40],
         onTap: [
-          { when: { notFlags: ['revealed'] }, do: { text: ['You cannot see it. Your hand finds something cold and wet.', think('My flashlight. Use the flashlight.')] } },
+          { when: { notFlags: ['revealed'] }, do: { text: ['Your hand finds something cold and wet.', think('I need to see it.'), 'You dig the flashlight out of your pocket. Your thumb finds the switch.'], then: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } } },
           { when: { flags: ['revealed'] }, do: { text: [you('I am sorry. I am so sorry. I should have gone first.'), 'He cannot hear you.'] } },
         ],
-        onUse: { flashlight: [{ when: { notFlags: ['revealed'] }, do: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } }] },
       },
       {
         id: 'watch', label: 'Watch', rect: [19, 84, 9, 12],

@@ -14,7 +14,7 @@ export class Game {
     private ui: UI,
     private sound: Sound,
     private scenes: Record<string, Scene>,
-    private items: Record<string, Item>,
+    _items: Record<string, Item>,
     private combos: Combo[],
     private startScene: string,
   ) {
@@ -61,7 +61,7 @@ export class Game {
     for (const f of e.set ?? []) if (!s.flags.includes(f)) s.flags.push(f);
     if (e.clear) s.flags = s.flags.filter((f) => !e.clear!.includes(f));
     if (e.take) s.inv = s.inv.filter((i) => !e.take!.includes(i));
-    if (e.give && !s.inv.includes(e.give)) { s.inv.push(e.give); this.sound.blip(); }
+    if (e.give && !s.inv.includes(e.give)) { s.inv.push(e.give); }
     if (e.flash) {
       const [flag, ms] = e.flash;
       if (!s.flags.includes(flag)) s.flags.push(flag);
@@ -130,7 +130,7 @@ export class Game {
   private refresh(): void {
     this.ui.showScene(this.scenes[this.state.scene], this.visible(this.scenes[this.state.scene]));
     this.ui.showNav((this.scenes[this.state.scene].nav ?? []).filter((n) => this.check(n.when)));
-    this.ui.renderInventory(this.state.inv.map((i) => this.items[i]), this.selected);
+    this.ui.renderInventory([], null);   // no visible inventory: items are handed over silently when the story needs them
   }
 
   private async enter(id: string, instant = false, quiet = false): Promise<void> {
