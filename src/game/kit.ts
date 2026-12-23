@@ -26,7 +26,7 @@ export const barkTex = (): THREE.CanvasTexture => tex(32, 64, (g, w, h) => {
   const r = rng(5); g.fillStyle = '#2a1f17'; g.fillRect(0, 0, w, h);
   for (let x = 0; x < w; x++) { g.fillStyle = `rgba(${r() < 0.5 ? '10,6,4' : '70,54,40'},${0.4 + r() * 0.5})`; g.fillRect(x, 0, 1 + Math.floor(r() * 2), h); }
 }, [1, 2]);
-export const rockTex = (rep: [number, number] = [4, 4]): THREE.CanvasTexture => blotchTex([70, 74, 80], [[40, 44, 52], [110, 116, 120], [60, 80, 70]], rep, 128, 9, 80);
+export const rockTex = (rep: [number, number] = [4, 4]): THREE.Texture => photoTex('Rock064', rep);
 
 export const lam = (color: number | THREE.Texture, extra: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial =>
   new THREE.MeshLambertMaterial(typeof color === 'number' ? { color, ...extra } : { map: color, ...extra });
@@ -37,14 +37,14 @@ export function box(w: number, h: number, d: number, m: THREE.Material | THREE.M
 }
 
 export function ground(size: number, base: [number, number, number], y = 0): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), lam(blotchTex(base, [[base[0] * 1.5 | 0, base[1] * 1.5 | 0, base[2] * 1.3 | 0], [base[0] * 0.5 | 0, base[1] * 0.5 | 0, base[2] * 0.5 | 0], [90, 70, 40], [30, 50, 30]], [size / 6, size / 6], 128, 7, 120)));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), lam(photoTex('Ground037', [size / 5, size / 5]), { color: new THREE.Color(base[0] / 70, base[1] / 70, base[2] / 70).multiplyScalar(0.95) }));
   m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; return m;
 }
 
 /** A ring of pines as two instanced meshes. `avoid` carves out clearings and paths. */
 export function forest(n: number, extent: number, avoid: (x: number, z: number) => boolean, seed = 11, tint = 0x86a68c): THREE.Group {
   const r = rng(seed), g = new THREE.Group();
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.2, 1, 5), lam(barkTex()), n);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.2, 1, 6), lam(photoTex('Bark001', [1, 2])), n);
   const lay1 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.1, 2.6, 6), lam(blotchTex([60, 100, 66], [[30, 60, 40], [90, 130, 80], [50, 70, 30]], [1, 1], 64, 9, 40), { color: tint }), n);
   const lay2 = new THREE.InstancedMesh(new THREE.ConeGeometry(0.8, 2.2, 6), lam(blotchTex([60, 100, 66], [[30, 60, 40], [90, 130, 80], [50, 70, 30]], [1, 1], 64, 9, 40), { color: tint }), n);
   const dm = new THREE.Object3D();
@@ -77,6 +77,14 @@ export function moon(x: number, y: number, z: number, light = 0.7): THREE.Group 
   return g;
 }
 
+const texLoader = new THREE.TextureLoader();
+/** A real CC0 photo texture (ambientCG), softened and tiled. */
+export function photoTex(name: string, rep: [number, number]): THREE.Texture {
+  const t = texLoader.load(`${import.meta.env.BASE_URL}tex/${name}.jpg`);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
+}
+
 // ───────── painted textures: soft blotches, not static ─────────
 export const blotchTex = (base: [number, number, number], accents: [number, number, number][], rep: [number, number] = [1, 1], size = 128, seed = 3, n = 90): THREE.CanvasTexture =>
   tex(size, size, (g, w, h) => {
@@ -106,7 +114,7 @@ const hex = (n: number): string => '#' + n.toString(16).padStart(6, '0');
 const shade = (n: number, k: number): string => { const r = Math.min(255, ((n >> 16) & 255) * k), gg = Math.min(255, ((n >> 8) & 255) * k), b = Math.min(255, (n & 255) * k); return `rgb(${r | 0},${gg | 0},${b | 0})`; };
 
 /** A painted face, the way the old games did it: shaded skin, sunk eyes, tired shadows, a real mouth. */
-const face = (look: Look, scared: boolean): THREE.CanvasTexture => {
+const face = (look: Look, scared: boolean, gore = false): THREE.CanvasTexture => {
   const t = tex(128, 128, (g, w, h) => {
     const sk = look.skin;
     g.clearRect(0, 0, w, h); g.save(); g.beginPath(); g.ellipse(w * 0.5, h * 0.52, w * 0.47, h * 0.5, 0, 0, 6.3); g.clip();
@@ -135,6 +143,13 @@ const face = (look: Look, scared: boolean): THREE.CanvasTexture => {
       if (scared) { g.fillStyle = '#d8d0c0'; g.fillRect(w * 0.44, h * 0.66, w * 0.12, 4); }
       else { g.fillStyle = 'rgba(120,60,56,0.7)'; g.beginPath(); g.ellipse(w * 0.5, h * 0.74, 10, 3, 0, 0, 6.3); g.fill(); }
     }
+    if (gore) {
+      g.fillStyle = '#050202'; g.beginPath(); g.ellipse(w * 0.7, h * 0.46, 11, 10, 0, 0, 6.3); g.fill();
+      g.strokeStyle = 'rgba(120,8,8,0.9)'; g.lineWidth = 2.4;
+      for (const [x, y, l] of [[0.7, 0.52, 0.4], [0.66, 0.5, 0.3], [0.32, 0.52, 0.3], [0.5, 0.8, 0.2], [0.42, 0.78, 0.22], [0.58, 0.8, 0.18]]) { g.beginPath(); g.moveTo(w * x, h * y); g.quadraticCurveTo(w * (x + 0.03), h * (y + l / 2), w * x, h * (y + l)); g.stroke(); }
+      g.fillStyle = 'rgba(100,6,6,0.55)'; g.beginPath(); g.ellipse(w * 0.5, h * 0.82, 18, 13, 0, 0, 6.3); g.fill();
+      g.fillStyle = 'rgba(190,190,200,0.35)'; g.beginPath(); g.ellipse(w * 0.3, h * 0.46, 9, 8, 0, 0, 6.3); g.fill();   // clouded eye
+    }
     g.restore();
   });
   t.magFilter = t.minFilter = THREE.LinearFilter; return t;
@@ -159,7 +174,7 @@ const tube = (r0: number, r1: number, len: number, m: THREE.Material, x: number,
 const lump = (r: number, m: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): THREE.Mesh => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), m); k.position.set(x, y, z); k.scale.set(sx, sy, sz); return k; };
 
 /** Faceted, hand-painted, slightly wrong: the proportions of an old low-poly person. */
-export function person(look: Look, opts: { sit?: boolean; scared?: boolean } = {}): Person {
+export function person(look: Look, opts: { sit?: boolean; scared?: boolean; gore?: boolean } = {}): Person {
   const g = new THREE.Group() as Person;
   const skin = lam(look.skin), jacketM = lam(cloth(look.jacket, look.beard ? 'plain' : 'quilt')), shirtM = lam(cloth(look.shirt, look.beard ? 'plaid' : 'plain', look.beard ? 0x2a0a0a : 0)), pantsM = lam(cloth(look.pants, 'denim'));
   if (opts.sit) {
@@ -175,12 +190,15 @@ export function person(look: Look, opts: { sit?: boolean; scared?: boolean } = {
     a.add(lump(0.085, jacketM, 0, 0, 0), tube(0.07, 0.055, 0.5, jacketM, 0, -0.27, 0), lump(0.065, skin, 0, -0.58, 0, 1, 1.25, 0.7));
     return a;
   };
+  const shoeM = lam(0x16110e);
+  if (!opts.sit) for (const x of [-0.11, 0.11]) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.26), shoeM).translateX(x).translateY(0.035).translateZ(0.05));
+  g.add(tube(0.2, 0.2, 0.05, lam(0x2a1c10), 0, ty + 0.02, 0));   // belt
   g.armL = mkArm(-0.31); g.armR = mkArm(0.31); g.add(g.armL, g.armR);
   const head = new THREE.Group() as THREE.Group; g.head = head; head.position.set(0, ty + 0.84, 0);
   head.add(tube(0.045, 0.05, 0.1, skin, 0, -0.14, 0), lump(0.14, skin, 0, 0, 0, 0.95, 1.18, 1.05));
   const hairM = lam(hairTex(look.hair));
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.155, 9, 6, 0, Math.PI * 2, 0, look.hat ? 1.3 : 1.65), hairM); cap.scale.set(0.98, 1.18, 1.1); cap.position.set(0, 0.015, -0.02); cap.rotation.x = -0.3; head.add(cap);
-  const fm = new THREE.MeshBasicMaterial({ map: face(look, Boolean(opts.scared)), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const fm = new THREE.MeshBasicMaterial({ map: face(look, Boolean(opts.scared), Boolean(opts.gore)), transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.26, 14, 1, true, -0.85, 1.7), fm); fp.position.set(0, 0.0, 0.0); head.add(fp);
   if (look.hat) { const hm = lam(look.hat); const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.16, 0.1, 8), hm); crown.position.set(0, 0.17, 0); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 8), hm); brim.position.set(0, 0.125, 0.03); head.add(crown, brim); }
   if (look.ponytail) { const pt = tube(0.05, 0.03, 0.3, hairM, 0, -0.1, -0.18); pt.rotation.x = 0.4; head.add(pt); }
@@ -349,4 +367,60 @@ export function place(parent: THREE.Object3D, name: string, o: Place): void {
     if (o.tint !== undefined) m.traverse((c) => { const mm = (c as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined; if (mm?.color) mm.color = new THREE.Color(o.tint); });
     parent.add(holder);
   });
+}
+
+// ───────── the body: Marcus, after ─────────
+const fleshTex = (): THREE.CanvasTexture => { const t = tex(64, 64, (g, w, h) => {
+  g.fillStyle = '#7a1a1c'; g.fillRect(0, 0, w, h); const r = rng(31);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(${r() < 0.5 ? '200,70,70' : '60,6,8'},${0.3 + r() * 0.4})`; g.lineWidth = 1 + r() * 2; g.beginPath(); g.moveTo(r() * w, 0); g.bezierCurveTo(r() * w, h * 0.3, r() * w, h * 0.6, r() * w, h); g.stroke(); }
+  for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(255,180,170,0.25)'; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 3, 1 + r() * 2, 0, 0, 6.3); g.fill(); }
+}, [1, 1]); t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
+const gutTex = (): THREE.CanvasTexture => { const t = tex(32, 64, (g, w, h) => {
+  g.fillStyle = '#b8605e'; g.fillRect(0, 0, w, h); const r = rng(77);
+  for (let y = 0; y < h; y += 6) { g.fillStyle = `rgba(110,20,28,${0.25 + r() * 0.3})`; g.fillRect(0, y, w, 2 + r() * 2); }
+  for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(140,20,40,0.7)'; g.beginPath(); g.moveTo(r() * w, 0); g.lineTo(r() * w, h); g.stroke(); }
+  g.fillStyle = 'rgba(255,220,210,0.35)'; g.fillRect(w * 0.15, 0, 3, h);
+}, [4, 1]); t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
+const wet = (color: number, map?: THREE.Texture): THREE.MeshPhongMaterial => new THREE.MeshPhongMaterial({ color, map, shininess: 70, specular: 0x886666 });
+
+const bloodDecal = (w: number, h: number, seed: number, x: number, z: number, rotY = 0): THREE.Mesh => {
+  const t = tex(128, 128, (g, cw, ch) => {
+    const r = rng(seed);
+    for (let i = 0; i < 34; i++) { const rr = 8 + r() * 30, px = cw / 2 + (r() - 0.5) * cw * 0.34, py = ch / 2 + (r() - 0.5) * ch * 0.34; const gr = g.createRadialGradient(px, py, 0, px, py, rr); gr.addColorStop(0, 'rgba(70,4,6,0.95)'); gr.addColorStop(0.7, 'rgba(60,4,6,0.85)'); gr.addColorStop(1, 'rgba(60,4,6,0)'); g.fillStyle = gr; g.fillRect(px - rr, py - rr, rr * 2, rr * 2); }
+    g.fillStyle = 'rgba(190,40,40,0.45)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(cw / 2 + (r() - 0.5) * 40, ch / 2 + (r() - 0.5) * 40, 4 + r() * 8, 2 + r() * 4, r() * 3, 0, 6.3); g.fill(); }
+  });
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  m.rotation.set(-Math.PI / 2, 0, rotY); m.position.set(x, 0.012, z); return m;
+};
+
+/** Marcus on his back, opened up. Feet at the origin, head toward +z (the camera), chest toward the sky. */
+export function corpse(): THREE.Group {
+  const out = new THREE.Group();
+  const body = person(MARCUS, { scared: true, gore: true });
+  const inner = new THREE.Group(); inner.rotation.x = -Math.PI / 2; inner.add(body);
+  const lay = new THREE.Group(); lay.rotation.y = Math.PI; lay.add(inner); lay.position.y = 0.13; out.add(lay);
+  body.head.rotation.set(0.35, 0.5, 0.25);                       // neck wrong
+  body.armL.rotation.set(0, 0, -1.2);                            // flung out
+  const arm = body.armR; body.remove(arm); arm.position.set(0.85, 0.07, 0.55); arm.rotation.set(0, 0, Math.PI / 2 + 0.2); arm.rotation.y = 0.6; out.add(arm);   // torn off
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.1, 7), wet(0xaa2a2a, fleshTex())); stump.position.set(0.33, 0.22, 1.28); stump.rotation.z = Math.PI / 2; out.add(stump);
+  const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6), lam(0xe0d8c0)); bone.position.set(0.4, 0.22, 1.28); bone.rotation.z = Math.PI / 2; out.add(bone);
+
+  const CZ = 1.05;                                                // chest, along the body
+  const cavity = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), wet(0x5a0a0c, fleshTex())); cavity.scale.set(1, 0.4, 1.35); cavity.position.set(0, 0.2, CZ); out.add(cavity);
+  const ribM = lam(0xe2d9bd);
+  for (let i = 0; i < 6; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.15 - Math.abs(i - 2.5) * 0.01, 0.014, 5, 12, Math.PI), ribM); rib.position.set(0, 0.14, CZ - 0.2 + i * 0.075); rib.rotation.z = 0; rib.scale.y = 0.8; out.add(rib); }
+  const gut = gutTex(), pink = wet(0xc87070, gut), dark = wet(0x6a2030, fleshTex());
+  const loops: [number, number, number][][] = [
+    [[0, 0.24, CZ - 0.05], [0.12, 0.3, CZ - 0.15], [0.28, 0.2, CZ - 0.3], [0.42, 0.06, CZ - 0.45], [0.55, 0.045, CZ - 0.7], [0.4, 0.045, CZ - 0.95], [0.2, 0.045, CZ - 0.85], [0.28, 0.05, CZ - 0.6]],
+    [[-0.05, 0.24, CZ], [-0.18, 0.3, CZ - 0.1], [-0.3, 0.18, CZ - 0.25], [-0.45, 0.06, CZ - 0.2], [-0.6, 0.045, CZ - 0.4], [-0.5, 0.045, CZ - 0.65], [-0.35, 0.045, CZ - 0.5]],
+    [[0.05, 0.24, CZ + 0.1], [0.18, 0.26, CZ + 0.22], [0.4, 0.12, CZ + 0.3], [0.62, 0.05, CZ + 0.15], [0.7, 0.045, CZ - 0.1]],
+  ];
+  loops.forEach((pts, i) => { const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))); const tube_ = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.038 - i * 0.004, 7, false), pink); out.add(tube_); });
+  const liver = new THREE.Mesh(new THREE.SphereGeometry(0.1, 9, 7), dark); liver.scale.set(1.3, 0.55, 0.9); liver.position.set(0.5, 0.06, CZ - 0.2); out.add(liver);
+  const stomach = new THREE.Mesh(new THREE.SphereGeometry(0.08, 9, 7), pink); stomach.scale.set(1, 0.6, 1.2); stomach.position.set(-0.22, 0.07, CZ - 0.55); out.add(stomach);
+  for (let i = 0; i < 4; i++) { const flap = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.2), new THREE.MeshLambertMaterial({ color: 0x35452a, side: THREE.DoubleSide })); flap.position.set((i % 2 ? 0.2 : -0.2), 0.2, CZ - 0.08 + (i - 1.5) * 0.1); flap.rotation.set(-0.5, 0, (i % 2 ? -0.9 : 0.9)); out.add(flap); }
+  out.add(bloodDecal(3.0, 3.4, 5, 0.1, 0.8), bloodDecal(1.4, 3.4, 9, -0.3, -1.6, 0.2));
+  out.scale.setScalar(1.3);   // the pool, and a drag mark into the dark
+  return out;
 }

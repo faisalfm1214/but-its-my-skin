@@ -81,6 +81,9 @@ export class UI {
     stage.addEventListener('pointermove', point);
     stage.addEventListener('pointerdown', point);
 
+    let idle = 0;
+    stage.addEventListener('pointerdown', () => { idle = 0; });
+    setInterval(() => { idle += 1; if (idle === 18 && !this.textbox.classList.contains('on')) { this.props.querySelectorAll('.prop').forEach((p) => { p.classList.remove('pulse'); void (p as HTMLElement).offsetWidth; p.classList.add('pulse'); }); idle = 0; } }, 1000);
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.renderer.onFrame = (r) => {
@@ -103,7 +106,7 @@ export class UI {
     const glyph = { left: '◀', right: '▶', forward: '▲', back: '▼' };
     for (const n of navs) {
       const b = el<HTMLButtonElement>('button', `navbtn ${n.dir}`, this.navEl);
-      b.textContent = glyph[n.dir]; b.title = n.label;
+      b.textContent = `${glyph[n.dir]} ${n.label}`; b.title = n.label;
       b.addEventListener('click', () => this.onNav(n));
     }
   }

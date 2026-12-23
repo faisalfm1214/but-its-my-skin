@@ -94,7 +94,7 @@ export const scenes: Record<string, Scene> = {
       {
         id: 'tent', label: 'Tent', rect: [5, 50, 27, 40],
         onTap: [
-          { when: { notFlags: ['wandered'] }, do: { text: 'Not tired yet. The fire is too good.' } },
+          { when: { notFlags: ['wandered'] }, do: { text: ['Not tired yet. The fire is too good.', think('Maybe a short walk first. Out past the firelight.')] } },
           { when: { flags: ['wandered'], notFlags: ['heardIt'] }, do: {
             set: ['heardIt'],
             text: [

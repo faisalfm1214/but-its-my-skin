@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
   DANI, MARCUS, antlers, bloodSplat, box, campfire, clawPrint, creature, decal, eyesPair, forest, glow, ground, hands, lam,
-  glowSprite, moon, noiseTex, person, place, rng, rockTex, stars, tent, tex,
+  glowSprite, moon, noiseTex, photoTex, corpse, person, place, rng, rockTex, stars, tent, tex,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
@@ -30,7 +30,7 @@ const since = () => { let t0: number | null = null; return (on: boolean, t: numb
 const livingroom: WorldBuilder = () => {
   const root = new THREE.Group();
   root.add(new THREE.AmbientLight(0x2a1c30, 0.7));
-  const wood = lam(noiseTex([86, 58, 36], 30, [6, 6], 32, 2)), wall = lam(noiseTex([70, 52, 40], 18, [5, 2], 32, 6));
+  const wood = lam(noiseTex([86, 58, 36], 30, [6, 6], 32, 2)), wall = lam(photoTex('Wallpaper001A', [4, 2]), { color: 0xc89a70 });
   const floor = box(8, 0.1, 8, wood, 0, -0.05, 0); root.add(floor);
   root.add(box(8, 3, 0.1, wall, 0, 1.5, -3), box(0.1, 3, 8, wall, -4, 1.5, 0), box(0.1, 3, 8, wall, 4, 1.5, 0), box(8, 0.1, 8, lam(0x2a2018), 0, 3, 0));
   for (const x of [-2.6, 0, 2.6]) root.add(box(0.15, 3, 0.15, lam(0x2a1e14), x, 1.5, -2.9));
@@ -224,39 +224,36 @@ const cave: WorldBuilder = () => {
 const wetHands: WorldBuilder = () => {
   const root = new THREE.Group();
   root.add(new THREE.AmbientLight(0x3a6a60, 1.0), caveFloor(14, 10, -2), rockTube(14, 3, 21));
-  const bloodMat = lam(0x3a0808);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.9, 12), bloodMat); pool.rotation.x = -Math.PI / 2; pool.position.set(-0.5, 0.015, -1.1); root.add(pool);
-  const arm = box(0.2, 0.18, 1.1, lam(0x405a30), -0.55, 0.12, -1.1); arm.rotation.y = 0.5; root.add(arm);
-  root.add(box(0.12, 0.08, 0.14, lam(0x9a6a58), -0.25, 0.1, -1.55));
+  const dead = corpse(); dead.position.set(-1.5, 0, -3.6); dead.rotation.y = 0.5; root.add(dead);
   place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
   const flb = new THREE.SpotLight(0xfff0c0, 5, 9, 0.5, 0.6, 1); flb.position.set(0.7, 0.1, -1.0); flb.target.position.set(-1, 0.1, -3); root.add(flb, flb.target);
   const h = hands({ bloody: true }); h.position.set(0, 0.25, -0.45); h.rotation.x = -0.15; root.add(h);
-  const fill = new THREE.PointLight(0x5a6a80, 0.8, 4); fill.position.set(0, 1.2, 0.3); root.add(fill);
+  const fill = new THREE.PointLight(0x7a8aa0, 1.0, 5); fill.position.set(0, 1.2, 0.3); root.add(fill);
+  const red = new THREE.PointLight(0xaa2a20, 1.2, 4); red.position.set(-1.4, 0.8, -2.8); root.add(red);
   return {
-    root, lift: 0.55, bg: 0x0a1214, fog: [0x050508, 0.1],
-    cam: { pos: [0, 0.62, 0.55], look: [0, 0.1, -1.0], fov: 62, yaw: 0.35, pitch: 0.25 },
-    hot: { hands: [0, 0.2, -0.55, 0.45], light: [0.7, 0.07, -1.0, 0.25], marcus: [-0.55, 0.15, -1.1, 0.7] },
+    root, lift: 0.55, bg: 0x0a1214, fog: [0x0a1214, 0.07],
+    cam: { pos: [0, 0.75, 0.6], look: [-0.3, 0.1, -2.6], fov: 62, yaw: 0.35, pitch: 0.25 },
+    hot: { hands: [0, 0.2, -0.55, 0.45], light: [0.7, 0.07, -1.0, 0.25], marcus: [-1.3, 0.3, -2.8, 1.1] },
   };
 };
 
 const body: WorldBuilder = () => {
   const root = new THREE.Group();
   root.add(new THREE.AmbientLight(0x3a6a60, 1.0), rockTube(16, 4.2, 33), caveFloor(16, 9, -3));
-  const rain = new THREE.SpotLight(0x9fd0c8, 7, 14, 0.5, 0.7, 1); rain.position.set(0, 6, -3); rain.target.position.set(0, 0, -3); root.add(rain, rain.target);
-  // streaks of rain in the beam
+  const rain = new THREE.SpotLight(0xb8e0d4, 9, 14, 0.55, 0.7, 1); rain.position.set(0, 6, -2.2); rain.target.position.set(0, 0, -2.4); root.add(rain, rain.target);
   const streaks: THREE.Mesh[] = [];
   const rr = rng(2);
-  for (let i = 0; i < 40; i++) { const s = box(0.01, 0.5, 0.01, glow(0x9fd0c8, { transparent: true, opacity: 0.4 }), (rr() - 0.5) * 2.2, rr() * 5, -3 + (rr() - 0.5) * 2.2); root.add(s); streaks.push(s); }
-  const m = person(MARCUS); m.position.set(0, 0.22, -3); m.rotation.x = -Math.PI / 2; m.rotation.z = 0.2; root.add(m);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 12), lam(0x4a0a0a)); pool.rotation.x = -Math.PI / 2; pool.position.set(0.1, 0.015, -3.1); root.add(pool);
+  for (let i = 0; i < 40; i++) { const s_ = box(0.01, 0.5, 0.01, glow(0x9fd0c8, { transparent: true, opacity: 0.4 }), (rr() - 0.5) * 2.2, rr() * 5, -2.4 + (rr() - 0.5) * 2.2); root.add(s_); streaks.push(s_); }
+  const dead = corpse(); dead.position.set(0, 0, -1.6); dead.rotation.y = Math.PI; root.add(dead);
+  const glowR = new THREE.PointLight(0xc03020, 1.6, 4); glowR.position.set(0, 0.7, -2.6); root.add(glowR);
   const eye = eyesPair(4.2, 1.2, -6.5, 0xff2a1a);
   root.add(eye);
   const torch = new THREE.PointLight(0xc0d0e0, 0.9, 9); torch.position.set(0, 1.4, 0.3); root.add(torch);
   return {
-    root, lift: 0.6, bg: 0x0a1414, fog: [0x050808, 0.06], torch: true,
-    cam: { pos: [0, 1.5, 1.0], look: [0, 0.2, -3], fov: 62, yaw: 0.7, pitch: 0.3 },
-    hot: { marcus: [0, 0.3, -3, 1.3], watch: [-0.95, 0.14, -2.8, 0.3], tunnel: [4.2, 1.2, -6.5, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
-    update: (t) => { streaks.forEach((s) => { s.position.y -= 0.12; if (s.position.y < 0) s.position.y = 5; }); eye.visible = Math.sin(t * 0.8) > -0.2; },
+    root, lift: 0.6, bg: 0x0a1414, fog: [0x0a1414, 0.05], torch: true,
+    cam: { pos: [0.5, 1.1, -0.4], look: [0, -0.55, -3.0], fov: 62, yaw: 0.7, pitch: 0.3 },
+    hot: { marcus: [0, 0.3, -3.0, 1.3], watch: [1.1, 0.1, -2.7, 0.35], tunnel: [4.2, 1.2, -6.5, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
+    update: (t) => { streaks.forEach((s_) => { s_.position.y -= 0.12; if (s_.position.y < 0) s_.position.y = 5; }); eye.visible = Math.sin(t * 0.8) > -0.2; },
   };
 };
 
