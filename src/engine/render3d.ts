@@ -4,7 +4,7 @@ import { worlds, type WorldDef } from '../game/worlds';
 import { disposeTree, ps1Tree } from '../game/kit';
 
 const BRIGHT = new URLSearchParams(location.search).has('bright');
-const RES: [number, number] = [640, 360];   // chunky on purpose: scaled up with nearest-neighbour
+const RES: [number, number] = [512, 288];   // soft and a little blurry, like a console upscaled   // chunky on purpose: scaled up with nearest-neighbour
 
 /** Percent rects (x, y, w, h) of each hotspot, projected from 3D each frame. */
 export type HotRects = Record<string, [number, number, number, number]>;
@@ -57,6 +57,7 @@ export class Renderer {
       else if ((l as THREE.DirectionalLight).isDirectionalLight) l.intensity *= 2;
     });
     ps1Tree(w.root);
+    const fill = new THREE.HemisphereLight(0x8aa4cc, 0x3a2a22, w.lift ?? 0.6); w.root.add(fill);
     this.cam.fov = w.cam.fov ?? 60;
     // Myst-style: you do not cut to the next view, you walk into it
     const to = new THREE.Vector3(...w.cam.pos), look = new THREE.Vector3(...w.cam.look);
