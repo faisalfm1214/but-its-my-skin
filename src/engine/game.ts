@@ -9,6 +9,7 @@ export class Game {
   state: State;
   private selected: string | null = null;
   private busy = false;
+  private timerId = 0;
 
   constructor(
     private ui: UI,
@@ -134,6 +135,7 @@ export class Game {
   }
 
   private async enter(id: string, instant = false, quiet = false): Promise<void> {
+    clearTimeout(this.timerId);
     const first = this.ui.stage.querySelector('.prop') === null;
     if (!first && !instant) await this.ui.fade(true);
     this.state.scene = id; this.selected = null;
@@ -143,6 +145,18 @@ export class Game {
     if (quiet) { /* the caller animates the turn */ } else if (instant) this.ui.resetZoom(); else await this.ui.fade(false);
     this.save();
     await this.run(scene.onEnter);
+    this.armTimer();
+  }
+
+  /** Pressure: some scenes punish standing still. */
+  private armTimer(): void {
+    clearTimeout(this.timerId);
+    const sc = this.scenes[this.state.scene], tm = sc.timer; if (!tm) return;
+    this.timerId = window.setTimeout(async () => {
+      if (this.busy || this.scenes[this.state.scene] !== sc) { this.armTimer(); return; }
+      this.busy = true;
+      try { await this.apply(tm.fail); } finally { this.busy = false; this.refresh(); this.armTimer(); }
+    }, tm.ms);
   }
 
   private async tap(h: Hotspot): Promise<void> {
@@ -157,7 +171,7 @@ export class Game {
       } else {
         await this.run(h.onTap);
       }
-    } finally { this.busy = false; this.refresh(); }
+    } finally { this.busy = false; this.refresh(); this.armTimer(); }
   }
 
   private async tapItem(id: string): Promise<void> {

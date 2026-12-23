@@ -49,6 +49,8 @@ export class UI {
     this.itemHint = el('div', '', this.root); this.itemHint.id = 'itemhint';
     this.inv = el('div', '', this.root); this.inv.id = 'inv';
 
+    const vhs = el('div', '', this.root); vhs.id = 'vhs'; vhs.innerHTML = 'PLAY &#9654;<small><i>&#9679;</i> <span id="tc">00:00:00</span></small>';
+    const t0 = Date.now(); setInterval(() => { const n = Math.floor((Date.now() - t0) / 1000), f = (v: number): string => String(v).padStart(2, '0'); const tc = vhs.querySelector('#tc'); if (tc) tc.textContent = `${f(Math.floor(n / 3600))}:${f(Math.floor(n / 60) % 60)}:${f(n % 60)}`; }, 1000);
     this.textbox = el('div', '', this.root); this.textbox.id = 'textbox';
     this.nameTag = el('div', 'who', this.textbox);
     this.body = el('div', 'body', this.textbox);
@@ -164,6 +166,7 @@ export class UI {
       const rawWho = typeof line === 'string' ? '' : line.who;
       const thought = rawWho === '*', other = rawWho === '!', who = thought || other ? '' : rawWho;
       const full = typeof line === 'string' ? line : line.text;
+      this.renderer.speak(who ? who : null);
       this.nameTag.textContent = who;
       this.nameTag.style.display = who ? 'block' : 'none';
       this.textbox.classList.toggle('speech', Boolean(who));
@@ -181,6 +184,7 @@ export class UI {
         };
       });
     }
+    this.renderer.speak(null);
     this.textbox.classList.remove('on', 'thought', 'other');
   }
 
@@ -234,7 +238,7 @@ export class UI {
   scare(): void {
     this.root.classList.remove('shake'); this.flashEl.classList.remove('on');
     void this.root.offsetWidth;
-    this.root.classList.add('shake'); this.flashEl.classList.add('on');
+    this.root.classList.add('shake'); this.flashEl.classList.add('on'); this.renderer.kick();
   }
 
   async fade(out: boolean): Promise<void> {

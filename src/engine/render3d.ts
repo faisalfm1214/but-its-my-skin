@@ -24,6 +24,44 @@ export class Renderer {
   private sameKey = false;
   private lastPos?: THREE.Vector3;
   private ray = new THREE.Raycaster();
+  private rt = new THREE.WebGLRenderTarget(RES[0], RES[1], { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  private postScene = new THREE.Scene();
+  private postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private glitch = 0;
+  private focus: { pos: [number, number, number]; look: [number, number, number]; fov?: number } | null = null;
+  private focused = false;
+  private postMat = new THREE.ShaderMaterial({
+    uniforms: { tex: { value: this.rt.texture }, time: { value: 0 }, res: { value: new THREE.Vector2(RES[0], RES[1]) }, glitch: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    // dither + colour crush + VHS wobble and bleed: the cheap, crunchy console look
+    fragmentShader: `
+      uniform sampler2D tex; uniform float time; uniform vec2 res; uniform float glitch; varying vec2 vUv;
+      float hash(float n){ return fract(sin(n) * 43758.5453); }
+      float b2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+      float b4(vec2 a){ return b2(0.5 * a) * 0.25 + b2(a); }
+      void main(){
+        vec2 uv = vUv;
+        float line = floor(uv.y * res.y), tick = floor(time * 18.0);
+        float band = fract(time * 0.09), d = abs(uv.y - band);
+        float wob = d < 0.035 ? sin(uv.y * 500.0 + time * 40.0) * 0.006 * (1.0 - d / 0.035) : 0.0;
+        float jit = step(0.86, hash(line * 1.7 + tick)) * (hash(line + tick) - 0.5) * (0.004 + glitch * 0.09);
+        uv.x += wob + jit;
+        float ca = 0.0012 + glitch * 0.012 + (d < 0.035 ? 0.003 : 0.0);
+        vec3 col = vec3(texture2D(tex, uv + vec2(ca, 0.0)).r, texture2D(tex, uv).g, texture2D(tex, uv - vec2(ca, 0.0)).b);
+        float l = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(l), col, 0.95);
+        col = (col - 0.5) * 1.03 + 0.5;
+        col = col * 1.12 + vec3(0.012, 0.016, 0.03);                             // lift the blacks, cold
+        col += vec3(-0.006, 0.0, 0.01) * (1.0 - l);                              // cold shadows
+        float lv = 32.0;
+        col += (b4(vUv * res) - 0.5) / lv * 0.9;                                // ordered dither
+        col = floor(col * lv + 0.5) / lv;
+        col *= 0.985 + 0.015 * sin(time * 55.0);
+        gl_FragColor = vec4(max(col, 0.0), 1.0);
+        #include <colorspace_fragment>
+      }`,
+    depthTest: false, depthWrite: false,
+  });
   check: (c?: Cond) => boolean = () => true;
   flashOn: () => boolean = () => false;
   onFrame: (r: HotRects) => void = () => {};
@@ -34,7 +72,14 @@ export class Renderer {
     this.gl.setSize(RES[0], RES[1], false);
     this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.three.add(this.torch, this.torch.target);
+    this.postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMat));
   }
+
+  /** Cut to a close-up of whoever is talking, if this location has one for them. */
+  speak(who: string | null): void { this.focus = (who && this.world?.speakers?.[who]) || null; }
+
+  /** A burst of VHS tearing: call on a scare. */
+  kick(): void { this.glitch = 1; }
 
   setScene(s: Scene): void {
     if (s.id === this.sceneId) return;
@@ -89,7 +134,14 @@ export class Renderer {
       this.cam.position.lerpVectors(this.glide.from, this.glide.to, e);
       if (k >= 1) this.glide = undefined;
     }
-    this.cam.lookAt(...w.cam.look);
+    if (this.focus) {
+      this.cam.position.set(...this.focus.pos); this.cam.lookAt(...this.focus.look);
+      if (this.cam.fov !== (this.focus.fov ?? 40)) { this.cam.fov = this.focus.fov ?? 40; this.cam.updateProjectionMatrix(); }
+      this.focused = true;
+    } else {
+      if (this.focused) { this.focused = false; this.cam.fov = w.cam.fov ?? 60; this.cam.updateProjectionMatrix(); this.cam.position.set(...w.cam.pos); }
+      this.cam.lookAt(...w.cam.look);
+    }
     this.cam.updateMatrixWorld();
 
     // flashlight: from the camera, toward whatever the pointer is over
@@ -98,11 +150,13 @@ export class Renderer {
       const on = this.flashOn();
       this.torch.position.copy(this.cam.position).add(new THREE.Vector3(0.15, -0.1, 0));
       this.torch.target.position.copy(this.ray.ray.origin).addScaledVector(this.ray.ray.direction, 9);
-      this.torch.intensity = on ? 14 : 1.2;
+      this.torch.intensity = on ? 14 : (w.torchDim ?? 1.2);
       this.torch.angle = on ? 0.3 : 0.5;
     } else this.torch.intensity = 0;
 
-    this.gl.render(this.three, this.cam);
+    this.gl.setRenderTarget(this.rt); this.gl.render(this.three, this.cam); this.gl.setRenderTarget(null);
+    this.glitch *= 0.93; this.postMat.uniforms.time.value = t; this.postMat.uniforms.glitch.value = this.glitch;
+    this.gl.render(this.postScene, this.postCam);
     this.onFrame(this.project(w));
   }
 

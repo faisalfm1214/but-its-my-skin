@@ -391,7 +391,7 @@ const bloodDecal = (w: number, h: number, seed: number, x: number, z: number, ro
   });
   t.magFilter = t.minFilter = THREE.LinearFilter;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-  m.rotation.set(-Math.PI / 2, 0, rotY); m.position.set(x, 0.012, z); return m;
+  m.rotation.set(-Math.PI / 2, 0, rotY); m.position.set(x, 0.012, z); m.userData.decal = true; return m;
 };
 
 /** Marcus on his back, opened up. Feet at the origin, head toward +z (the camera), chest toward the sky. */

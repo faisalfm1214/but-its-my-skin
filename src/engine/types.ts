@@ -109,6 +109,7 @@ export interface Scene {
   shapes: Shape[];
   lights: Light[];
   hotspots: Hotspot[];
+  timer?: { ms: number; fail: Effect };   // hesitate this long with nothing tapped and something happens to you
   onEnter?: Rule[];
   nav?: Nav[];
   smell?: Rule[];                    // what he notices when the player uses the nose

@@ -324,11 +324,14 @@ export const scenes: Record<string, Scene> = {
       },
       {
         id: 'light', label: 'Flashlight', rect: [72, 38, 14, 10],
-        onTap: [{ do: { text: 'It rolled across the floor. The beam is still on, still steady. You leave it where it is.' } }],
+        onTap: [{ do: { set: ['gotLight'], text: 'Your flashlight lies a few feet away, dead, where it rolled. You crawl over and shove it into your pocket. Your hands leave dark prints on the steel.' } }],
       },
       {
         id: 'marcus', label: 'Marcus', rect: [4, 2, 62, 40],
-        onTap: [{ do: { set: ['sawMarcus'], zoom: [40, 22], goto: 'body' } }],
+        onTap: [
+          { when: { notFlags: ['gotLight'] }, do: { text: ['A shape on the floor, in the dark. You do not want to touch it blind.', think('My flashlight. It rolled somewhere. Find it first.')] } },
+          { when: { flags: ['gotLight'] }, do: { set: ['sawMarcus'], zoom: [40, 22], goto: 'body' } },
+        ],
       },
     ],
   },
@@ -366,7 +369,7 @@ export const scenes: Record<string, Scene> = {
       {
         id: 'marcus', label: 'Marcus', rect: [20, 58, 62, 40],
         onTap: [
-          { when: { notFlags: ['revealed'] }, do: { text: ['Your hand finds something cold and wet.', think('I need to see it.'), 'You dig the flashlight out of your pocket. Your thumb finds the switch.'], then: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } } },
+          { when: { notFlags: ['revealed'] }, do: { text: ['Your hand finds something cold and wet.', think('I need to see it.'), 'You pull the flashlight out of your pocket. Your thumb finds the switch.'], then: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } } },
           { when: { flags: ['revealed'] }, do: { text: [you('I am sorry. I am so sorry. I should have gone first.'), 'He cannot hear you.'] } },
         ],
       },
@@ -454,9 +457,25 @@ export const scenes: Record<string, Scene> = {
         you('Keep moving. The lake. The road is past the lake.'),
       ] },
     }],
+    timer: { ms: 7000, fail: {
+      set: ['fleeFail'], scare: true, sfx: 'shriek', clicks: 1,
+      text: ['You slow down. Just for a breath.', 'Something clicks, wet and soft, right behind your ear.', D('Why did you stop?! RUN!')],
+      cut: 1400, then: { clicks: 0.4, goto: 'flee', text: ['You run.'] },
+    } },
     hotspots: [
       {
-        id: 'run', label: 'Keep running', rect: [36, 24, 30, 68],
+        id: 'run1', label: 'Run left, round the pines', rect: [6, 30, 28, 60],
+        when: { notFlags: ['run1'] },
+        onTap: [{ do: { set: ['run1'], text: ['You break left. Branches whip your face. Dani\u2019s breath, ragged, a step behind.'] } }],
+      },
+      {
+        id: 'run2', label: 'Over the fallen log', rect: [62, 40, 30, 50],
+        when: { flags: ['run1'], notFlags: ['run2'] },
+        onTap: [{ do: { set: ['run2'], text: ['You vault the log. Behind you, something that is not Dani lands on the other side of it, softly.', think('Do not look back.')] } }],
+      },
+      {
+        id: 'run', label: 'Toward the water', rect: [36, 24, 30, 68],
+        when: { flags: ['run2'] },
         onTap: [{ do: { text: 'The trees thin out. Water, black and flat, in the moonlight.', goto: 'dani_sees' } }],
       },
     ],
@@ -480,9 +499,9 @@ export const scenes: Record<string, Scene> = {
           D('Tell me about the lake house. That night you said you remembered. How did it end?'),
         ],
         choose: [
-          { label: '"They threw us out at dawn."', do: { text: [you('They threw us out at dawn.')] } },
-          { label: '"We watched the sun come up."', do: { text: [you('We watched the sun come up.')] } },
-          { label: '"It was perfect. I would not change a thing."', do: { text: [you('It was perfect. I would not change a thing.')] } },
+          { label: '"They threw us out at dawn."', do: { text: [you('They threw us out at dawn.'), D('Dawn. Right.')] } },
+          { label: '"We watched the sun come up."', do: { text: [you('We watched the sun come up.'), D('Of course you did.')] } },
+          { label: '"It was perfect. I would not change a thing."', do: { text: [you('It was perfect. I would not change a thing.'), D('You say that so easily.')] } },
           { label: '(say nothing. look at her.)', voice: true, when: { flags: ['voice'] }, do: { text: ['You say nothing. You just look at her.', D('Why are you looking at me like that?'), you('Like what?')] } },
         ],
         then: {
