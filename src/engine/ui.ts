@@ -16,6 +16,7 @@ export class UI {
   private props: HTMLElement;
   private flashEl: HTMLElement;
   private caption: HTMLElement;
+  skip = false; autoChoose = false;
   private textbox: HTMLElement;
   private nameTag: HTMLElement;
   private body: HTMLElement;
@@ -187,6 +188,7 @@ export class UI {
   choose(labels: string[], voices: boolean[] = []): Promise<number> {
     return new Promise((resolve) => {
       const box = el('div', 'choices', this.root);
+      if (this.autoChoose) window.setTimeout(() => { const i = Math.max(0, labels.findIndex((_, k) => !voices[k])); box.remove(); resolve(i); }, 250);
       labels.forEach((label, i) => {
         const b = el<HTMLButtonElement>('button', voices[i] ? 'choice voice' : 'choice', box); b.textContent = label;
         b.addEventListener('click', () => { box.remove(); resolve(i); });
@@ -204,7 +206,11 @@ export class UI {
     const t = this.typing; if (!t) return;
     clearInterval(t.timer); t.finished = true;
     this.body.textContent = t.full; this.more.style.visibility = 'visible';
+    if (this.skip) window.setTimeout(() => this.advance(), 70);
   }
+
+  /** Master control: finish the typing line, or move to the next one. */
+  skipNow(): void { this.advance(); }
 
   private advance(): void {
     const t = this.typing; if (!t) return;

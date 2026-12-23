@@ -2,6 +2,7 @@ import './style.css';
 import { UI } from './engine/ui';
 import { Sound } from './engine/audio';
 import { Game } from './engine/game';
+import { mountDebug, takeAutoContinue } from './engine/debug';
 import { combos, items, scenes, START_SCENE } from './game/content';
 
 const stage = document.getElementById('stage')!;
@@ -10,7 +11,10 @@ const sound = new Sound();
 ui.onMute = () => { sound.setMuted(!sound.muted); return sound.muted; };
 const game = new Game(ui, sound, scenes, items, combos, START_SCENE);
 
+mountDebug(stage, ui, scenes);
+
 async function boot(): Promise<void> {
+  if (takeAutoContinue() && Game.hasSave()) { sound.start(); await game.start(true); return; }
   const buttons = Game.hasSave() ? ['Continue', 'New game', 'About'] : ['Begin', 'About'];
   let choice = await ui.screen('But its my skin...', 'A short horror game. Contains disturbing themes.', buttons);
   while (choice === 'About') { await ui.about(); choice = await ui.screen('But its my skin...', 'A short horror game. Contains disturbing themes.', buttons); }

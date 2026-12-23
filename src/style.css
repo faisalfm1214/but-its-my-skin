@@ -92,3 +92,13 @@ body { display: grid; place-items: center; }
 .navbtn { width: auto !important; height: auto !important; min-width: calc(var(--u) * 11); padding: calc(var(--u) * .9) calc(var(--u) * 1.6); font-size: calc(var(--u) * 1.9); opacity: .95 !important; border-color: rgba(255, 236, 170, .7); animation: beacon 2.4s ease-in-out infinite; }
 .navbtn.forward { top: auto; bottom: calc(var(--u) * 17); }
 .navbtn.back { bottom: calc(var(--u) * 17); }
+
+/* master control (debug) */
+#dbgbtn{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:60;width:34px;height:28px;background:#0008;color:#cfc;border:1px solid #6a6;font-size:16px;opacity:.55;cursor:pointer}
+#dbgbtn:hover{opacity:1}
+#dbg{position:absolute;top:42px;left:50%;transform:translateX(-50%);z-index:60;width:min(300px,80%);background:#050805ee;border:1px solid #6a6;color:#cfc;font:13px monospace;padding:10px;display:flex;flex-direction:column;gap:7px}
+#dbg[hidden]{display:none}
+#dbg .dbgh{letter-spacing:2px;color:#8f8}
+#dbg label{display:flex;gap:6px;align-items:center}
+#dbg select{background:#020402;color:#cfc;border:1px solid #484;font:13px monospace}
+#dbg button{background:#142214;color:#cfc;border:1px solid #484;padding:6px;font:13px monospace;cursor:pointer}
