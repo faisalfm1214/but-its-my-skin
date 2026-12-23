@@ -11,6 +11,8 @@ export class Sound {
   private batTimer?: number;
   private level = 0;
   muted = false;
+  private beds: HTMLAudioElement[] = [];
+  private bedGain: GainNode[] = [];
 
   start(): void {
     if (this.ctx) { void this.ctx.resume(); return; }
@@ -21,6 +23,14 @@ export class Sound {
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.7;
     this.master.connect(ctx.destination);
+
+    // licensed music beds (CC0, see CREDITS.md): a calm one that gives way to a darker one as tension rises
+    const base = import.meta.env.BASE_URL;
+    for (const [i, f] of ['audio/ambient_horror_track01.ogg', 'audio/paranoid_truth.mp3'].entries()) {
+      const a = new Audio(base + f); a.loop = true; a.volume = 0; this.beds[i] = a;
+      ctx.createMediaElementSource(a).connect(this.bedGain[i] = ctx.createGain()); this.bedGain[i].gain.value = i === 0 ? 0.5 : 0; this.bedGain[i].connect(this.master);
+      void a.play().catch(() => undefined); a.volume = 1;
+    }
 
     // wind: looped filtered noise with a slow swell
     const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
@@ -69,6 +79,11 @@ export class Sound {
       this.dissGain.gain.linearRampToValueAtTime(level * 0.16, t);
       this.toneGain.gain.linearRampToValueAtTime(level * level * 0.05, t);
       this.tone.frequency.linearRampToValueAtTime(600 + 380 * level, t);
+    }
+    if (this.ctx && this.bedGain[0]) {
+      const t = this.ctx.currentTime + 3;
+      this.bedGain[0].gain.linearRampToValueAtTime(0.55 * (1 - level * 0.8), t);
+      this.bedGain[1].gain.linearRampToValueAtTime(Math.min(0.7, level * 0.9), t);
     }
     if (level > 0.2) {
       const loop = (): void => {
