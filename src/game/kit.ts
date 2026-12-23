@@ -350,6 +350,27 @@ function loadModel(name: string): Promise<THREE.Object3D> {
   return p;
 }
 
+
+// ───────── Marcus, the painted model (original, 512px atlas, linear filtered) ─────────
+let marcusLoad: Promise<THREE.Object3D> | null = null;
+/** A holder that fills with the painted Marcus once the file arrives. Faces +z, feet on the ground. */
+export function marcusModel(): THREE.Group {
+  const holder = new THREE.Group();
+  marcusLoad ??= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/marcus/marcus.glb`).then((g) => {
+    g.scene.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh) return;
+      const old = m.material as THREE.MeshStandardMaterial;
+      if (old.map) { old.map.magFilter = old.map.minFilter = THREE.LinearFilter; old.map.generateMipmaps = false; }
+      const nm = new THREE.MeshLambertMaterial({ map: old.map ?? null });
+      ps1(nm); m.material = nm;
+    });
+    return g.scene;
+  });
+  void marcusLoad.then((s) => { holder.add(s.clone(true)); });
+  return holder;
+}
+
 export interface Place { x: number; y?: number; z: number; ry?: number; h?: number; w?: number; tint?: number }
 /** Drop a model into the world, scaled to a target height or width and sitting on the ground. Appears once loaded. */
 export function place(parent: THREE.Object3D, name: string, o: Place): void {

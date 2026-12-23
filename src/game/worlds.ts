@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
   DANI, MARCUS, bloodSplat, box, campfire, clawPrint, creature, decal, eyesPair, forest, glow, ground, hands, lam,
-  moon, noiseTex, photoTex, corpse, rocks, ferns, branches, groundShadow, frame, wallClock, bulb, bookshelf, rug, backpack, sleepingBag, cooler, signpost, bones, mushrooms, reeds, dock, rowboat, scratches, stalagmites, person, place, rng, rockTex, stars, tent, tex,
+  moon, marcusModel, noiseTex, photoTex, corpse, rocks, ferns, branches, groundShadow, frame, wallClock, bulb, bookshelf, rug, backpack, sleepingBag, cooler, signpost, bones, mushrooms, reeds, dock, rowboat, scratches, stalagmites, person, place, rng, rockTex, stars, tent, tex,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
@@ -177,7 +177,7 @@ const campWorld = (away: boolean): WorldBuilder => () => {
   root.add(backpack(0x3a5a3a, -3.2, -2.9, 0.4), backpack(0x8a3a2a, -2.6, -3.2, -0.3), sleepingBag(0x4a4a6a, -5.4, -0.2, 0.2), cooler(2.8, -2.2, 0.4), mushrooms(-5, 1.5), bones(7, 3, 6, 1.2, 4));
   root.add(signpost(-6.5, 3.2, 'CAMP 3', 0.5));
   const t = tent(0x7a7550); t.position.set(-4.2, 0, -1.4); t.rotation.y = 0.9; root.add(t);
-  const m = person(MARCUS); m.position.set(-1.7, 0, -1.1); m.rotation.y = 0.5; root.add(m);
+  const m = Object.assign(marcusModel(), { head: new THREE.Group(), armL: new THREE.Group(), armR: new THREE.Group() }) as ReturnType<typeof person>; m.position.set(-1.7, 0, -1.1); m.rotation.y = 0.5; root.add(m);
   const d = person(DANI); d.position.set(1.9, 0, -0.9); d.rotation.y = -0.5; root.add(d);
   // the fire throws long shadows. In the away view, one of them has nobody standing in it.
   const awayDir = (x: number, z: number): number => Math.atan2(-x, -z);
