@@ -1,5 +1,5 @@
 import type { Hotspot, Item, Line, Nav, Scene } from './types';
-import { Renderer } from './render';
+import { Renderer } from './render3d';
 
 const el = <T extends HTMLElement>(tag: string, cls = '', parent?: HTMLElement): T => {
   const e = document.createElement(tag) as T;
@@ -29,6 +29,7 @@ export class UI {
   onSense: (kind: 'smell' | 'listen') => void = () => {};
   onNav: (n: Nav) => void = () => {};
   private navEl!: HTMLElement;
+  private propEls = new Map<string, HTMLElement>();
 
   constructor(stage: HTMLElement) {
     this.stage = stage;
@@ -76,6 +77,9 @@ export class UI {
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    this.renderer.onFrame = (r) => {
+      for (const [id, el_] of this.propEls) { const q = r[id]; if (q) el_.style.cssText = `left:${q[0]}%;top:${q[1]}%;width:${q[2]}%;height:${q[3]}%`; }
+    };
     this.renderer.start();
   }
 
@@ -120,9 +124,9 @@ export class UI {
 
   showScene(scene: Scene, visible: Hotspot[]): void {
     this.renderer.setScene(scene);
-    this.props.replaceChildren();
+    this.props.replaceChildren(); this.propEls.clear();
     for (const h of visible) {
-      const p = el('div', 'prop', this.props);
+      const p = el('div', 'prop', this.props); this.propEls.set(h.id, p);
       const [x, y, w, hh] = h.rect;
       p.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
       p.textContent = h.label;
