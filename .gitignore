@@ -8,3 +8,8 @@ dist
 STORY.md
 cave.html
 horror_game_scenes.html
+
+# art pipeline scratch (the .py scripts regenerate the .blend files)
+*.blend
+*.blend1
+raw*.png
