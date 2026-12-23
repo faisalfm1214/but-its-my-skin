@@ -424,3 +424,142 @@ export function corpse(): THREE.Group {
   out.scale.setScalar(1.3);   // the pool, and a drag mark into the dark
   return out;
 }
+
+// ───────── set dressing ─────────
+const paint = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void): THREE.CanvasTexture => { const t = tex(w, h, draw); t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
+
+/** A framed picture on a wall. empty = the glass and picture are gone. */
+export function frame(w: number, h: number, kind: 'empty' | 'portrait' | 'landscape', x: number, y: number, z: number, ry = 0, tilt = 0): THREE.Group {
+  const g = new THREE.Group(), wood = lam(0x4a3418), gold = lam(0x8a6a2a);
+  for (const [bw, bh, px, py] of [[w, 0.06, 0, h / 2], [w, 0.06, 0, -h / 2], [0.06, h, -w / 2, 0], [0.06, h, w / 2, 0]] as const) g.add(box(bw, bh, 0.05, wood, px, py, 0));
+  g.add(box(w - 0.1, 0.02, 0.06, gold, 0, h / 2 - 0.05, 0.01));
+  if (kind !== 'empty') {
+    const t = paint(64, 64, (c, cw, ch) => {
+      const r = rng(w * 100 + h);
+      c.fillStyle = kind === 'portrait' ? '#2a2018' : '#4a5a48'; c.fillRect(0, 0, cw, ch);
+      if (kind === 'portrait') { c.fillStyle = '#8a6a50'; c.beginPath(); c.ellipse(cw / 2, ch * 0.38, 12, 15, 0, 0, 6.3); c.fill(); c.fillStyle = '#1a1410'; c.fillRect(cw * 0.3, ch * 0.7, cw * 0.4, ch * 0.3); c.fillStyle = '#050303'; c.fillRect(cw * 0.4, ch * 0.34, 4, 3); c.fillRect(cw * 0.56, ch * 0.34, 4, 3); }
+      else { c.fillStyle = '#2a3a50'; c.fillRect(0, 0, cw, ch * 0.5); c.fillStyle = '#16241a'; for (let i = 0; i < 6; i++) c.fillRect(i * 11, ch * 0.45 - r() * 14, 10, 40); }
+      for (let i = 0; i < 20; i++) { c.fillStyle = `rgba(30,20,10,${0.1 + r() * 0.2})`; c.fillRect(r() * cw, r() * ch, 3 + r() * 10, 2); }
+    });
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.1), new THREE.MeshLambertMaterial({ map: t })));
+  } else g.add(box(w - 0.1, h - 0.1, 0.01, lam(0x1a1612), 0, 0, -0.02));
+  g.position.set(x, y, z); g.rotation.set(0, ry, tilt); return g;
+}
+
+export function wallClock(x: number, y: number, z: number, ry = 0): { group: THREE.Group; hand: THREE.Mesh } {
+  const g = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16), new THREE.MeshLambertMaterial({ map: paint(64, 64, (c, w, h) => { c.fillStyle = '#d8d0b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a2018'; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28; c.fillRect(w / 2 + Math.cos(a) * 24 - 1, h / 2 + Math.sin(a) * 24 - 1, 3, 3); } }) }));
+  face.rotation.x = Math.PI / 2; g.add(face, new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16), lam(0x2a1c10)));
+  const hand = box(0.012, 0.15, 0.01, lam(0x0a0806), 0, 0.07, 0.03); const pivot = new THREE.Mesh(new THREE.BufferGeometry()); pivot.add(hand);
+  const hand2 = box(0.014, 0.1, 0.01, lam(0x0a0806), 0, 0.05, 0.03); hand2.rotation.z = 2.2; g.add(pivot, hand2);
+  g.position.set(x, y, z); g.rotation.y = ry; return { group: g, hand: pivot };
+}
+
+export function bulb(x: number, y: number, z: number, color = 0xffc880): { group: THREE.Group; light: THREE.PointLight } {
+  const g = new THREE.Group();
+  g.add(box(0.01, 0.6, 0.01, lam(0x111111), 0, 0.3, 0));
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), glow(color)); g.add(b);
+  g.add(glowSprite('rgba(255,200,130,1)', 1.4, 0, 0, 0, 0.6));
+  const light = new THREE.PointLight(color, 3, 8, 1); g.add(light);
+  g.position.set(x, y, z); return { group: g, light };
+}
+
+export function bookshelf(x: number, y: number, z: number, ry = 0): THREE.Group {
+  const g = new THREE.Group(), wood = lam(0x3a2814);
+  g.add(box(1.4, 2.0, 0.04, wood, 0, 1, -0.16), box(0.04, 2.0, 0.36, wood, -0.7, 1, 0), box(0.04, 2.0, 0.36, wood, 0.7, 1, 0));
+  const r = rng(11), cols = [0x5a1a1a, 0x1a3a2a, 0x2a2a4a, 0x6a5a2a, 0x3a2a1a, 0x4a4a4a];
+  for (let row = 0; row < 5; row++) {
+    g.add(box(1.4, 0.04, 0.36, wood, 0, 0.05 + row * 0.45, 0));
+    let px = -0.62;
+    while (px < 0.6) { const bw = 0.04 + r() * 0.05, bh = 0.25 + r() * 0.12; if (r() < 0.12) { px += 0.12; continue; } const bk = box(bw, bh, 0.22, lam(cols[Math.floor(r() * cols.length)]), px + bw / 2, 0.07 + row * 0.45 + bh / 2, 0); if (r() < 0.15) bk.rotation.z = 0.3; g.add(bk); px += bw + 0.005; }
+  }
+  g.position.set(x, y, z); g.rotation.y = ry; return g;
+}
+
+export function rug(w: number, d: number, x: number, z: number, c1 = 0x5a2a2a, c2 = 0x2a2a3a): THREE.Mesh {
+  const t = paint(64, 64, (g, cw, ch) => { g.fillStyle = '#' + c1.toString(16).padStart(6, '0'); g.fillRect(0, 0, cw, ch); g.strokeStyle = '#' + c2.toString(16).padStart(6, '0'); g.lineWidth = 4; g.strokeRect(6, 6, cw - 12, ch - 12); g.lineWidth = 2; g.strokeRect(14, 14, cw - 28, ch - 28); g.fillStyle = '#' + c2.toString(16).padStart(6, '0'); g.beginPath(); g.moveTo(cw / 2, 20); g.lineTo(cw - 20, ch / 2); g.lineTo(cw / 2, ch - 20); g.lineTo(20, ch / 2); g.fill(); const r = rng(3); for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.2})`; g.fillRect(r() * cw, r() * ch, 2, 2); } });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: t })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); return m;
+}
+
+export function backpack(color: number, x: number, z: number, ry = 0): THREE.Group {
+  const g = new THREE.Group(), m = lam(color), d = lam(0x1a1a1a);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.3, 3, 8), m); body.scale.z = 0.7; body.position.y = 0.35; g.add(body);
+  g.add(box(0.28, 0.2, 0.1, d, 0, 0.25, 0.17), box(0.04, 0.3, 0.02, d, -0.1, 0.4, 0.15), box(0.04, 0.3, 0.02, d, 0.1, 0.4, 0.15), box(0.34, 0.05, 0.2, m, 0, 0.62, 0));
+  g.position.set(x, 0, z); g.rotation.set(0, ry, 0.12); return g;
+}
+
+export function sleepingBag(color: number, x: number, z: number, ry = 0): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.3, 4, 10), lam(blotchTex([(color >> 16) & 255, (color >> 8) & 255, color & 255], [[20, 20, 20], [90, 90, 70]], [1, 1], 64, 5, 30)));
+  m.rotation.set(0, ry, Math.PI / 2); m.scale.set(1, 1, 0.55); m.position.set(x, 0.16, z); return m;
+}
+
+export function cooler(x: number, z: number, ry = 0): THREE.Group {
+  const g = new THREE.Group(); g.add(box(0.7, 0.4, 0.4, lam(0x2a5a7a), 0, 0.2, 0), box(0.72, 0.05, 0.42, lam(0xd8d8d0), 0, 0.43, 0), box(0.08, 0.04, 0.04, lam(0x1a1a1a), 0.2, 0.47, 0.2));
+  g.position.set(x, 0, z); g.rotation.y = ry; return g;
+}
+
+export function signpost(x: number, z: number, text: string, ry = 0): THREE.Group {
+  const g = new THREE.Group();
+  g.add(box(0.12, 2.2, 0.12, lam(photoTex('Bark001', [1, 1])), 0, 1.1, 0));
+  const t = paint(128, 48, (c, w, h) => { c.fillStyle = '#6a5636'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a120a'; c.font = 'bold 20px monospace'; c.textAlign = 'center'; c.fillText(text, w / 2, 30); const r = rng(8); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(20,10,0,${r() * 0.3})`; c.fillRect(r() * w, r() * h, 6, 1); } });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.38, 0.05), [lam(0x4a3a20), lam(0x4a3a20), lam(0x4a3a20), lam(0x4a3a20), new THREE.MeshLambertMaterial({ map: t }), lam(0x3a2a16)]);
+  board.position.set(0.3, 1.8, 0.07); board.rotation.z = 0.06; g.add(board);
+  g.position.set(x, 0, z); g.rotation.y = ry; return g;
+}
+
+export function bones(x: number, z: number, n = 8, spread = 0.8, seed = 1): THREE.Group {
+  const g = new THREE.Group(), m = lam(0xd8cdb0), r = rng(seed);
+  for (let i = 0; i < n; i++) { const len = 0.12 + r() * 0.25, b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 5), m); b.rotation.set(Math.PI / 2, 0, r() * 6); b.position.set((r() - 0.5) * spread, 0.02, (r() - 0.5) * spread); b.add(new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), m)); g.add(b); }
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), m); skull.scale.set(0.9, 0.8, 1.1); skull.position.set(spread * 0.2, 0.06, spread * 0.1); g.add(skull);
+  g.add(box(0.03, 0.03, 0.03, lam(0x0a0806), spread * 0.2 - 0.03, 0.08, spread * 0.1 + 0.08), box(0.03, 0.03, 0.03, lam(0x0a0806), spread * 0.2 + 0.03, 0.08, spread * 0.1 + 0.08));
+  g.position.set(x, 0, z); return g;
+}
+
+export function mushrooms(x: number, z: number, n = 6, seed = 4): THREE.Group {
+  const g = new THREE.Group(), r = rng(seed), stem = lam(0xd8d0b0);
+  for (let i = 0; i < n; i++) { const h = 0.06 + r() * 0.12, px = (r() - 0.5) * 0.5, pz = (r() - 0.5) * 0.5; g.add(box(0.012, h, 0.012, stem, px, h / 2, pz)); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.04 + r() * 0.03, 7, 5, 0, 6.3, 0, 1.6), lam(r() < 0.5 ? 0x9a2a1a : 0x8a7a5a)); cap.position.set(px, h, pz); g.add(cap); }
+  g.position.set(x, 0, z); return g;
+}
+
+export function reeds(x: number, z: number, n = 30, spread = 2, seed = 6): THREE.Group {
+  const g = new THREE.Group(), r = rng(seed), m = lam(0x4a5a30);
+  for (let i = 0; i < n; i++) { const h = 0.6 + r() * 0.8, b = box(0.015, h, 0.015, m, (r() - 0.5) * spread, h / 2, (r() - 0.5) * spread * 0.4); b.rotation.z = (r() - 0.5) * 0.4; g.add(b); if (r() < 0.4) g.add(box(0.03, 0.16, 0.03, lam(0x3a2a1a), b.position.x, h, b.position.z)); }
+  g.position.set(x, 0, z); return g;
+}
+
+export function dock(x: number, z: number, len = 6): THREE.Group {
+  const g = new THREE.Group(), wood = lam(blotchTex([70, 55, 38], [[40, 30, 20], [100, 85, 60]], [1, 1], 64, 12, 30));
+  for (let i = 0; i < len * 4; i++) g.add(box(1.3, 0.05, 0.2, wood, (i % 3 - 1) * 0.02, 0.35, -i * 0.24));
+  for (let i = 0; i < len; i += 2) for (const sx of [-0.6, 0.6]) g.add(box(0.1, 1, 0.1, wood, sx, 0, -i * 0.96));
+  g.position.set(x, 0, z); return g;
+}
+
+export function rowboat(x: number, z: number, ry = 0): THREE.Group {
+  const g = new THREE.Group(), m = lam(0x3a4a50), inner = lam(0x6a5a3a);
+  g.add(box(1.0, 0.08, 2.4, inner, 0, 0.08, 0));
+  for (const sx of [-0.5, 0.5]) { const side = box(0.06, 0.4, 2.4, m, sx, 0.25, 0); side.rotation.z = sx * 0.3; g.add(side); }
+  g.add(box(1.0, 0.4, 0.06, m, 0, 0.25, 1.2), box(0.9, 0.05, 0.3, inner, 0, 0.3, 0.2), box(0.03, 0.03, 1.5, lam(0x6a4a2a), 0.4, 0.5, -0.4));
+  g.position.set(x, 0, z); g.rotation.set(0, ry, 0.05); return g;
+}
+
+export function scratches(x: number, y: number, z: number, ry = 0): THREE.Mesh {
+  const t = paint(64, 64, (g) => { g.strokeStyle = 'rgba(10,5,3,0.9)'; g.lineWidth = 2; const r = rng(2); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(8 + i * 14, 6); g.bezierCurveTo(14 + i * 14 + r() * 8, 22, 6 + i * 14, 40, 12 + i * 14 + r() * 10, 58); g.stroke(); } g.strokeStyle = 'rgba(90,6,6,0.8)'; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(9 + i * 14, 10); g.lineTo(11 + i * 14, 50); g.stroke(); } });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(x, y, z); m.rotation.y = ry; return m;
+}
+
+export function stalagmites(n: number, spread: [number, number], z0: number, z1: number, seed = 5): THREE.Group {
+  const g = new THREE.Group(), r = rng(seed), m = lam(rockTex([1, 1]), { flatShading: true });
+  for (let i = 0; i < n; i++) { const h = 0.3 + r() * 1.2; const c = new THREE.Mesh(new THREE.ConeGeometry(0.12 + r() * 0.2, h, 6), m); c.position.set((r() < 0.5 ? -1 : 1) * (spread[0] + r() * spread[1]), h / 2, z0 + r() * (z1 - z0)); g.add(c); }
+  return g;
+}
+
+/** Peeling wallpaper, water stains and a dark patch of mould, for walls. */
+export function grime(w: number, h: number, x: number, y: number, z: number, ry = 0, seed = 1): THREE.Mesh {
+  const t = paint(128, 128, (g, cw, ch) => {
+    const r = rng(seed);
+    for (let i = 0; i < 9; i++) { const px = r() * cw, py = r() * ch * 0.6, rr = 10 + r() * 30; const gr = g.createRadialGradient(px, py, 0, px, py, rr); gr.addColorStop(0, `rgba(30,22,10,${0.35 + r() * 0.25})`); gr.addColorStop(1, 'rgba(30,22,10,0)'); g.fillStyle = gr; g.fillRect(px - rr, py - rr, rr * 2, rr * 2); }
+    for (let i = 0; i < 5; i++) { const px = r() * cw; g.strokeStyle = `rgba(20,14,8,${0.2 + r() * 0.2})`; g.lineWidth = 3 + r() * 5; g.beginPath(); g.moveTo(px, 0); g.lineTo(px + (r() - 0.5) * 12, ch * (0.4 + r() * 0.6)); g.stroke(); }
+    g.fillStyle = 'rgba(120,100,70,0.5)'; g.beginPath(); g.moveTo(cw * 0.6, 0); g.lineTo(cw * 0.9, 0); g.lineTo(cw * 0.75, ch * 0.3); g.fill();   // a curl of peeling paper
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(x, y, z); m.rotation.y = ry; return m;
+}
