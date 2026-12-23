@@ -94,17 +94,24 @@ const marcusTalk: Effect = {
 };
 const daniTalk: Effect = {
   text: [
-    D('Okay, last chance to back out. I read about this place last night.'),
-    M('No scary stories.'),
-    D('The locals call it Hungry Ridge. Apparently, back when the winters got really bad, people would...'),
-    M('Nope. Nope. No stories.'),
-    D('Fine. Fine! Here. Snack?'),
+    D('Okay, last chance to back out.'),
+    M('If you are about to tell a scary story, I am pulling over.'),
+    D('I was going to say I am excited. You two are the worst.'),
+    D('Here. Snack?'),
     'She turns around and holds out a bag of trail mix. All the chocolate bits.',
-    you('Thanks.'),
-    'You slip it into your jacket pocket.',
-    D('You are not going to eat any?'),
-    you('Later. Car makes me queasy.'),
-    D('Suit yourself. More for me.'),
+  ],
+  choose: [
+    { label: 'Eat some', do: { set: ['ateSnack'], text: [
+      you('Sure.'),
+      'You eat a handful. Salt, sweet, the chocolate going soft on your tongue.',
+      think('It tastes better than I remember.'),
+      D('See? Told you. Chocolate bits.'),
+    ] } },
+    { label: 'Save it for later', do: { text: [
+      you('Later. Car makes me queasy.'),
+      'You slip the bag into your jacket pocket.',
+      D('Suit yourself. More for me.'),
+    ] } },
   ],
 };
 const radioTalk: Effect = {

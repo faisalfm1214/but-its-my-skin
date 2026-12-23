@@ -61,6 +61,12 @@ export const scenes: Record<string, Scene> = {
       {
         id: 'dani', label: 'Dani', rect: [68, 50, 8, 36],
         onTap: [
+          { when: { notFlags: ['talkD'], flags: ['ateSnack'] }, do: { set: ['talkD'], text: [
+            D('Marshmallow? I brought the good ones.'),
+            'You take one. Burnt sugar, sticky and warm.',
+            think('Better than I remember. Why is everything better than I remember?'),
+            D('Look at you, finally hungry.'),
+          ] } },
           { when: { notFlags: ['talkD'] }, do: { set: ['talkD'], text: [
             D('Marshmallow? I brought the good ones.'),
             you('No thanks. I am not hungry.'),
