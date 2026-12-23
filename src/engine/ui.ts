@@ -36,6 +36,10 @@ export class UI {
     this.root = el('div', 'layer', stage);
     this.root.appendChild(this.renderer.canvas);
     this.props = el('div', 'layer', this.root);
+    const grain = el<HTMLCanvasElement>('canvas', 'layer grain', this.root); grain.width = 160; grain.height = 90;
+    const gx = grain.getContext('2d')!, gd = gx.createImageData(160, 90);
+    setInterval(() => { for (let i = 0; i < gd.data.length; i += 4) { const v = Math.random() * 255; gd.data[i] = gd.data[i + 1] = gd.data[i + 2] = v; gd.data[i + 3] = 255; } gx.putImageData(gd, 0, 0); }, 90);
+    el('div', 'layer scan', this.root);
     el('div', 'layer vignette', this.root);
     this.flashEl = el('div', 'layer flash', this.root);
 
@@ -59,6 +63,8 @@ export class UI {
       const b = el<HTMLButtonElement>('button', 'btn sensebtn', btns); b.textContent = label; b.title = tip;
       b.addEventListener('click', () => this.onSense(kind));
     }
+    const info = el<HTMLButtonElement>('button', 'btn', btns); info.textContent = 'i'; info.title = 'About this game';
+    info.addEventListener('click', () => { void this.about(); });
     const mute = el<HTMLButtonElement>('button', 'btn', btns); mute.textContent = '🔊';
     mute.addEventListener('click', () => { mute.textContent = this.onMute() ? '🔇' : '🔊'; });
     const fs = el<HTMLButtonElement>('button', 'btn', btns); fs.textContent = '⛶';
@@ -237,6 +243,20 @@ export class UI {
   }
 
   /** Full-screen card (title, end). Resolves with the label of the button pressed. */
+  /** Who made this, and why. */
+  about(): Promise<void> {
+    return new Promise((resolve) => {
+      const s = el('div', 'screen about', this.stage);
+      el('h1', '', s).textContent = 'About';
+      el('p', '', s).textContent = 'But its my skin... was made by Faisal Mohammed.';
+      el('p', '', s).textContent = 'It is based on my anxiety.';
+      const a = el<HTMLAnchorElement>('a', 'link', s); a.href = 'https://faisalmohammed.dev'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'faisalmohammed.dev';
+      el('p', 'small', s).textContent = 'Made with TypeScript and three.js. 3D models from Poly Haven (CC0). Sound is generated live in your browser.';
+      const b = el<HTMLButtonElement>('button', 'btn', s); b.textContent = 'Close';
+      b.addEventListener('click', () => { s.remove(); resolve(); });
+    });
+  }
+
   screen(title: string, body: string, buttons: string[]): Promise<string> {
     return new Promise((resolve) => {
       const s = el('div', 'screen', this.stage);

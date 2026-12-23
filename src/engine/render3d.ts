@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { Cond, Scene } from './types';
 import { worlds, type WorldDef } from '../game/worlds';
-import { disposeTree } from '../game/kit';
+import { disposeTree, ps1Tree } from '../game/kit';
 
 const BRIGHT = new URLSearchParams(location.search).has('bright');
-const RES: [number, number] = [480, 270];   // chunky on purpose: scaled up with nearest-neighbour
+const RES: [number, number] = [384, 216];   // chunky on purpose: scaled up with nearest-neighbour
 
 /** Percent rects (x, y, w, h) of each hotspot, projected from 3D each frame. */
 export type HotRects = Record<string, [number, number, number, number]>;
@@ -20,6 +20,9 @@ export class Renderer {
   private sceneId = '';
   private ptr = { x: 0.5, y: 0.5 };
   private clock = new THREE.Clock();
+  private glide?: { from: THREE.Vector3; to: THREE.Vector3; t0: number; dur: number };
+  private sameKey = false;
+  private lastPos?: THREE.Vector3;
   private ray = new THREE.Raycaster();
   check: (c?: Cond) => boolean = () => true;
   flashOn: () => boolean = () => false;
@@ -36,9 +39,11 @@ export class Renderer {
   setScene(s: Scene): void {
     if (s.id === this.sceneId) return;
     this.sceneId = s.id;
-    if (this.world) { this.three.remove(this.world.root); disposeTree(this.world.root); }
+    const prevKey = this.world?.key;
+    if (this.world) { this.lastPos = this.cam.position.clone(); this.three.remove(this.world.root); disposeTree(this.world.root); }
     const w = (worlds[s.id] ?? worlds.void)();
     this.world = w;
+    this.sameKey = Boolean(prevKey && w.key === prevKey);
     this.three.add(w.root);
     this.three.background = new THREE.Color(w.bg);
     this.three.fog = w.fog ? new THREE.FogExp2(w.fog[0], w.fog[1]) : null;
@@ -51,9 +56,15 @@ export class Renderer {
       else if ((l as THREE.PointLight).isPointLight || (l as THREE.SpotLight).isSpotLight) { (l as THREE.PointLight).decay = 1; l.userData.base = l.intensity; l.intensity *= 5; }
       else if ((l as THREE.DirectionalLight).isDirectionalLight) l.intensity *= 2;
     });
+    ps1Tree(w.root);
     this.cam.fov = w.cam.fov ?? 60;
-    this.cam.position.set(...w.cam.pos);
-    this.cam.lookAt(...w.cam.look);
+    // Myst-style: you do not cut to the next view, you walk into it
+    const to = new THREE.Vector3(...w.cam.pos), look = new THREE.Vector3(...w.cam.look);
+    const dir = look.clone().sub(to).setY(0).normalize();
+    const from = this.sameKey && this.lastPos ? this.lastPos.clone() : to.clone().addScaledVector(dir, -3.2);
+    this.glide = { from, to, t0: this.clock.elapsedTime, dur: this.sameKey ? 1.6 : 1.3 };
+    this.cam.position.copy(from);
+    this.cam.lookAt(look);
     this.cam.updateProjectionMatrix();
     this.gl.shadowMap.needsUpdate = true;
     w.root.traverse((o) => { const l = o as THREE.Light; if (l.isLight && (l as THREE.DirectionalLight).castShadow) this.gl.shadowMap.enabled = true; });
@@ -72,6 +83,11 @@ export class Renderer {
     const w = this.world; if (!w) return;
     const dt = Math.min(0.1, this.clock.getDelta()), t = this.clock.elapsedTime;
     w.update?.(t, dt, (c) => this.check(c));
+    if (this.glide) {
+      const k = Math.min(1, (t - this.glide.t0) / this.glide.dur), e = 1 - Math.pow(1 - k, 3);
+      this.cam.position.lerpVectors(this.glide.from, this.glide.to, e);
+      if (k >= 1) this.glide = undefined;
+    }
     this.cam.lookAt(...w.cam.look);
     this.cam.updateMatrixWorld();
 

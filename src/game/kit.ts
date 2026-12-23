@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** Building blocks for the 3D worlds: procedural textures and low-poly props. No model files needed. */
 
@@ -218,5 +219,69 @@ export function disposeTree(o: THREE.Object3D): void {
     if (m.geometry) m.geometry.dispose();
     const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
     for (const mt of mats) { (mt as THREE.MeshBasicMaterial).map?.dispose(); mt.dispose(); }
+  });
+}
+
+// ───────── PS1 look ─────────
+export const SNAP: [number, number] = [320, 180];   // vertices wobble on a coarse grid, like the old consoles
+
+/** Snap vertices to the pixel grid and shade flat: the jitter and wobble of PS1 geometry. */
+export function ps1(m: THREE.Material): void {
+  if (m.userData.ps1) return;
+  m.userData.ps1 = true;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSnap = { value: new THREE.Vector2(SNAP[0], SNAP[1]) };
+    sh.vertexShader = 'uniform vec2 uSnap;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 snapped = gl_Position; snapped.xyz /= snapped.w;
+      snapped.xy = floor(snapped.xy * uSnap + 0.5) / uSnap;
+      snapped.xyz *= gl_Position.w; gl_Position = snapped;`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  m.needsUpdate = true;
+}
+export function ps1Tree(o: THREE.Object3D): void {
+  o.traverse((c) => { const m = (c as THREE.Mesh).material; if (m) (Array.isArray(m) ? m : [m]).forEach(ps1); });
+}
+
+// ───────── models (Poly Haven, CC0) ─────────
+const loader = new GLTFLoader();
+const cache = new Map<string, Promise<THREE.Object3D>>();
+const base = `${import.meta.env.BASE_URL}models/`;
+
+function loadModel(name: string): Promise<THREE.Object3D> {
+  let p = cache.get(name);
+  if (!p) {
+    p = loader.loadAsync(`${base}${name}/${name}.gltf`).then((g) => {
+      g.scene.traverse((c) => {
+        const m = c as THREE.Mesh;
+        if (!m.isMesh) return;
+        const old = m.material as THREE.MeshStandardMaterial;
+        if (old.map) { old.map.magFilter = old.map.minFilter = THREE.NearestFilter; old.map.generateMipmaps = false; }
+        const nm = new THREE.MeshLambertMaterial({ map: old.map ?? null, color: old.map ? 0xffffff : old.color });
+        ps1(nm); m.material = nm;
+      });
+      return g.scene;
+    });
+    cache.set(name, p);
+  }
+  return p;
+}
+
+export interface Place { x: number; y?: number; z: number; ry?: number; h?: number; w?: number; tint?: number }
+/** Drop a model into the world, scaled to a target height or width and sitting on the ground. Appears once loaded. */
+export function place(parent: THREE.Object3D, name: string, o: Place): void {
+  void loadModel(name).then((src) => {
+    const m = src.clone(true);
+    const box_ = new THREE.Box3().setFromObject(m), size = box_.getSize(new THREE.Vector3());
+    const k = o.h ? o.h / size.y : o.w ? o.w / Math.max(size.x, size.z) : 1;
+    m.scale.setScalar(k);
+    const b2 = new THREE.Box3().setFromObject(m), c = b2.getCenter(new THREE.Vector3());
+    m.position.set(o.x - c.x, (o.y ?? 0) - b2.min.y, o.z - c.z);
+    const holder = new THREE.Group(); holder.add(m); holder.position.set(0, 0, 0);
+    holder.rotation.y = o.ry ?? 0;
+    // rotate about the model's own spot, not the world origin
+    holder.position.set(o.x, 0, o.z); m.position.x -= o.x; m.position.z -= o.z;
+    if (o.tint !== undefined) m.traverse((c) => { const mm = (c as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined; if (mm?.color) mm.color = new THREE.Color(o.tint); });
+    parent.add(holder);
   });
 }

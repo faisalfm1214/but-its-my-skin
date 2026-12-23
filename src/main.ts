@@ -11,8 +11,9 @@ ui.onMute = () => { sound.setMuted(!sound.muted); return sound.muted; };
 const game = new Game(ui, sound, scenes, items, combos, START_SCENE);
 
 async function boot(): Promise<void> {
-  const buttons = Game.hasSave() ? ['Continue', 'New game'] : ['Begin'];
-  const choice = await ui.screen('But its my skin...', 'A short horror game. Contains disturbing themes.', buttons);
+  const buttons = Game.hasSave() ? ['Continue', 'New game', 'About'] : ['Begin', 'About'];
+  let choice = await ui.screen('But its my skin...', 'A short horror game. Contains disturbing themes.', buttons);
+  while (choice === 'About') { await ui.about(); choice = await ui.screen('But its my skin...', 'A short horror game. Contains disturbing themes.', buttons); }
   sound.start(); // needs a user tap
   await game.start(choice === 'Continue');
 }

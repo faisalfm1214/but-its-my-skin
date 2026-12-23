@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
   DANI, MARCUS, antlers, bloodSplat, box, campfire, clawPrint, creature, decal, eyesPair, forest, glow, ground, hands, lam,
-  moon, noiseTex, person, rng, rockTex, stars, tent, tex,
+  moon, noiseTex, person, place, rng, rockTex, stars, tent, tex,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
 export interface WorldDef {
   root: THREE.Object3D;
+  key?: string;                                // views sharing a key glide into each other instead of fading in
   cam: { pos: [number, number, number]; look: [number, number, number]; fov?: number; yaw?: number; pitch?: number };
   bg: number;
   fog?: [number, number];                      // colour, density
@@ -49,6 +50,8 @@ const livingroom: WorldBuilder = () => {
   root.add(box(1.4, 0.06, 0.7, lam(0x3a2816), 0, 0.42, 0.2), box(0.5, 0.05, 0.5, lam(0xc8b090), 0.1, 0.48, 0.2));
   for (const [x, z] of [[-0.6, -0.12], [0.6, -0.12], [-0.6, 0.52], [0.6, 0.52]]) root.add(box(0.06, 0.4, 0.06, lam(0x2a1c10), x, 0.2, z));
   root.add(box(3, 0.02, 2.2, lam(0x2a3a4a), 0, 0.01, 0.4));
+  place(root, 'Lantern_01', { x: 0.55, y: 0.45, z: 0.2, h: 0.28 });
+  place(root, 'boombox', { x: 3.1, z: -2.2, h: 0.4, ry: -0.5 });
   const key = new THREE.PointLight(0xff9a50, 2.2, 10, 1.5); key.position.set(0, 1.1, -2.2); root.add(key);
   const soft = new THREE.PointLight(0xff9a50, 0.7, 9, 1.5); soft.position.set(0, 1.8, 0.8); root.add(soft);
   return {
@@ -127,15 +130,17 @@ const campWorld = (away: boolean): WorldBuilder => () => {
   root.add(moon(30, 38, -46, 0.55), ground(120, [46, 74, 51]));
   root.add(forest(300, 70, (x, z) => x * x + z * z < 49));
   const fire = campfire(); root.add(fire.group);
-  const log = lam(noiseTex([60, 44, 30], 20, [1, 1], 16));
-  for (const [x, z, ry] of [[-1.5, 0.4, 0.6], [1.4, 0.7, -0.5], [0.2, -1.6, 1.5]]) { const l = box(1.4, 0.3, 0.3, log, x, 0.15, z); l.rotation.y = ry; root.add(l); }
+  place(root, 'stone_fire_pit', { x: 0, z: 0, w: 1.7 });
+  for (const [x, z, ry] of [[-1.5, 0.6, 0.6], [1.4, 0.9, -0.5], [0.3, -1.7, 1.5]]) place(root, 'tree_stump_01', { x, z, ry, h: 0.5 });
+  for (const [x, z, w] of [[-7, -5, 3.6], [6.5, -6, 3], [-3.5, -9, 4], [9, 0, 3.2], [-8, 4, 3]]) place(root, 'dead_tree_trunk_02', { x, z, w, ry: x });
+  place(root, 'Lantern_01', { x: -3.1, z: 0.6, h: 0.4 });
   const t = tent(0x7a7550); t.position.set(-4.2, 0, -1.4); t.rotation.y = 0.9; root.add(t);
   const m = person(MARCUS); m.position.set(-1.7, 0, -1.1); m.rotation.y = 0.5; root.add(m);
   const d = person(DANI); d.position.set(1.9, 0, -0.9); d.rotation.y = -0.5; root.add(d);
   const eyes = [eyesPair(-6, 1.4, -7), eyesPair(3.5, 1.1, -9), eyesPair(-9, 1.6, -2.5)];
   eyes.forEach((e) => { e.visible = away; e.scale.setScalar(2.4); root.add(e); });
   return {
-    root, bg: 0x070b18, fog: [0x070b18, 0.045], shadows: false,
+    root, key: 'camp', bg: 0x070b18, fog: [0x070b18, 0.045], shadows: false,
     cam: away ? { pos: [6.5, 1.5, 4.5], look: [-1, 1.0, -2], fov: 58, yaw: 0.8, pitch: 0.3 } : { pos: [0.4, 1.55, 5.2], look: [0, 1.1, -1], fov: 58, yaw: 0.9, pitch: 0.3 },
     hot: (away ? { eyes: [-6, 1.4, -7, 1.6], back: [0, 0.4, 0, 1.6] } : { marcus: [-1.7, 1.25, -1.1, 0.5], dani: [1.9, 1.2, -0.9, 0.45], fire: [0, 0.5, 0, 0.8], tent: [-4.2, 0.8, -1.4, 1.4] }) as Record<string, [number, number, number, number]>,
     update: (tt) => { fire.update(tt); m.head.rotation.y = Math.sin(tt * 0.7) * 0.25; d.head.rotation.y = Math.sin(tt * 0.6 + 2) * 0.25; if (away) eyes.forEach((e, i) => { e.scale.y = Math.sin(tt * 0.9 + i * 2.1) > 0.93 ? 0.12 : 2.4; }); },
@@ -152,6 +157,7 @@ const trail: WorldBuilder = () => {
   for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.PlaneGeometry(2, 22), dirt); br.rotation.set(-Math.PI / 2, 0, s * 0.62); br.position.set(s * 6.5, 0.01, -20); root.add(br); }
   const onPath = (x: number, z: number): boolean => (z > -16 && Math.abs(x) < 2) || (z <= -14 && Math.abs(Math.abs(x) - (-14 - z) * 0.65 - 1) < 2.2 && z > -45);
   root.add(forest(360, 80, (x, z) => onPath(x, z) || (Math.abs(x) < 1.6 && z > -4), 17, 0x86a68c));
+  for (const [x, z, w] of [[-3.2, -6, 3.4], [3.4, -9, 3.6], [-3.6, -13, 3.2]]) place(root, 'dead_tree_trunk_02', { x, z, w, ry: z });
   const torch = new THREE.PointLight(0x9fb4d8, 0.7, 12); torch.position.set(0, 2.5, 1); root.add(torch);
   return {
     root, bg: 0x0a1018, fog: [0x0a1018, 0.03], torch: true,
@@ -178,6 +184,7 @@ const caveEntrance: WorldBuilder = () => {
   root.add(forest(160, 60, (x, z) => (Math.abs(x) < 7 && z > -10) || z < -9, 31, 0x86a68c));
   const rock = lam(rockTex([6, 3]), { flatShading: true });
   root.add(box(18, 6, 3, rock, 0, 3, -9.5));
+  place(root, 'rock_face_01', { x: -8, z: -8, w: 9, h: 6, ry: 0.2 }); place(root, 'rock_face_01', { x: 8, z: -8, w: 9, h: 6, ry: -0.2 });
   root.add(box(3.4, 4, 3.2, glow(0x000000), 0, 2, -9.2));
   const arch = box(3.8, 0.7, 3.2, rock, 0, 4.3, -9.1); root.add(arch);
   const d = person(DANI, { sit: true }); d.position.set(-3.6, 0.38, -5); d.rotation.y = 0.35; root.add(d);
@@ -223,7 +230,7 @@ const wetHands: WorldBuilder = () => {
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.9, 12), bloodMat); pool.rotation.x = -Math.PI / 2; pool.position.set(-0.5, 0.015, -1.1); root.add(pool);
   const arm = box(0.2, 0.18, 1.1, lam(0x405a30), -0.55, 0.12, -1.1); arm.rotation.y = 0.5; root.add(arm);
   root.add(box(0.12, 0.08, 0.14, lam(0x9a6a58), -0.25, 0.1, -1.55));
-  const fl = box(0.07, 0.07, 0.28, lam(0x8a8d94), 0.7, 0.05, -1.0); fl.rotation.y = -0.6; root.add(fl);
+  place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
   const flb = new THREE.SpotLight(0xfff0c0, 5, 9, 0.5, 0.6, 1); flb.position.set(0.7, 0.1, -1.0); flb.target.position.set(-1, 0.1, -3); root.add(flb, flb.target);
   const h = hands({ bloody: true }); h.position.set(0, 0.25, -0.45); h.rotation.x = -0.15; root.add(h);
   const fill = new THREE.PointLight(0x5a6a80, 0.8, 4); fill.position.set(0, 1.2, 0.3); root.add(fill);
