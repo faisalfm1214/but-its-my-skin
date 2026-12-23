@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
-  DANI, MARCUS, antlers, bloodSplat, box, campfire, clawPrint, creature, decal, eyesPair, forest, glow, ground, hands, lam,
-  glowSprite, moon, noiseTex, photoTex, corpse, frame, wallClock, bulb, bookshelf, rug, backpack, sleepingBag, cooler, signpost, bones, mushrooms, reeds, dock, rowboat, scratches, stalagmites, grime, person, place, rng, rockTex, stars, tent, tex,
+  DANI, MARCUS, bloodSplat, box, campfire, clawPrint, creature, decal, eyesPair, forest, glow, ground, hands, lam,
+  moon, noiseTex, photoTex, corpse, rocks, ferns, branches, groundShadow, frame, wallClock, bulb, bookshelf, rug, backpack, sleepingBag, cooler, signpost, bones, mushrooms, reeds, dock, rowboat, scratches, stalagmites, person, place, rng, rockTex, stars, tent, tex,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
@@ -29,7 +29,7 @@ const since = () => { let t0: number | null = null; return (on: boolean, t: numb
 // ───────── 1. the cabin: Marcus and Dani on the couch ─────────
 const livingroom: WorldBuilder = () => {
   const root = new THREE.Group();
-  root.add(new THREE.AmbientLight(0x2a1c30, 0.7));
+  root.add(new THREE.AmbientLight(0xffd9b0, 1.0));
   const wood = lam(noiseTex([86, 58, 36], 30, [6, 6], 32, 2)), wall = lam(photoTex('Wallpaper001A', [4, 2]), { color: 0xc89a70 });
   const floor = box(8, 0.1, 8, wood, 0, -0.05, 0); root.add(floor);
   root.add(box(8, 3, 0.1, wall, 0, 1.5, -3), box(0.1, 3, 8, wall, -4, 1.5, 0), box(0.1, 3, 8, wall, 4, 1.5, 0), box(8, 0.1, 8, lam(0x2a2018), 0, 3, 0));
@@ -39,9 +39,8 @@ const livingroom: WorldBuilder = () => {
   root.add(box(2, 1.6, 0.6, stone, 0, 0.8, -2.65), box(1.1, 0.9, 0.5, lam(0x050403), 0, 0.5, -2.62));
   const fire = campfire(); fire.group.position.set(0, 0.1, -2.6); fire.group.scale.setScalar(0.7); root.add(fire.group);
   // window with a quiet night and two small lights outside
-  root.add(box(1.5, 1.2, 0.08, lam(0x1a1210), -2.3, 1.7, -2.93), box(1.34, 1.04, 0.1, glow(0x0b1a38), -2.3, 1.7, -2.92));
+  root.add(box(1.5, 1.2, 0.08, lam(0x1a1210), -2.3, 1.7, -2.93), box(1.34, 1.04, 0.1, glow(0x1a3060), -2.3, 1.7, -2.92));
   root.add(box(0.04, 1.2, 0.1, lam(0x1a1210), -2.3, 1.7, -2.9));
-  const eyes = eyesPair(-2.55, 1.35, -2.88); eyes.scale.setScalar(0.5); root.add(eyes);
   // couch
   const fabric = lam(noiseTex([90, 56, 44], 22, [2, 1], 32, 4));
   root.add(box(2.6, 0.45, 0.9, fabric, 0, 0.23, -1.3), box(2.6, 0.7, 0.2, fabric, 0, 0.7, -1.7), box(0.25, 0.6, 0.9, fabric, -1.4, 0.4, -1.3), box(0.25, 0.6, 0.9, fabric, 1.4, 0.4, -1.3));
@@ -52,21 +51,28 @@ const livingroom: WorldBuilder = () => {
   for (const [x, z] of [[-0.6, -0.12], [0.6, -0.12], [-0.6, 0.52], [0.6, 0.52]]) root.add(box(0.06, 0.4, 0.06, lam(0x2a1c10), x, 0.2, z));
   root.add(box(3, 0.02, 2.2, lam(0x2a3a4a), 0, 0.01, 0.4));
   // the room, lived in and a little wrong
-  root.add(rug(3.4, 2.4, 0, -0.1), grime(1.8, 1.6, -3.0, 1.8, -2.93, 0, 3), grime(1.6, 1.4, 1.2, 2.0, -2.93, 0, 8), grime(2.4, 1.6, -3.93, 1.6, 0.5, Math.PI / 2, 5));
-  root.add(frame(0.7, 0.9, 'portrait', -1.3, 1.95, -2.93), frame(0.8, 1.0, 'empty', 0.55, 2.05, -2.93, 0, 0.28), frame(1.0, 0.7, 'landscape', -3.93, 1.9, -0.8, Math.PI / 2), frame(0.5, 0.65, 'portrait', 3.93, 1.9, -1.8, -Math.PI / 2, -0.12));
+  root.add(rug(3.4, 2.4, 0, -0.1, 0x7a3a2a, 0x3a2a1a));
+  root.add(frame(0.7, 0.9, 'portrait', -1.3, 1.95, -2.93), frame(0.8, 0.6, 'landscape', 0.9, 2.05, -2.93), frame(1.0, 0.7, 'landscape', -3.93, 1.9, -0.8, Math.PI / 2), frame(0.5, 0.65, 'portrait', 3.93, 1.9, -1.8, -Math.PI / 2));
   const clk = wallClock(2.2, 2.25, -2.93); root.add(clk.group);
   const hang = bulb(0, 2.55, -0.3); root.add(hang.group);
-  root.add(bookshelf(3.72, 0, -0.4, -Math.PI / 2), scratches(-3.9, 1.0, 1.9, Math.PI / 2));
+  root.add(bookshelf(3.72, 0, -0.4, -Math.PI / 2));
   for (const [x, z] of [[-0.3, 0.1], [0.85, 0.35]]) root.add(box(0.07, 0.24, 0.07, lam(0x2a4a2a), x, 0.58, z), box(0.04, 0.06, 0.04, lam(0x2a4a2a), x, 0.73, z));   // bottles
-  for (const sx of [-1, 1]) root.add(box(0.1, 1.4, 0.35, lam(0x5a1a1a), -2.3 + sx * 0.85, 1.7, -2.85));                                                         // curtains
+  for (const sx of [-1, 1]) root.add(box(0.1, 1.4, 0.35, lam(0xb8742a), -2.3 + sx * 0.85, 1.7, -2.85));                                                         // curtains
+  // cosy: blanket, cushions, plants, mugs, string lights, floor lamp
+  root.add(box(1.3, 0.06, 0.7, lam(0x9a5a3a), 0.75, 0.5, -1.15), box(0.3, 0.3, 0.12, lam(0x4a7a6a), -1.15, 0.66, -1.55), box(0.3, 0.3, 0.12, lam(0xb8923a), 1.15, 0.66, -1.55));
+  for (const [x, z, sc] of [[-3.3, -2.3, 1], [3.3, 0.9, 0.8], [-3.4, 1.6, 0.7]] as const) { root.add(box(0.3 * sc, 0.3 * sc, 0.3 * sc, lam(0x8a4a2a), x, 0.15 * sc, z)); for (let k = 0; k < 6; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.22 * sc, 6, 5), lam(0x3a6a34)); lf.position.set(x + Math.sin(k * 1.9) * 0.18 * sc, (0.45 + k * 0.1) * sc, z + Math.cos(k * 1.9) * 0.18 * sc); lf.scale.y = 0.7; root.add(lf); } }
+  root.add(box(0.2, 0.1, 0.2, lam(0xd8c0a0), -0.4, 0.5, 0.35), box(0.08, 0.09, 0.08, lam(0xc8602a), 0.35, 0.5, 0.5), box(0.08, 0.09, 0.08, lam(0x3a6aa8), 0.5, 0.5, 0.25));
+  for (let k = 0; k < 14; k++) root.add(box(0.06, 0.06, 0.06, glow(k % 2 ? 0xffc870 : 0xffe8b0), -3.7 + k * 0.53, 2.7 - Math.sin(k * 0.45) * 0.12 - 0.1, -2.9));   // string lights
+  root.add(box(0.05, 1.5, 0.05, lam(0x2a1c10), -3.5, 0.75, -0.6), box(0.4, 0.3, 0.4, glow(0xffd8a0), -3.5, 1.6, -0.6));
+  const lampL = new THREE.PointLight(0xffd8a0, 2.2, 7, 1.5); lampL.position.set(-3.4, 1.5, -0.6); root.add(lampL);
   place(root, 'Lantern_01', { x: 0.55, y: 0.45, z: 0.2, h: 0.28 });
   place(root, 'boombox', { x: 3.1, z: -2.2, h: 0.4, ry: -0.5 });
-  const key = new THREE.PointLight(0xff9a50, 2.2, 10, 1.5); key.position.set(0, 1.1, -2.2); root.add(key);
-  const soft = new THREE.PointLight(0xff9a50, 0.7, 9, 1.5); soft.position.set(0, 1.8, 0.8); root.add(soft);
+  const key = new THREE.PointLight(0xffa860, 3.2, 12, 1.5); key.position.set(0, 1.1, -2.2); root.add(key);
+  const soft = new THREE.PointLight(0xffc890, 1.8, 10, 1.5); soft.position.set(0, 1.8, 0.8); root.add(soft);
   return {
-    root, lift: 0.3, bg: 0x070508, hot: {}, shadows: false,
+    root, lift: 0.9, bg: 0x1a1210, hot: {}, shadows: false,
     cam: { pos: [0, 1.15, 2.2], look: [0, 0.95, -1.3], fov: 52, yaw: 0.6, pitch: 0.3 },
-    update: (t) => { fire.update(t); hang.light.intensity = 14 + Math.sin(t * 3) * 1.5 + (Math.sin(t * 41) > 0.97 ? -8 : 0); clk.hand.rotation.z = -t * 0.9; key.intensity = 5 * (2 + Math.sin(t * 15) * 0.4); m.head.rotation.y = Math.sin(t * 0.5) * 0.12; d.head.rotation.y = Math.sin(t * 0.43 + 1) * 0.12; },
+    update: (t) => { fire.update(t); hang.light.intensity = 16 + Math.sin(t * 1.3) * 0.6; clk.hand.rotation.z = -t * 0.9; key.intensity = 5 * (2 + Math.sin(t * 15) * 0.4); m.head.rotation.y = Math.sin(t * 0.5) * 0.12; d.head.rotation.y = Math.sin(t * 0.43 + 1) * 0.12; },
   };
 };
 
@@ -88,43 +94,44 @@ const car: WorldBuilder = () => {
   for (let i = 0; i < N; i++) pts.push({ x: (r() < 0.5 ? -1 : 1) * (3.9 + r() * 8), z: -r() * 90 });
   trees.add(trunk, crown); root.add(trees);
   const dm = new THREE.Object3D();
-  // seats and the people up front, seen from behind. No walls: just a dash, thin pillars and open windows.
-  const seat = lam(0x3a4050), dark = lam(0x20232c), trim = lam(0x15171d);
-  for (const x of [-0.42, 0.42]) root.add(box(0.5, 0.55, 0.14, seat, x, 0.62, -0.2), box(0.26, 0.2, 0.1, seat, x, 1.0, -0.2));
-  const m = person(MARCUS, { sit: true }); m.position.set(-0.42, 0.12, -0.55); m.rotation.y = Math.PI; root.add(m);
-  const d = person(DANI, { sit: true }); d.position.set(0.42, 0.12, -0.55); d.rotation.y = Math.PI; root.add(d);
+  // back seat, middle: a short cabin. Two heads at the edges, the dash and the windshield ahead.
+  const seat = lam(0x3a4050), dark = lam(0x20232c), trim = lam(0x15171d), lining = lam(0x4a4c56);
+  for (const x of [-0.5, 0.5]) root.add(box(0.5, 0.6, 0.14, seat, x, 0.65, -0.05), box(0.28, 0.2, 0.1, seat, x, 1.04, -0.05));
+  const m = person(MARCUS, { sit: true }); m.position.set(-0.5, 0.12, -0.4); m.rotation.y = Math.PI; root.add(m);
+  const d = person(DANI, { sit: true }); d.position.set(0.5, 0.12, -0.4); d.rotation.y = Math.PI; root.add(d);
   m.armL.rotation.x = -1.2; m.armR.rotation.x = -1.2;
-  // the cabin, seen from the back seat: door panels, window openings, pillars, headliner, rear bench
-  root.add(box(1.8, 0.08, 4.8, dark, 0, 0.3, -0.2));                                                   // floor
+  root.add(box(1.8, 0.08, 3.3, dark, 0, 0.3, 0));                                                      // floor
+  root.add(box(0.3, 0.32, 1.2, dark, 0, 0.46, -0.65));                                                 // centre console between the seats
   for (const sx of [-1, 1]) {
-    root.add(box(0.08, 0.75, 4.6, dark, sx * 0.9, 0.42, -0.4));                                        // door panel under the window
-    root.add(box(0.1, 0.1, 4.6, trim, sx * 0.9, 1.78, -0.4));                                          // top rail
-    root.add(box(0.1, 1.0, 0.12, trim, sx * 0.9, 1.28, -2.0));                                         // A pillar
-    root.add(box(0.1, 1.0, 0.14, trim, sx * 0.9, 1.28, 0.15));                                         // B pillar
-    root.add(box(0.1, 1.0, 0.2, trim, sx * 0.9, 1.28, 1.7));                                           // C pillar
-    root.add(box(0.12, 0.05, 0.5, lam(0x555a66), sx * 0.86, 0.82, 0.9));                               // door handle
+    root.add(box(0.08, 0.75, 3.2, dark, sx * 0.9, 0.42, -0.05));                                       // door panel
+    root.add(box(0.1, 0.1, 3.2, trim, sx * 0.9, 1.78, -0.05));                                         // top rail
+    const ap = box(0.1, 1.0, 0.14, trim, sx * 0.86, 1.28, -1.4); ap.rotation.x = -0.35; root.add(ap);  // A pillar, raked
+    root.add(box(0.1, 1.0, 0.16, trim, sx * 0.9, 1.28, 0.1));                                          // B pillar
+    root.add(box(0.1, 1.0, 0.2, trim, sx * 0.9, 1.28, 1.5));                                           // C pillar
+    root.add(box(0.12, 0.05, 0.4, lam(0x555a66), sx * 0.86, 0.82, 0.6));                               // door handle
+    root.add(box(0.5, 0.04, 0.3, lining, sx * 0.4, 1.76, -1.15));                                      // sun visor
   }
-  root.add(box(1.9, 0.06, 4.1, lam(0x2a2c36), 0, 1.84, -0.1));                                                  // headliner
-  root.add(box(1.8, 0.1, 0.1, trim, 0, 1.78, -2.05));                                                  // top of windshield
-  root.add(box(1.7, 0.55, 0.3, seat, 0, 0.62, 1.55), box(1.7, 0.18, 0.7, seat, 0, 0.42, 1.2));          // rear bench behind the camera
-  root.add(box(1.8, 0.5, 0.06, dark, 0, 1.3, 1.85));                                                   // rear window frame
-  root.add(box(0.08, 0.7, 0.08, lam(0x555a66), -0.42, 1.0, -0.62), box(0.08, 0.7, 0.08, lam(0x555a66), 0.42, 1.0, -0.62)); // headrest posts
-  root.add(box(1.8, 0.4, 0.7, dark, 0, 0.55, -2.05));                                                  // dash
-  root.add(box(0.5, 0.12, 0.2, glow(0x4a8a70), 0, 0.78, -1.72), box(0.04, 0.04, 0.04, glow(0x40a0ff), -0.7, 0.76, -1.7), box(0.04, 0.04, 0.04, glow(0xff9030), 0.7, 0.76, -1.7));
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 16), dark); wheel.position.set(-0.42, 0.95, -1.5); wheel.rotation.x = -0.9; root.add(wheel);
-  root.add(box(0.5, 0.14, 0.05, glow(0x020203), 0, 1.6, -2.0));                    // the rearview mirror: dark, always
-  const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.5, 0.5, 1); head.position.set(0, 0.7, -1.9); head.target.position.set(0, -0.2, -16); root.add(head, head.target);
-  const dash = new THREE.PointLight(0x40a0ff, 0.5, 3); dash.position.set(0, 0.9, -1.6); root.add(dash);
-  const fresh = box(0.08, 0.14, 0.01, lam(0x2a8a3a), 0.3, 1.5, -2.0); root.add(fresh);          // pine air freshener
+  root.add(box(1.9, 0.06, 3.2, lining, 0, 1.84, -0.05), box(0.3, 0.04, 0.2, glow(0xd8d0b0), 0, 1.8, -0.35)); // headliner and dome light
+  root.add(box(1.8, 0.1, 0.1, trim, 0, 1.78, -1.62));                                                  // top of windshield
+  root.add(box(1.7, 0.55, 0.3, seat, 0, 0.62, 1.2), box(1.7, 0.18, 0.7, seat, 0, 0.42, 0.9));          // rear bench behind the camera
+  root.add(box(1.8, 0.5, 0.06, dark, 0, 1.3, 1.7));                                                    // rear window frame
+  root.add(box(1.8, 0.42, 0.6, dark, 0, 0.58, -1.4));                                                  // dash
+  root.add(box(0.4, 0.14, 0.04, lam(0x3a3c44), -0.5, 0.9, -1.12));                                     // instrument hood
+  root.add(box(0.5, 0.12, 0.2, glow(0x4a8a70), 0, 0.82, -1.08), box(0.04, 0.04, 0.04, glow(0x40a0ff), -0.7, 0.8, -1.08), box(0.04, 0.04, 0.04, glow(0xff9030), 0.7, 0.8, -1.08));
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 16), dark); wheel.position.set(-0.5, 0.98, -0.95); wheel.rotation.x = -0.9; root.add(wheel);
+  root.add(box(0.5, 0.14, 0.05, glow(0x020203), 0, 1.62, -1.55));                                      // the rearview mirror: dark, always
+  const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.5, 0.5, 1); head.position.set(0, 0.7, -1.5); head.target.position.set(0, -0.2, -16); root.add(head, head.target);
+  const dash = new THREE.PointLight(0x40a0ff, 0.5, 3); dash.position.set(0, 0.9, -1.0); root.add(dash);
+  const fresh = box(0.08, 0.14, 0.01, lam(0x2a8a3a), 0.3, 1.5, -1.58); root.add(fresh);          // pine air freshener
   root.add(box(0.3, 0.1, 0.4, lam(0x6a5a3a), 0.2, 0.37, 0.3), box(0.18, 0.18, 0.18, lam(0x8a2a2a), -0.5, 0.42, 0.7), box(0.12, 0.02, 0.2, lam(0xd8d0b0), 0.5, 0.36, 0.9));   // bag, cup, trash
-  const cabinL = new THREE.PointLight(0xb4c0e0, 1.4, 7); cabinL.position.set(0, 1.5, 0.4); root.add(cabinL);
+  const cabinL = new THREE.PointLight(0xb4c0e0, 1.4, 7); cabinL.position.set(0, 1.5, 0.2); root.add(cabinL);
   const c = creature(); c.group.visible = false; root.add(c.group);
   const crossT = since();
   let speed = 11;
   return {
     root, lift: 0.8, bg: 0x3a2a40, fog: [0x3a2a40, 0.022],
-    hot: { marcus: [-0.42, 1.05, -0.55, 0.32], dani: [0.42, 1.05, -0.55, 0.32], radio: [0, 0.78, -1.72, 0.22], windshield: [0, 1.0, -12, 2.2] },
-    cam: { pos: [0, 1.22, 1.0], look: [0, 1.15, -9], fov: 82, yaw: 1.0, pitch: 0.3 },
+    hot: { marcus: [-0.5, 1.15, -0.4, 0.34], dani: [0.5, 1.15, -0.4, 0.34], radio: [0, 0.82, -1.08, 0.22], windshield: [0, 1.0, -12, 2.2] },
+    cam: { pos: [0, 1.25, 0.8], look: [0, 1.12, -9], fov: 72, yaw: 1.0, pitch: 0.3 },
     update: (t, dt, check) => {
       const dark_ = check({ flags: ['dark'] });
       speed = 11;
@@ -148,24 +155,28 @@ const campWorld = (away: boolean): WorldBuilder => () => {
   const root = new THREE.Group();
   night(root);
   root.add(moon(30, 38, -46, 0.55), ground(120, [46, 74, 51]));
-  root.add(forest(300, 70, (x, z) => x * x + z * z < 49));
+  const clear = (x: number, z: number): boolean => x * x + z * z < 36;
+  root.add(forest(900, 90, (x, z) => x * x + z * z < 49), rocks(70, 50, clear, 4), ferns(220, 46, clear, 6), branches(36, 36, clear, 3));
   const fire = campfire(); root.add(fire.group);
   place(root, 'stone_fire_pit', { x: 0, z: 0, w: 1.7 });
   for (const [x, z, ry] of [[-1.5, 0.6, 0.6], [1.4, 0.9, -0.5], [0.3, -1.7, 1.5]]) place(root, 'tree_stump_01', { x, z, ry, h: 0.5 });
   for (const [x, z, w] of [[-7, -5, 3.6], [6.5, -6, 3], [-3.5, -9, 4], [9, 0, 3.2], [-8, 4, 3]]) place(root, 'dead_tree_trunk_02', { x, z, w, ry: x });
   place(root, 'Lantern_01', { x: -3.1, z: 0.6, h: 0.4 });
   root.add(backpack(0x3a5a3a, -3.2, -2.9, 0.4), backpack(0x8a3a2a, -2.6, -3.2, -0.3), sleepingBag(0x4a4a6a, -5.4, -0.2, 0.2), cooler(2.8, -2.2, 0.4), mushrooms(-5, 1.5), bones(7, 3, 6, 1.2, 4));
-  root.add(signpost(5.2, 1.8, 'CAMP 3', -0.4));
+  root.add(signpost(-6.5, 3.2, 'CAMP 3', 0.5));
   const t = tent(0x7a7550); t.position.set(-4.2, 0, -1.4); t.rotation.y = 0.9; root.add(t);
   const m = person(MARCUS); m.position.set(-1.7, 0, -1.1); m.rotation.y = 0.5; root.add(m);
   const d = person(DANI); d.position.set(1.9, 0, -0.9); d.rotation.y = -0.5; root.add(d);
-  const eyes = [eyesPair(-6, 1.4, -7), eyesPair(3.5, 1.1, -9), eyesPair(-9, 1.6, -2.5)];
-  eyes.forEach((e) => { e.visible = away; e.scale.setScalar(2.4); root.add(e); });
+  // the fire throws long shadows. In the away view, one of them has nobody standing in it.
+  const awayDir = (x: number, z: number): number => Math.atan2(-x, -z);
+  for (const [x, z] of [[-1.7, -1.1], [1.9, -0.9]] as const) { const sh = groundShadow('person', 4.6, 0.8); const ang = Math.atan2(x, z); sh.rotation.z = ang; sh.position.set(x + Math.sin(ang) * 2.3, 0.03, z + Math.cos(ang) * 2.3); root.add(sh); }
+  const wrong = groundShadow('wrong', 5.8, 0.9); wrong.visible = away; { const wx = 2.0, wz = 1.7; const ang = Math.atan2(wx, wz); wrong.rotation.z = ang; wrong.position.set(wx + Math.sin(ang) * 2.9, 0.03, wz + Math.cos(ang) * 2.9); } root.add(wrong);
+  void awayDir;
   return {
-    root, key: 'camp', bg: 0x1c2c48, fog: [0x1c2c48, 0.045], shadows: false,
+    root, key: 'camp', bg: 0x1c2c48, fog: [0x16243c, 0.062], shadows: false,
     cam: away ? { pos: [6.5, 1.5, 4.5], look: [-1, 1.0, -2], fov: 58, yaw: 0.8, pitch: 0.3 } : { pos: [0.4, 1.55, 5.2], look: [0, 1.1, -1], fov: 58, yaw: 0.9, pitch: 0.3 },
-    hot: (away ? { eyes: [-6, 1.4, -7, 1.6], back: [0, 0.4, 0, 1.6] } : { marcus: [-1.7, 1.25, -1.1, 0.5], dani: [1.9, 1.2, -0.9, 0.45], fire: [0, 0.5, 0, 0.8], tent: [-4.2, 0.8, -1.4, 1.4] }) as Record<string, [number, number, number, number]>,
-    update: (tt) => { fire.update(tt); m.head.rotation.y = Math.sin(tt * 0.7) * 0.25; d.head.rotation.y = Math.sin(tt * 0.6 + 2) * 0.25; if (away) eyes.forEach((e, i) => { e.scale.y = Math.sin(tt * 0.9 + i * 2.1) > 0.93 ? 0.12 : 2.4; }); },
+    hot: (away ? { shadow: [4.1, 0.1, 3.6, 1.8], back: [0, 0.4, 0, 1.6] } : { marcus: [-1.7, 1.25, -1.1, 0.5], dani: [1.9, 1.2, -0.9, 0.45], fire: [0, 0.5, 0, 0.8], tent: [-4.2, 0.8, -1.4, 1.4] }) as Record<string, [number, number, number, number]>,
+    update: (tt) => { fire.update(tt); m.head.rotation.y = Math.sin(tt * 0.7) * 0.25; d.head.rotation.y = Math.sin(tt * 0.6 + 2) * 0.25; if (away) { wrong.scale.x = 1 + Math.sin(tt * 0.35) * 0.05; (wrong.material as THREE.MeshBasicMaterial).opacity = 0.8 + Math.sin(tt * 0.6) * 0.1; } },
   };
 };
 
@@ -178,12 +189,13 @@ const trail: WorldBuilder = () => {
   const main = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 16), dirt); main.rotation.x = -Math.PI / 2; main.position.set(0, 0.01, -7); root.add(main);
   for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.PlaneGeometry(2, 22), dirt); br.rotation.set(-Math.PI / 2, 0, s * 0.62); br.position.set(s * 6.5, 0.01, -20); root.add(br); }
   const onPath = (x: number, z: number): boolean => (z > -16 && Math.abs(x) < 2) || (z <= -14 && Math.abs(Math.abs(x) - (-14 - z) * 0.65 - 1) < 2.2 && z > -45);
-  root.add(forest(360, 80, (x, z) => onPath(x, z) || (Math.abs(x) < 1.6 && z > -4), 17, 0x86a68c));
+  const offPath = (x: number, z: number): boolean => onPath(x, z) || (Math.abs(x) < 1.6 && z > -4);
+  root.add(forest(1000, 90, offPath, 17, 0x86a68c), rocks(90, 60, offPath, 9), ferns(260, 55, offPath, 12), branches(40, 44, offPath, 7));
   for (const [x, z, w] of [[-3.2, -6, 3.4], [3.4, -9, 3.6], [-3.6, -13, 3.2]]) place(root, 'dead_tree_trunk_02', { x, z, w, ry: z });
   root.add(signpost(1.6, -4.5, 'RIDGE', 0.3), mushrooms(-1.6, -3), mushrooms(1.9, -8, 5, 9), bones(-1.2, -10, 7, 1.6, 3), scratches(-2.6, 1.3, -10, Math.PI / 2), scratches(2.8, 1.6, -7.5, -Math.PI / 2));
   const torch = new THREE.PointLight(0x9fb4d8, 0.7, 12); torch.position.set(0, 2.5, 1); root.add(torch);
   return {
-    root, bg: 0x1e3048, fog: [0x1e3048, 0.03], torch: true,
+    root, bg: 0x16243c, fog: [0x16243c, 0.05], torch: true,
     cam: { pos: [0, 1.6, 0], look: [0, 1.3, -12], fov: 60, yaw: 0.8, pitch: 0.3 },
     hot: { left: [-6, 0.8, -20, 2.2], right: [6, 0.8, -20, 2.2] },
   };
@@ -250,13 +262,13 @@ const cave: WorldBuilder = () => {
 const wetHands: WorldBuilder = () => {
   const root = new THREE.Group();
   root.add(new THREE.AmbientLight(0x3a6a60, 1.0), caveFloor(14, 10, -2), rockTube(14, 3, 21));
-  const dead = corpse(); dead.position.set(-1.5, 0, -3.6); dead.rotation.y = 0.5; root.add(dead);
+  const lump = new THREE.Mesh(new THREE.SphereGeometry(0.8, 7, 5), lam(0x050505)); lump.scale.set(1.6, 0.35, 0.7); lump.position.set(-1.5, 0.15, -3.6); lump.rotation.y = 0.5; root.add(lump);
+  root.add(box(0.2, 0.12, 0.45, lam(0x0a0806), -0.55, 0.08, -3.25));                     // a boot, maybe
   place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
   const flb = new THREE.SpotLight(0xfff0c0, 5, 9, 0.5, 0.6, 1); flb.position.set(0.7, 0.1, -1.0); flb.target.position.set(-1, 0.1, -3); root.add(flb, flb.target);
   const h = hands({ bloody: true }); h.position.set(0, 0.25, -0.45); h.rotation.x = -0.15; root.add(h);
   const fill = new THREE.PointLight(0x7a8aa0, 1.0, 5); fill.position.set(0, 1.2, 0.3); root.add(fill);
-  const red = new THREE.PointLight(0xaa2a20, 1.2, 4); red.position.set(-1.4, 0.8, -2.8); root.add(red);
-  return {
+    return {
     root, lift: 0.55, bg: 0x0a1214, fog: [0x0a1214, 0.07],
     cam: { pos: [0, 0.75, 0.6], look: [-0.3, 0.1, -2.6], fov: 62, yaw: 0.35, pitch: 0.25 },
     hot: { hands: [0, 0.2, -0.55, 0.45], light: [0.7, 0.07, -1.0, 0.25], marcus: [-1.3, 0.3, -2.8, 1.1] },
@@ -265,22 +277,31 @@ const wetHands: WorldBuilder = () => {
 
 const body: WorldBuilder = () => {
   const root = new THREE.Group();
-  root.add(new THREE.AmbientLight(0x3a6a60, 1.0), rockTube(16, 4.2, 33), caveFloor(16, 9, -3));
+  const amb = new THREE.AmbientLight(0x3a6a60, 1.0), hemi = new THREE.HemisphereLight(0x8aa4cc, 0x3a2a22, 0);
+  root.add(amb, hemi, rockTube(16, 4.2, 33), caveFloor(16, 9, -3));
   const rain = new THREE.SpotLight(0xb8e0d4, 9, 14, 0.55, 0.7, 1); rain.position.set(0, 6, -2.2); rain.target.position.set(0, 0, -2.4); root.add(rain, rain.target);
   const streaks: THREE.Mesh[] = [];
   const rr = rng(2);
   for (let i = 0; i < 40; i++) { const s_ = box(0.01, 0.5, 0.01, glow(0x9fd0c8, { transparent: true, opacity: 0.4 }), (rr() - 0.5) * 2.2, rr() * 5, -2.4 + (rr() - 0.5) * 2.2); root.add(s_); streaks.push(s_); }
   root.add(bones(2.2, -2.2, 8, 1.2, 3), bones(-2.4, -4.5, 6, 1.4, 4), stalagmites(8, [2.0, 0.8], -1, -7), mushrooms(-2, -1.5, 6));
-  const dead = corpse(); dead.position.set(0, 0, -1.6); dead.rotation.y = Math.PI; root.add(dead);
-  const glowR = new THREE.PointLight(0xc03020, 1.6, 4); glowR.position.set(0, 0.7, -2.6); root.add(glowR);
-  const eye = eyesPair(4.2, 1.2, -6.5, 0xff2a1a);
-  root.add(eye);
+  // Marcus lies across the frame, head to the right, face up
+  const dead = corpse(); dead.scale.setScalar(1.25); dead.rotation.y = Math.PI / 2; dead.position.set(-1.3, 0, -2.3); root.add(dead);
+  const glowR = new THREE.PointLight(0xc03020, 1.6, 4); glowR.position.set(0, 0.7, -2.2); root.add(glowR);
+  const eye = eyesPair(4.2, 1.2, -6.5, 0xff2a1a); root.add(eye);
   const torch = new THREE.PointLight(0xc0d0e0, 0.9, 9); torch.position.set(0, 1.4, 0.3); root.add(torch);
+  let rev = 0;
   return {
-    root, lift: 0.6, bg: 0x0a1414, fog: [0x0a1414, 0.05], torch: true,
-    cam: { pos: [0.5, 1.1, -0.4], look: [0, -0.55, -3.0], fov: 62, yaw: 0.7, pitch: 0.3 },
-    hot: { marcus: [0, 0.3, -3.0, 1.3], watch: [1.1, 0.1, -2.7, 0.35], tunnel: [4.2, 1.2, -6.5, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
-    update: (t) => { streaks.forEach((s_) => { s_.position.y -= 0.12; if (s_.position.y < 0) s_.position.y = 5; }); eye.visible = Math.sin(t * 0.8) > -0.2; },
+    root, lift: 0.05, bg: 0x020404, fog: [0x020404, 0.05], torch: true,
+    cam: { pos: [0.4, 1.7, -0.1], look: [0.15, 0.1, -2.3], fov: 56, yaw: 0.6, pitch: 0.3 },
+    hot: { marcus: [-0.2, 0.2, -2.3, 1.4], watch: [-1.5, 0.2, -2.0, 0.35], tunnel: [4.2, 1.2, -6.5, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
+    update: (t, _dt, check) => {
+      const on = check({ flags: ['revealed'] }); rev = on ? 1 : 0;
+      // pitch dark until the light finds him. Then all of it at once.
+      amb.intensity = 2.4 * (rev ? 1 : 0.03); hemi.intensity = rev ? 0.9 : 0;
+      rain.intensity = 45 * (rev ? 1 : 0); glowR.intensity = 8 * (rev ? 1 : 0); torch.intensity = 4.5 * (rev ? 1 : 0.02);
+      eye.visible = on && Math.sin(t * 0.8) > -0.2;
+      streaks.forEach((s_) => { s_.visible = on; s_.position.y -= 0.12; if (s_.position.y < 0) s_.position.y = 5; });
+    },
   };
 };
 
@@ -327,38 +348,58 @@ const shoreBase = (): { root: THREE.Group; water: THREE.Mesh } => {
   return { root, water };
 };
 
+// Dani, from the waist down. Her shadow is the wrong shape.
 const daniSees: WorldBuilder = () => {
   const { root } = shoreBase();
-  const d = person(DANI, { scared: true }); d.position.set(0, 0, -3.5); d.rotation.y = 0.0; d.armL.rotation.x = Math.PI + 0.4; d.armR.rotation.x = Math.PI + 0.4; d.armL.rotation.z = 0.3; d.armR.rotation.z = -0.3; root.add(d);
-  // him: a tall black shape with antlers, standing out in the dark behind her
-  const fig = new THREE.Group(), blk = lam(0x020202);
-  fig.add(box(0.7, 2.2, 0.4, blk, 0, 1.4, 0), box(0.4, 0.5, 0.4, blk, 0, 2.7, 0.05), box(0.14, 1.4, 0.14, blk, -0.5, 1.5, 0), box(0.14, 1.4, 0.14, blk, 0.5, 1.5, 0));
-  fig.add(box(0.07, 0.06, 0.02, glow(0xff2a1a), -0.1, 2.72, 0.26), box(0.07, 0.06, 0.02, glow(0xff2a1a), 0.1, 2.72, 0.26));
-  const a = antlers(2.4); a.position.set(0, 2.9, 0.05); fig.add(a);
-  fig.position.set(0, 0, -9); root.add(fig);
-  root.add(glowSprite('rgba(120,170,200,1)', 16, 0, 2.2, -10.5, 0.55));
-  const dl = new THREE.PointLight(0x9fb4d8, 1.2, 8); dl.position.set(0, 2, -1.5); root.add(dl);
-  return { root, bg: 0x1e3048, fog: [0x1e3048, 0.03], shadows: false, hot: {}, cam: { pos: [0, 1.55, 0], look: [0, 1.4, -3.5], fov: 54, yaw: 0.5, pitch: 0.25 }, update: (t) => { d.armL.rotation.x = Math.PI + 0.4 + Math.sin(t * 20) * 0.08; d.armR.rotation.x = Math.PI + 0.4 + Math.cos(t * 20) * 0.08; } };
+  const d = person(DANI, { scared: true }); d.position.set(0, 0, -1.6); root.add(d);
+  const sh = groundShadow('wrong', 3.4, 0.85); sh.rotation.z = 0.8; sh.position.set(Math.sin(0.8) * 1.7, 0.03, -1.6 + Math.cos(0.8) * 1.7); root.add(sh);   // lies out to her right, long arms and a wrong head
+  const beam = new THREE.SpotLight(0xfff0c8, 8, 7, 0.6, 0.6, 1); beam.position.set(-0.3, 1.0, -1.6); beam.target.position.set(-0.4, 0, -0.9); root.add(beam, beam.target);
+  const pool = new THREE.PointLight(0xfff0c8, 1.6, 4); pool.position.set(0, 0.6, -1.1); root.add(pool);
+  return {
+    root, bg: 0x16243c, fog: [0x16243c, 0.05], shadows: false, hot: {},
+    cam: { pos: [0, 1.6, 1.6], look: [0.4, -0.9, -1.2], fov: 50, yaw: 0.3, pitch: 0.15 },
+    update: (t) => { sh.scale.x = 1 + Math.sin(t * 0.7) * 0.04; sh.rotation.z = 0.8 + Math.sin(t * 0.45) * 0.03; d.rotation.y = Math.sin(t * 0.6) * 0.05; beam.position.x = 0.3 + Math.sin(t * 30) * 0.01; },
+  };
 };
 
+// She swings the light and backs away. Only a flailing beam and her legs, then she goes down.
 const daniFights: WorldBuilder = () => {
   const { root } = shoreBase();
-  const d = person(DANI, { scared: true }); d.position.set(0, 0, -1.7); root.add(d);
-  d.armL.rotation.x = Math.PI + 0.3; d.armR.rotation.x = Math.PI + 0.3;
-  const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), 0, -0.55, 0); d.armR.add(fl);
-  const beam = new THREE.SpotLight(0xfff0c8, 6, 12, 0.35, 0.5, 1); beam.position.set(0, 0, 0); d.armR.add(beam, beam.target); beam.target.position.set(0, 0, 4);
-  const h = hands({ bloody: true, claws: true }); h.position.set(0, 1.15, -0.55); h.scale.setScalar(1.5); root.add(h);
-  const dl = new THREE.PointLight(0x9fb4d8, 1.4, 8); dl.position.set(0, 2, 0); root.add(dl);
-  return { root, bg: 0x1e3048, fog: [0x1e3048, 0.035], hot: {}, cam: { pos: [0, 1.5, 0], look: [0, 1.45, -1.7], fov: 56, yaw: 0.4, pitch: 0.2 }, update: (t) => { d.armR.rotation.x = Math.PI + 0.1 + Math.sin(t * 11) * 0.9; d.armR.rotation.z = Math.sin(t * 7) * 0.4; h.position.z = -0.55 - Math.max(0, Math.sin(t * 0.8)) * 0.4; } };
+  const d = person(DANI, { scared: true }); const fall = new THREE.Group(); fall.position.set(0, 0, -1.9); fall.add(d); root.add(fall);
+  const pivot = new THREE.Group(); pivot.position.set(0.45, 1.0, -1.6); root.add(pivot);
+  const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), 0, 0, 0.1); pivot.add(fl);
+  const beam = new THREE.SpotLight(0xfff0c8, 9, 14, 0.3, 0.45, 1); pivot.add(beam, beam.target); beam.target.position.set(0, 0, 5);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); cone.rotation.x = -Math.PI / 2; cone.position.z = 2.5; pivot.add(cone);
+  const fill = new THREE.PointLight(0x9fb4d8, 0.5, 6); fill.position.set(0, 1.5, 0); root.add(fill);
+  let t0 = -1;
+  return {
+    root, bg: 0x16243c, fog: [0x16243c, 0.2], shadows: false, hot: {},
+    cam: { pos: [0, 0.6, 0.0], look: [0, 0.0, -2.4], fov: 52, yaw: 0.25, pitch: 0.1 },
+    update: (t) => {
+      if (t0 < 0) t0 = t; const a = t - t0;
+      pivot.rotation.set(Math.sin(a * 5.3) * 0.7 - 0.2, Math.sin(a * 3.7) * 1.3, 0); pivot.position.y = 1.0 + Math.sin(a * 11) * 0.15;
+      fall.position.z = -1.9 - Math.min(a / 4, 2.6) * 0.2;                                   // backing away
+      d.rotation.y = Math.sin(a * 4) * 0.2;
+      const k = Math.max(0, a - 9);                                                      // then she trips
+      fall.rotation.x = -Math.min(k * 1.6, 1.5);
+      if (k > 0) { pivot.position.y = Math.max(0.1, 1.0 - k * 1.2); pivot.position.z = fall.position.z + 0.3 + k * 0.3; }
+    },
+  };
 };
 
+// After: her legs again, still. The light rolls.
 const daniAfter: WorldBuilder = () => {
   const { root } = shoreBase();
-  const d = person(DANI); d.position.set(0.1, 0.18, -1.0); d.rotation.set(-Math.PI / 2, 0, 0.5); root.add(d);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.9, 12), lam(0x4a0a0a)); pool.rotation.x = -Math.PI / 2; pool.position.set(0.1, 0.03, -1.0); root.add(pool);
-  const h = hands({ bloody: true }); h.position.set(0, 0.35, -0.5); h.rotation.x = -0.2; root.add(h);
-  const dl = new THREE.PointLight(0x9fb4d8, 1.3, 7); dl.position.set(0, 2, 0); root.add(dl);
-  return { root, bg: 0x1e3048, fog: [0x1e3048, 0.04], hot: {}, cam: { pos: [0, 1.0, 0.7], look: [0, 0.2, -1.0], fov: 60, yaw: 0.5, pitch: 0.25 } };
+  const dead = corpse(DANI); dead.rotation.y = Math.PI; dead.scale.setScalar(1.2); dead.position.set(0.1, 0, -1.9); root.add(dead);
+  const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), -0.9, 0.05, -1.2); fl.rotation.y = 1.0; root.add(fl);
+  const beam = new THREE.SpotLight(0xfff0c8, 7, 12, 0.3, 0.5, 1); beam.position.set(-0.9, 0.1, -1.2); beam.target.position.set(-6, 0.3, -9); root.add(beam, beam.target);
+  const warm = new THREE.PointLight(0xfff0c8, 1.2, 4); warm.position.set(-0.9, 0.4, -1.3); root.add(warm);
+  const dl = new THREE.PointLight(0x9fb4d8, 0.9, 8); dl.position.set(0, 2, -1); root.add(dl);
+  return {
+    root, bg: 0x16243c, fog: [0x16243c, 0.12], hot: {},
+    cam: { pos: [0.3, 0.85, 0.7], look: [0.1, 0.0, -2.1], fov: 54, yaw: 0.3, pitch: 0.1 },
+    update: (t) => { fl.rotation.y = 1.0 + Math.sin(t * 0.4) * 0.03; beam.target.position.x = -6 + Math.sin(t * 0.4) * 0.3; },
+  };
 };
 
 const lake: WorldBuilder = () => {

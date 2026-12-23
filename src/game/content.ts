@@ -16,9 +16,6 @@ export const combos: Combo[] = [...prologueCombos];
 // ───────── small pixel props, authored in canvas pixels (320x180) ─────────
 const X = (px: number): number => px / 3.2;
 const Y = (py: number): number => py / 1.8;
-const dot = (px: number, py: number, c: string, w = 2, h = 2): Shape => ({ k: 'rect', x: X(px), y: Y(py), w: X(w), h: Y(h), c });
-/** Two glowing eyes. */
-const eyes = (px: number, py: number): Shape[] => [dot(px, py, '#ffd24a'), dot(px + 5, py, '#ffd24a')];
 /** A clawed print: a pad and three long claws. */
 const print = (px: number, py: number): Shape[] => [
   { k: 'ell', x: X(px), y: Y(py), w: X(14), h: Y(7), c: '#1c1612', hi: '#4a3c30', ol: '#7a6650' },
@@ -127,7 +124,7 @@ export const scenes: Record<string, Scene> = {
     ambient: 'rgba(2,3,8,0.04)', fog: 0, clicks: 0.2,
     layers: [{ src: 'own/5_watching_the_camp.png' }],
     nav: [{ dir: 'back', label: 'Back to the fire', to: 'camp' }],
-    shapes: [...eyes(266, 116), ...eyes(150, 84), ...eyes(214, 92)],
+    shapes: [],
     lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
     smell: sense(
       ['Wet leaves, cold stone. Behind you, the fire smells like people.'],
@@ -137,7 +134,7 @@ export const scenes: Record<string, Scene> = {
     listen: sense(
       ['The fire, small and far. Marcus laughing at something.'],
       ['Their voices carry too well. You can hear Dani\u2019s breathing from here.', think('Sound carries over water. There is a creek.')],
-      ['Eyes in the trees, blinking, soft. A tiny click, then silence.', other('shh.')],
+      ['Something shifting in the dark, patient and soft. A tiny click, then silence.', other('shh.')],
     ),
     onEnter: [{
       when: { notFlags: ['awayIntro'] },
@@ -150,12 +147,12 @@ export const scenes: Record<string, Scene> = {
     }],
     hotspots: [
       {
-        id: 'eyes', label: 'Small lights in the branches', rect: [78, 56, 14, 14],
-        onTap: [{ do: { text: ['Pairs of small lights in the trees. They blink, together. They do not move when you move.', think('The fire on wet leaves. That is all it is.')] } }],
+        id: 'shadow', label: 'The shadows', rect: [14, 70, 34, 24],
+        onTap: [{ do: { text: ['The fire throws long shadows across the ground. Marcus\u2019s. Dani\u2019s.', 'And a third one, thin and tall, lying out past the tent. Nobody is standing there.', think('The tent poles. The firelight bends things.')] } }],
       },
       {
         id: 'back', label: 'Back to the fire', rect: [53, 68, 10, 22],
-        onTap: [{ do: { text: ['You walk back toward the light. The lights in the trees go out one by one as you leave.'], goto: 'camp' } }],
+        onTap: [{ do: { text: ['You walk back toward the light. When you look at the ground again, there are only two shadows.'], goto: 'camp' } }],
       },
     ],
   },
@@ -346,7 +343,14 @@ export const scenes: Record<string, Scene> = {
     shapes: [],
     lights: [],
     onEnter: [{
-      when: { notFlags: ['knowsMarcus'] },
+      when: { notFlags: ['revealed'] },
+      do: { text: [
+        'It is black in here. Blacker than the rest of the cave.',
+        'Something is lying on the floor in front of you. You can hear it. A slow, wet sound, like breathing through cloth.',
+        think('Light. I need to see it.'),
+      ] },
+    }, {
+      when: { flags: ['revealed'], notFlags: ['knowsMarcus'] },
       do: { set: ['knowsMarcus'], tension: 0, sfx: 'ring', text: [
         'Your light shakes across it.',
         'Something that used to be a person.',
@@ -362,14 +366,20 @@ export const scenes: Record<string, Scene> = {
     hotspots: [
       {
         id: 'marcus', label: 'Marcus', rect: [20, 58, 62, 40],
-        onTap: [{ do: { text: [you('I am sorry. I am so sorry. I should have gone first.'), 'He cannot hear you.'] } }],
+        onTap: [
+          { when: { notFlags: ['revealed'] }, do: { text: ['You cannot see it. Your hand finds something cold and wet.', think('My flashlight. Use the flashlight.')] } },
+          { when: { flags: ['revealed'] }, do: { text: [you('I am sorry. I am so sorry. I should have gone first.'), 'He cannot hear you.'] } },
+        ],
+        onUse: { flashlight: [{ when: { notFlags: ['revealed'] }, do: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } }] },
       },
       {
         id: 'watch', label: 'Watch', rect: [19, 84, 9, 12],
+        when: { flags: ['revealed'] },
         onTap: [{ do: { text: '3:12. The second hand is gone. Everything else is, too.' } }],
       },
       {
         id: 'tunnel', label: 'The dark tunnel', rect: [74, 36, 24, 30],
+        when: { flags: ['revealed'] },
         onTap: [{ do: { set: ['sawEyes'], text: ['Two red points in the dark at the end of the tunnel. They look at you for a long time. Then they are gone.', think('It is still here. Whatever did this.')] } }],
       },
       {

@@ -395,9 +395,9 @@ const bloodDecal = (w: number, h: number, seed: number, x: number, z: number, ro
 };
 
 /** Marcus on his back, opened up. Feet at the origin, head toward +z (the camera), chest toward the sky. */
-export function corpse(): THREE.Group {
+export function corpse(look: Look = MARCUS): THREE.Group {
   const out = new THREE.Group();
-  const body = person(MARCUS, { scared: true, gore: true });
+  const body = person(look, { scared: true, gore: true });
   const inner = new THREE.Group(); inner.rotation.x = -Math.PI / 2; inner.add(body);
   const lay = new THREE.Group(); lay.rotation.y = Math.PI; lay.add(inner); lay.position.y = 0.13; out.add(lay);
   body.head.rotation.set(0.35, 0.5, 0.25);                       // neck wrong
@@ -562,4 +562,65 @@ export function grime(w: number, h: number, x: number, y: number, z: number, ry 
     g.fillStyle = 'rgba(120,100,70,0.5)'; g.beginPath(); g.moveTo(cw * 0.6, 0); g.lineTo(cw * 0.9, 0); g.lineTo(cw * 0.75, ch * 0.3); g.fill();   // a curl of peeling paper
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.position.set(x, y, z); m.rotation.y = ry; return m;
+}
+
+// ───────── undergrowth and shadows ─────────
+export function rocks(n: number, extent: number, avoid: (x: number, z: number) => boolean, seed = 3, size: [number, number] = [0.3, 1.2]): THREE.Group {
+  const g = new THREE.Group(), r = rng(seed), m = lam(photoTex('Rock064', [1, 1]), { flatShading: true, color: 0x9aa0a0 });
+  for (let i = 0, tries = 0; i < n && tries < n * 20; tries++) {
+    const x = (r() - 0.5) * extent, z = (r() - 0.5) * extent; if (avoid(x, z)) continue; i++;
+    const sz = size[0] + r() * (size[1] - size[0]);
+    const rk = new THREE.Mesh(new THREE.IcosahedronGeometry(sz, 0), m); rk.scale.set(1 + r() * 0.5, 0.5 + r() * 0.4, 1 + r() * 0.4); rk.rotation.set(r(), r() * 6, r()); rk.position.set(x, sz * 0.18, z); g.add(rk);
+  }
+  return g;
+}
+
+export function ferns(n: number, extent: number, avoid: (x: number, z: number) => boolean, seed = 7): THREE.InstancedMesh {
+  const r = rng(seed), m = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 0.7, 5, 1, true), new THREE.MeshLambertMaterial({ color: 0x2a4a2a, side: THREE.DoubleSide }), n), dm = new THREE.Object3D();
+  let i = 0;
+  for (let tries = 0; i < n && tries < n * 20; tries++) {
+    const x = (r() - 0.5) * extent, z = (r() - 0.5) * extent; if (avoid(x, z)) continue;
+    const s = 0.6 + r() * 1.2; dm.rotation.set((r() - 0.5) * 0.4, r() * 6, (r() - 0.5) * 0.4); dm.scale.set(s, s * (0.6 + r() * 0.6), s); dm.position.set(x, 0.25 * s, z); dm.updateMatrix(); m.setMatrixAt(i++, dm.matrix);
+  }
+  m.count = i; return m;
+}
+
+export function branches(n: number, extent: number, avoid: (x: number, z: number) => boolean, seed = 5): THREE.Group {
+  const g = new THREE.Group(), r = rng(seed), m = lam(photoTex('Bark001', [1, 1]), { color: 0x6a5a4a });
+  for (let i = 0, tries = 0; i < n && tries < n * 20; tries++) {
+    const x = (r() - 0.5) * extent, z = (r() - 0.5) * extent; if (avoid(x, z)) continue; i++;
+    const len = 0.8 + r() * 2.2, b = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, len, 5), m); b.rotation.set(Math.PI / 2 - 0.1, 0, r() * 6); b.position.set(x, 0.07, z);
+    const holder = new THREE.Group(); holder.position.set(x, 0.05, z); b.position.set(0, 0, 0); holder.rotation.y = r() * 6; holder.add(b); b.rotation.set(0, 0, Math.PI / 2); g.add(holder);
+  }
+  return g;
+}
+
+/** A shadow lying on the ground, drawn from the feet (far end) to the head (near end). kind 'wrong' has long arms and a lopsided antlered skull. */
+export function groundShadow(kind: 'person' | 'wrong', length: number, opacity = 0.7): THREE.Mesh {
+  const W = 128, H = 256, t = tex(W, H, (c) => {
+    c.clearRect(0, 0, W, H); c.filter = 'blur(2px)'; c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineCap = 'round';
+    if (kind === 'person') {
+      c.fillRect(54, 0, 8, 80); c.fillRect(66, 0, 8, 80);
+      c.beginPath(); c.ellipse(64, 108, 17, 34, 0, 0, 6.3); c.fill();
+      c.lineWidth = 7; c.beginPath(); c.moveTo(48, 90); c.lineTo(40, 140); c.moveTo(80, 90); c.lineTo(88, 140); c.stroke();
+      c.beginPath(); c.ellipse(64, 158, 11, 13, 0, 0, 6.3); c.fill();
+    } else {
+      c.fillRect(54, 0, 7, 50); c.fillRect(67, 0, 7, 50);
+      c.beginPath(); c.ellipse(64, 80, 12, 34, 0, 0, 6.3); c.fill();
+      c.lineWidth = 4;
+      c.beginPath(); c.moveTo(54, 56); c.bezierCurveTo(24, 90, 14, 150, 10, 232); c.stroke();             // arms that go on too long
+      c.beginPath(); c.moveTo(74, 56); c.bezierCurveTo(104, 100, 112, 160, 120, 250); c.stroke();
+      c.lineWidth = 3; c.beginPath(); c.moveTo(60, 60); c.bezierCurveTo(50, 120, 44, 170, 38, 244); c.stroke();
+      for (const [x, y] of [[10, 232], [120, 250], [38, 244]]) { c.lineWidth = 2; for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + k * 5, y + 9); c.stroke(); } }
+      c.lineWidth = 6; c.beginPath(); c.moveTo(64, 112); c.lineTo(66, 132); c.stroke();                // neck
+      c.beginPath(); c.ellipse(68, 156, 13, 25, 0.15, 0, 6.3); c.fill();                               // long skull
+      c.beginPath(); c.ellipse(82, 140, 10, 14, 0, 0, 6.3); c.fill();                                  // the lump that should not be there
+      c.beginPath(); c.ellipse(56, 172, 7, 10, 0, 0, 6.3); c.fill();
+      c.lineWidth = 3;
+      for (const [x1, y1, x2, y2] of [[62, 178, 36, 204], [36, 204, 22, 200], [36, 204, 30, 224], [74, 178, 98, 200], [98, 200, 108, 190], [98, 200, 102, 222], [68, 182, 66, 214]]) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+    }
+  });
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(length / 2, length), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity, depthWrite: false, fog: true }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.03; return m;
 }
