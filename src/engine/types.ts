@@ -6,7 +6,7 @@ export interface Cond {
   notFlags?: string[];
 }
 
-/** A line of text: plain narration, or dialogue with a speaker name tag. A speaker of '*' is an inner thought (italic, no name tag). */
+/** A line of text: plain narration, or dialogue with a speaker name tag. A speaker of '*' is an inner thought (italic, no name tag); '!' is the other voice (red, clipped, no name tag). */
 export type Line = string | { who: string; text: string };
 
 /** Things that happen when a rule fires. Applied in a fixed order (see Game.apply). */
@@ -27,7 +27,7 @@ export interface Effect {
   zoom?: [number, number]; // jump-scare zoom toward this point (% of stage), then goto is instant
   clicks?: number;     // the wet clicking motif, 0 (off) .. 1 (right beside you)
   wait?: number;       // pause this many ms before the text
-  choose?: { label: string; do: Effect }[]; // after the text, the player picks one; its effect runs, then `then`
+  choose?: { label: string; do: Effect; when?: Cond; voice?: boolean }[]; // `voice` options are drawn red: they come from the other voice // after the text, the player picks one; its effect runs, then `then`
   cut?: number;        // cut to black and hold this many ms (no fade). Follow with goto or end.
   flash?: [string, number]; // set a flag now and clear it again after this many ms, without waiting
   then?: Effect;       // runs after this one finishes (lets sound land between lines of text)
@@ -84,6 +84,9 @@ export interface Light {
   when?: Cond;
 }
 
+/** An arrow at the edge of the view: turn or walk to another view. */
+export interface Nav { dir: 'left' | 'right' | 'forward' | 'back'; label: string; to: string; when?: Cond }
+
 export interface Scene {
   id: string;
   name: string;
@@ -107,6 +110,10 @@ export interface Scene {
   lights: Light[];
   hotspots: Hotspot[];
   onEnter?: Rule[];
+  nav?: Nav[];
+  smell?: Rule[];                    // what he notices when the player uses the nose
+  listen?: Rule[];                   // ...and the ears
+  pov?: boolean;                     // first-person sway (default true)
 }
 
 export interface Item { id: string; name: string; icon: string; desc: string }

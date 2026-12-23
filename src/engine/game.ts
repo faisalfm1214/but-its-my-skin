@@ -1,4 +1,4 @@
-import type { Combo, Cond, Effect, Hotspot, Item, Rule, Scene, State } from './types';
+import type { Combo, Cond, Effect, Hotspot, Item, Nav, Rule, Scene, State } from './types';
 import type { UI } from './ui';
 import type { Sound } from './audio';
 
@@ -21,6 +21,8 @@ export class Game {
     this.state = NEW_STATE(startScene);
     ui.onHotspot = (h) => void this.tap(h);
     ui.onItem = (id) => void this.tapItem(id);
+    ui.onSense = (k) => void this.sense(k);
+    ui.onNav = (n) => void this.navigate(n);
     ui.renderer.check = (c) => this.check(c);
     ui.renderer.flashOn = () => this.state.flags.includes('light');
   }
@@ -78,7 +80,11 @@ export class Game {
     if (e.zoom) { this.sound.stinger(); await this.ui.zoom(...e.zoom); }
     if (e.wait) await new Promise((r) => setTimeout(r, e.wait));
     if (e.text) await this.ui.say(Array.isArray(e.text) ? e.text : [e.text]);
-    if (e.choose) { const i = await this.ui.choose(e.choose.map((o) => o.label)); await this.apply(e.choose[i].do); }
+    if (e.choose) {
+      const opts = e.choose.filter((o) => this.check(o.when));
+      const i = await this.ui.choose(opts.map((o) => o.label), opts.map((o) => Boolean(o.voice)));
+      await this.apply(opts[i].do);
+    }
     this.save();
     if (e.cut) await this.ui.cut(e.cut);
     if (e.end) { await this.theEnd(); return; }
@@ -87,21 +93,54 @@ export class Game {
     if (e.then) await this.apply(e.then);
   }
 
+  /** Use the nose or the ears. Each use leaks a little more of the other voice. */
+  private async sense(kind: 'smell' | 'listen'): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const f = this.state.flags, n = f.filter((x) => x.startsWith('sense#')).length + 1;
+      f.push(`sense#${n}`);
+      if (n >= 3 && !f.includes('voice')) f.push('voice');
+      if (n >= 6 && !f.includes('voice2')) f.push('voice2');
+      this.sound.sense(kind); this.ui.sensePulse(kind);
+      await new Promise((r) => setTimeout(r, 500));
+      const rules = this.scenes[this.state.scene][kind];
+      if (rules && rules.some((r) => this.check(r.when))) await this.run(rules);
+      else await this.ui.say([{ who: '*', text: kind === 'smell' ? 'Nothing. Only the air.' : 'Nothing. Only the quiet.' }]);
+    } finally { this.busy = false; this.refresh(); }
+  }
+
+  private async navigate(n: Nav): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      if (n.dir === 'left' || n.dir === 'right') {
+        await this.ui.turn(n.dir);
+        await this.enter(n.to, true, true);
+        await this.ui.turnIn();
+      } else {
+        this.sound.steps(4);
+        await this.enter(n.to);
+      }
+    } finally { this.busy = false; this.refresh(); }
+  }
+
   private visible(scene: Scene): Hotspot[] { return scene.hotspots.filter((h) => this.check(h.when)); }
 
   private refresh(): void {
     this.ui.showScene(this.scenes[this.state.scene], this.visible(this.scenes[this.state.scene]));
+    this.ui.showNav((this.scenes[this.state.scene].nav ?? []).filter((n) => this.check(n.when)));
     this.ui.renderInventory(this.state.inv.map((i) => this.items[i]), this.selected);
   }
 
-  private async enter(id: string, instant = false): Promise<void> {
+  private async enter(id: string, instant = false, quiet = false): Promise<void> {
     const first = this.ui.stage.querySelector('.prop') === null;
     if (!first && !instant) await this.ui.fade(true);
     this.state.scene = id; this.selected = null;
     const scene = this.scenes[id];
     this.refresh(); this.sound.ambience(scene.ambience);
     this.sound.tension(scene.tension ?? 0); this.sound.bats(scene.bats ?? false); this.sound.clicks(scene.clicks ?? 0);
-    if (instant) this.ui.resetZoom(); else await this.ui.fade(false);
+    if (quiet) { /* the caller animates the turn */ } else if (instant) this.ui.resetZoom(); else await this.ui.fade(false);
     this.save();
     await this.run(scene.onEnter);
   }

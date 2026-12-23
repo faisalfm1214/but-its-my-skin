@@ -1,4 +1,4 @@
-import type { Hotspot, Item, Line, Scene } from './types';
+import type { Hotspot, Item, Line, Nav, Scene } from './types';
 import { Renderer } from './render';
 
 const el = <T extends HTMLElement>(tag: string, cls = '', parent?: HTMLElement): T => {
@@ -26,6 +26,9 @@ export class UI {
   onHotspot: (h: Hotspot) => void = () => {};
   onItem: (id: string) => void = () => {};
   onMute: () => boolean = () => false;
+  onSense: (kind: 'smell' | 'listen') => void = () => {};
+  onNav: (n: Nav) => void = () => {};
+  private navEl!: HTMLElement;
 
   constructor(stage: HTMLElement) {
     this.stage = stage;
@@ -36,6 +39,7 @@ export class UI {
     this.flashEl = el('div', 'layer flash', this.root);
 
     this.caption = el('div', '', this.root); this.caption.id = 'caption';
+    this.navEl = el('div', 'nav', this.root);
     this.itemHint = el('div', '', this.root); this.itemHint.id = 'itemhint';
     this.inv = el('div', '', this.root); this.inv.id = 'inv';
 
@@ -50,6 +54,10 @@ export class UI {
     hint.addEventListener('click', () => this.props.querySelectorAll('.prop').forEach((p) => {
       p.classList.remove('pulse'); void (p as HTMLElement).offsetWidth; p.classList.add('pulse');
     }));
+    for (const [label, kind, tip] of [['Smell', 'smell', 'Smell'], ['Listen', 'listen', 'Listen']] as const) {
+      const b = el<HTMLButtonElement>('button', 'btn sensebtn', btns); b.textContent = label; b.title = tip;
+      b.addEventListener('click', () => this.onSense(kind));
+    }
     const mute = el<HTMLButtonElement>('button', 'btn', btns); mute.textContent = '🔊';
     mute.addEventListener('click', () => { mute.textContent = this.onMute() ? '🔇' : '🔊'; });
     const fs = el<HTMLButtonElement>('button', 'btn', btns); fs.textContent = '⛶';
@@ -77,6 +85,37 @@ export class UI {
     this.stage.style.width = `${w}px`;
     this.stage.style.height = `${(w * 9) / 16}px`;
     this.stage.style.setProperty('--u', `${w / 100}px`);
+  }
+
+  /** Edge arrows: turn or walk to a neighbouring view. */
+  showNav(navs: Nav[]): void {
+    this.navEl.replaceChildren();
+    const glyph = { left: '◀', right: '▶', forward: '▲', back: '▼' };
+    for (const n of navs) {
+      const b = el<HTMLButtonElement>('button', `navbtn ${n.dir}`, this.navEl);
+      b.textContent = glyph[n.dir]; b.title = n.label;
+      b.addEventListener('click', () => this.onNav(n));
+    }
+  }
+
+  /** A smell or sound takes over for a moment: the edges close in and tint. */
+  sensePulse(kind: 'smell' | 'listen'): void {
+    const o = el('div', `layer sense ${kind}`, this.root);
+    setTimeout(() => o.remove(), 1500);
+  }
+
+  /** Turning the head: the view slides away and the next one slides in. */
+  async turn(dir: 'left' | 'right'): Promise<void> {
+    const sign = dir === 'left' ? 1 : -1;
+    this.root.style.transition = 'transform .28s ease-in, opacity .28s'; this.root.style.transform = `translateX(${sign * 14}%)`; this.root.style.opacity = '0';
+    await new Promise((r) => setTimeout(r, 300));
+    this.root.style.transition = 'none'; this.root.style.transform = `translateX(${-sign * 14}%)`;
+    void this.root.offsetWidth;
+  }
+
+  async turnIn(): Promise<void> {
+    this.root.style.transition = 'transform .3s ease-out, opacity .3s'; this.root.style.transform = 'none'; this.root.style.opacity = '1';
+    await new Promise((r) => setTimeout(r, 320));
   }
 
   showScene(scene: Scene, visible: Hotspot[]): void {
@@ -109,12 +148,13 @@ export class UI {
     this.textbox.classList.add('on');
     for (const line of lines) {
       const rawWho = typeof line === 'string' ? '' : line.who;
-      const thought = rawWho === '*', who = thought ? '' : rawWho;
+      const thought = rawWho === '*', other = rawWho === '!', who = thought || other ? '' : rawWho;
       const full = typeof line === 'string' ? line : line.text;
       this.nameTag.textContent = who;
       this.nameTag.style.display = who ? 'block' : 'none';
       this.textbox.classList.toggle('speech', Boolean(who));
       this.textbox.classList.toggle('thought', thought);
+      this.textbox.classList.toggle('other', other);
       await new Promise<void>((done) => {
         this.body.textContent = ''; this.more.style.visibility = 'hidden';
         let i = 0;
@@ -127,15 +167,15 @@ export class UI {
         };
       });
     }
-    this.textbox.classList.remove('on', 'thought');
+    this.textbox.classList.remove('on', 'thought', 'other');
   }
 
   /** The player picks one of several replies. Resolves with the index. */
-  choose(labels: string[]): Promise<number> {
+  choose(labels: string[], voices: boolean[] = []): Promise<number> {
     return new Promise((resolve) => {
       const box = el('div', 'choices', this.root);
       labels.forEach((label, i) => {
-        const b = el<HTMLButtonElement>('button', 'choice', box); b.textContent = label;
+        const b = el<HTMLButtonElement>('button', voices[i] ? 'choice voice' : 'choice', box); b.textContent = label;
         b.addEventListener('click', () => { box.remove(); resolve(i); });
       });
     });

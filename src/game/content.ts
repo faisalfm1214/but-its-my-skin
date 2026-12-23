@@ -1,5 +1,5 @@
 import type { Combo, Item, Scene, Shape } from '../engine/types';
-import { D, M, prologueCombos, prologueItems, prologueScenes, think, you } from './prologue';
+import { D, M, other, prologueCombos, prologueItems, prologueScenes, sense, think, you } from './prologue';
 
 /**
  * The game's story and scenes. See STORY.md for the premise and the hard rules:
@@ -34,8 +34,19 @@ export const scenes: Record<string, Scene> = {
     sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
     ambient: 'rgba(2,3,8,0.04)', fog: 0, clicks: 0,
     layers: [{ src: 'own/5_campsite.png' }],
+    nav: [{ dir: 'forward', label: 'Walk away from the fire', to: 'camp_away', when: { notFlags: ['wandered'] } }],
     shapes: [],
     lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
+    smell: sense(
+      ['Woodsmoke, pine, cold water. Rain, a day away. And somewhere past the ridge, a deer.', think('I just know. Doesn\u2019t everybody?')],
+      ['Rain. The deer, past the ridge, three hundred paces, downwind.', other('it has not heard you.'), think('That is a strange thing to know.')],
+      ['The deer is dying. Something got it hours ago. The smell is rich and sweet.', other('fresh.'), think('Why would I think that?')],
+    ),
+    listen: sense(
+      ['Crickets. The creek, far off. Marcus\u2019s watch, ticking against his wrist.', think('Funny how loud a watch is out here.')],
+      ['The creek. The watch. Marcus\u2019s pulse, slow and sleepy.', other('slow. easy.')],
+      ['A branch breaks out in the dark. Then another. Something is circling the camp.', other('not circling. waiting.'), think('Just an animal. Just an animal.')],
+    ),
     onEnter: [
       {
         when: { notFlags: ['campIntro'] },
@@ -81,11 +92,6 @@ export const scenes: Record<string, Scene> = {
         onTap: [{ do: { text: ['The fire pops and settles. It feels good on your face.', 'Marcus is telling a story. Dani is correcting it.'] } }],
       },
       {
-        id: 'away', label: 'The dark between the trees', rect: [88, 36, 11, 46],
-        when: { notFlags: ['wandered'] },
-        onTap: [{ do: { text: [you('Be right back. Need some air.'), M('Do not get eaten by a bear.')], goto: 'camp_away' } }],
-      },
-      {
         id: 'tent', label: 'Tent', rect: [5, 50, 27, 40],
         onTap: [
           { when: { notFlags: ['wandered'] }, do: { text: 'Not tired yet. The fire is too good.' } },
@@ -120,11 +126,24 @@ export const scenes: Record<string, Scene> = {
     sky: ['#070b18', '#1d2c44'], ground: ['#17231c', '#050806'], horizon: 55,
     ambient: 'rgba(2,3,8,0.04)', fog: 0, clicks: 0.2,
     layers: [{ src: 'own/5_watching_the_camp.png' }],
+    nav: [{ dir: 'back', label: 'Back to the fire', to: 'camp' }],
     shapes: [...eyes(266, 116), ...eyes(150, 84), ...eyes(214, 92)],
     lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
+    smell: sense(
+      ['Wet leaves, cold stone. Behind you, the fire smells like people.'],
+      ['The woods smell enormous. The camp, behind you, smells like warm bread.', other('go back.')],
+      ['Every animal on the ridge. And two warm people by a fire, very small.', other('small.'), think('No.')],
+    ),
+    listen: sense(
+      ['The fire, small and far. Marcus laughing at something.'],
+      ['Their voices carry too well. You can hear Dani\u2019s breathing from here.', think('Sound carries over water. There is a creek.')],
+      ['Eyes in the trees, blinking, soft. A tiny click, then silence.', other('shh.')],
+    ),
     onEnter: [{
       when: { notFlags: ['awayIntro'] },
-      do: { set: ['awayIntro'], text: [
+      do: { set: ['awayIntro', 'wandered'], text: [
+        you('Be right back. Need some air.'),
+        M('Do not get eaten by a bear.'),
         'The fire looks small from here. The woods look very large.',
         'Quiet. The way a held breath is quiet.',
       ] },
@@ -136,7 +155,7 @@ export const scenes: Record<string, Scene> = {
       },
       {
         id: 'back', label: 'Back to the fire', rect: [53, 68, 10, 22],
-        onTap: [{ do: { set: ['wandered'], text: ['You walk back toward the light. The lights in the trees go out one by one as you leave.'], goto: 'camp' } }],
+        onTap: [{ do: { text: ['You walk back toward the light. The lights in the trees go out one by one as you leave.'], goto: 'camp' } }],
       },
     ],
   },
@@ -149,6 +168,16 @@ export const scenes: Record<string, Scene> = {
     layers: [{ src: 'own/6_forest_trail.png' }],
     shapes: [],
     lights: [],
+    smell: sense(
+      ['Damp earth and moss. To the right, something warm and old, like the memory of a smell.', think('I must have been here as a kid.')],
+      ['Moss. Pine. To the right, the smell grows: stone, wet, close. Home.', other('this way.')],
+      ['The right path smells like a name you forgot.', other('you know this path.'), think('Lucky guess. It is just a feeling.')],
+    ),
+    listen: sense(
+      ['Birdsong. Marcus\u2019s boots behind you, Dani\u2019s a little further back.'],
+      ['Boots. Breath. Somewhere ahead and to the right, a faint wet tick.', think('A cricket. A drip.')],
+      ['The woods go silent around you, the way they do around a predator.', other('they know.'), think('That is a normal thing woods do.')],
+    ),
     onEnter: [{
       when: { notFlags: ['trailIntro'] },
       do: { set: ['trailIntro'], text: [
@@ -185,6 +214,16 @@ export const scenes: Record<string, Scene> = {
     layers: [{ src: 'own/7_cave_entrance.png' }],
     shapes: [],
     lights: [],
+    smell: sense(
+      ['Wet stone, old bats. It smells like home.', think('Like home would, if home were damp.')],
+      ['Wet stone. Home. Warm, underneath, as if something has been sleeping here.', other('come in.')],
+      ['Home. Close. Warm. Waiting.', other('you are home.'), think('Do not be silly. Caves are not homes.')],
+    ),
+    listen: sense(
+      ['Dripping. Very faint clicking, deep in the rock.', think('Water on stone.')],
+      ['Dripping. The clicking, steady now, deeper in.', other('answer it.')],
+      ['The clicking is a voice. It is calling for you.', other('answer.'), think('It is the water. It is the water.')],
+    ),
     onEnter: [{
       when: { notFlags: ['entranceIntro'] },
       do: { set: ['entranceIntro'], text: [
@@ -219,6 +258,16 @@ export const scenes: Record<string, Scene> = {
     batSprites: [[70, 42, 2, 0], [228, 30, 2, 1], [118, 74, 1, 1], [198, 58, 1, 0], [213, 82, 1, 1], [160, 44, 1, 0], [146, 100, 1, 0], [178, 70, 1, 1]],
     shapes: [],
     lights: [{ x: 55.6, y: 51, r: 34, color: '#ff7828', i: 0.35, kind: 'fire' }],
+    smell: sense(
+      ['Guano, wet rock, and a fainter note: old blood.', think('Animal. Just an animal.')],
+      ['Wet rock. Blood, old and dry. Marcus, warm beside you.', other('warm.')],
+      ['Marcus is the only warm thing in the cave.', other('so warm.'), think('Stay close to him. Keep him safe.')],
+    ),
+    listen: sense(
+      ['Chirping, dripping, Marcus\u2019s breath. The clicking is closer now.'],
+      ['The clicking, right behind your ear. Marcus\u2019s heart, loud as a drum.', other('there it is.')],
+      ['Marcus\u2019s heartbeat fills the cave. The clicking keeps time with it.', other('closer.')],
+    ),
     onEnter: [{
       when: { notFlags: ['caveIntro'] },
       do: { set: ['caveIntro'], text: [
@@ -339,6 +388,16 @@ export const scenes: Record<string, Scene> = {
     layers: [{ src: 'own/9_something_got_out.png' }],
     shapes: [],
     lights: [],
+    smell: sense(
+      ['Cold air, moss, and the blood trail, strong and sweet.', think('It went out this way. I have to follow it.')],
+      ['The blood is Marcus\u2019s. You would know it anywhere.', other('know it?'), think('From the first aid kit. From scraped knees. Yes.')],
+      ['The trail starts under your own feet. It smells like you.', other('it is you.'), think('No. It dragged itself out. Right past me.')],
+    ),
+    listen: sense(
+      ['Wind in the pines. Far off, a woman\u2019s voice, shaking. Dani.'],
+      ['Dani, on the trail below, calling a name. Marcus\u2019s. Then yours.', think('She is looking for us.')],
+      ['Dani\u2019s heart, fast and small, somewhere down the hill.', other('hungry.'), think('No. I have to protect her.')],
+    ),
     onEnter: [{
       when: { notFlags: ['outIntro'] },
       do: { set: ['outIntro'], text: [
@@ -416,6 +475,7 @@ export const scenes: Record<string, Scene> = {
           { label: '"They threw us out at dawn."', do: { text: [you('They threw us out at dawn.')] } },
           { label: '"We watched the sun come up."', do: { text: [you('We watched the sun come up.')] } },
           { label: '"It was perfect. I would not change a thing."', do: { text: [you('It was perfect. I would not change a thing.')] } },
+          { label: '(say nothing. look at her.)', voice: true, when: { flags: ['voice'] }, do: { text: ['You say nothing. You just look at her.', D('Why are you looking at me like that?'), you('Like what?')] } },
         ],
         then: {
           text: [

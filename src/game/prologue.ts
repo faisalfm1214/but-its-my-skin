@@ -1,4 +1,4 @@
-import type { Combo, Effect, Hotspot, Item, Layer, Rule, Scene } from '../engine/types';
+import type { Combo, Effect, Hotspot, Item, Layer, Line, Rule, Scene } from '../engine/types';
 
 /** Scenes 1-4 (see STORY.md): the couch, packing, the drive, and the thing on the road. */
 
@@ -7,6 +7,15 @@ export const D = (text: string) => ({ who: 'DANI', text });
 export const you = (text: string) => ({ who: 'YOU', text });
 /** An inner thought. Sincere: he is never knowingly lying. */
 export const think = (text: string) => ({ who: '*', text });
+/** The other voice: cold, clipped, lowercase. He never knows it is not his own. */
+export const other = (text: string) => ({ who: '!', text });
+
+/** What the nose or ears pick up. Three tiers: the more the player has sensed, the more the other voice leaks in. */
+export const sense = (calm: Line[], uneasy: Line[], slipping: Line[]): Rule[] => [
+  { when: { flags: ['voice2'] }, do: { text: slipping } },
+  { when: { flags: ['voice'] }, do: { text: uneasy } },
+  { do: { text: calm } },
+];
 
 // ───────── items ─────────
 export const prologueItems: Record<string, Item> = {
@@ -107,6 +116,14 @@ const daniTalk: Effect = {
       think('It tastes better than I remember.'),
       D('See? Told you. Chocolate bits.'),
     ] } },
+    { label: 'Take the whole bag', voice: true, when: { flags: ['voice'] }, do: { set: ['ateSnack'], text: [
+      you('Actually, can I just\u2014'),
+      'You eat half the bag before you notice.',
+      think('It tastes better than I remember.'),
+      other('more.'),
+      D('Whoa. Hungry much?'),
+      M('Leave some for the rest of us.'),
+    ] } },
     { label: 'Save it for later', do: { text: [
       you('Later. Car makes me queasy.'),
       'You slip the bag into your jacket pocket.',
@@ -143,6 +160,16 @@ export const prologueScenes: Record<string, Scene> = {
     layers: [{ src: 'own/1_the_house.png' }],
     shapes: [],
     lights: [{ x: 52, y: 64, r: 30, color: '#ff8a30', i: 0.5, kind: 'fire' }],
+    smell: sense(
+      ['Woodsmoke. Cold pizza. Marcus\u2019s cologne, Dani\u2019s coconut shampoo.', think('Everyone knows what their friends smell like. Right?')],
+      ['Woodsmoke. Pizza. And under the cologne, something warm and salty.', other('warm.'), think('Funny. I am hungry for the first time in a while.')],
+      ['Two people, close. Skin, salt, blood moving under it.', other('so close.'), think('Stop it. They are my friends.')],
+    ),
+    listen: sense(
+      ['The fire popping. Marcus tapping his foot. Dani breathing a little fast.', think('People notice things like that. They do.')],
+      ['The fire. Marcus\u2019s foot. Dani\u2019s breath, quick and shallow.', other('fast. like a small animal.')],
+      ['Two heartbeats. One quick, one steady.', other('listen to them.'), think('I should not be able to hear that.')],
+    ),
     onEnter: [{
       when: { notFlags: ['talked'] },
       do: {
@@ -198,12 +225,23 @@ export const prologueScenes: Record<string, Scene> = {
     layers: [{ src: 'own/2_pack_for_the_trip.png' }, ...packLayers],
     shapes: [],
     lights: [{ x: 83, y: 52, r: 20, color: '#ffc070', i: 0.35 }],
+    smell: sense(
+      ['Dust. Laundry soap. The ghost of yesterday\u2019s coffee.'],
+      ['Dust. Soap. And three houses down, a dog on a chain, hungry.', other('hungry.')],
+      ['The whole street. Every dog, every cat, every person behind a wall.', other('so much of it.'), think('I need to stop doing that.')],
+    ),
+    listen: sense(
+      ['A lawn mower somewhere. The fridge humming downstairs.'],
+      ['The fridge. A lawn mower. Someone\u2019s heartbeat in the next apartment.', think('Thin walls.')],
+      ['Everything, all at once. Every pulse in the building.', other('count them.')],
+    ),
     onEnter: [{
       when: { notFlags: ['packIntro'] },
       do: { set: ['packIntro'], text: [
         'Saturday. Marcus will be here soon.',
         'Two nights in the woods fit in one bag. Mostly.',
         'Gear is scattered across the bedroom. Tap each thing to pack it.',
+        'You can also pay closer attention: the Smell and Listen buttons on the right.',
       ] },
     }],
     hotspots: [
@@ -237,6 +275,16 @@ export const prologueScenes: Record<string, Scene> = {
     ],
     shapes: [],
     lights: [],
+    smell: sense(
+      ['Warm leather, pine air freshener, Dani\u2019s strawberry gum.'],
+      ['Leather, pine, strawberry. And Marcus\u2019s neck, warm, a pulse in it.', other('warm.'), think('Why am I smelling his neck?')],
+      ['The two of them, front seat, so close. The car is small and they are very warm.', other('mm.'), think('Eyes on the road. Eyes on the road.')],
+    ),
+    listen: sense(
+      ['The engine. The tyres. The radio, low and warm.'],
+      ['The engine, the radio. Dani\u2019s pulse, a little quick.', think('She must be excited.')],
+      ['Tyres, engine, two heartbeats, one right behind each ear.', other('listen.')],
+    ),
     onEnter: [{
       when: { notFlags: ['carIntro'] },
       do: { set: ['carIntro'], text: [

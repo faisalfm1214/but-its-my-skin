@@ -213,6 +213,7 @@ export class Renderer {
     return null;
   }
 
+  private camX = 0; private camY = 0;
   private animStart = new Map<Layer, number>();
 
   /** A one-shot flipbook (e.g. something crossing the road). Frames preload even while it is idle. */
@@ -273,10 +274,20 @@ export class Renderer {
         c.fillStyle = `rgba(220,230,255,${0.35 + 0.35 * Math.sin(t * 1.5 + ph)})`; c.fillRect(x, y, 1, 1);
       }
     }
+    // first-person camera: the view leans toward where you look and breathes slowly
+    const pov = s.pov !== false;
+    this.camX += ((0.5 - this.ptr.x) * 6 - this.camX) * 0.06;
+    this.camY += ((0.5 - this.ptr.y) * 3.5 - this.camY) * 0.06;
+    c.save();
+    if (pov) {
+      c.translate(W / 2, H / 2); c.scale(1.05, 1.05);
+      c.translate(-W / 2 + Math.round(this.camX), -H / 2 + Math.round(this.camY + Math.sin(t * 1.5) * 0.8));
+    }
     for (const l of s.layers ?? []) {
       if (l.frames) this.drawAnim(l, t);
       else if (this.check(l.when)) this.drawLayer(l, t);
     }
+    c.restore();
     if (s.road) this.drawRoad(s.road, t);
     this.drawShapes(s);
     if (s.flies) this.drawFlies(s.flies, t);
