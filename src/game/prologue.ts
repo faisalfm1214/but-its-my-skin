@@ -210,7 +210,7 @@ export const prologueScenes: Record<string, Scene> = {
             D('Your car makes that noise.'),
             M('It is a charming noise.'),
           ],
-          then: { set: ['talked'], card: 'Saturday', goto: 'house' },
+          then: { set: ['talked'], give: 'flashlight', then: { give: 'map', card: 'Saturday, 3:12 PM', goto: 'car' } },
         },
       },
     }],
@@ -291,6 +291,7 @@ export const prologueScenes: Record<string, Scene> = {
         'You climb in the back, in the middle, where you can see everything.',
         'Marcus drives. Dani has already claimed the passenger seat and the snacks.',
         'The road narrows. The trees close in.',
+        'You can pay closer attention: the Smell and Listen buttons on the right.',
       ] },
     }],
     hotspots: [

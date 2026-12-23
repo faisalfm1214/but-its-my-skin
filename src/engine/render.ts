@@ -275,7 +275,7 @@ export class Renderer {
       }
     }
     // first-person camera: the view leans toward where you look and breathes slowly
-    const pov = s.pov !== false;
+    const pov = s.pov === true;   // off by default: the sway just read as screen shake
     this.camX += ((0.5 - this.ptr.x) * 6 - this.camX) * 0.06;
     this.camY += ((0.5 - this.ptr.y) * 3.5 - this.camY) * 0.06;
     c.save();

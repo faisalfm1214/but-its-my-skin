@@ -113,7 +113,7 @@ export interface Scene {
   nav?: Nav[];
   smell?: Rule[];                    // what he notices when the player uses the nose
   listen?: Rule[];                   // ...and the ears
-  pov?: boolean;                     // first-person sway (default true)
+  pov?: boolean;                     // first-person sway (default off)
 }
 
 export interface Item { id: string; name: string; icon: string; desc: string }
