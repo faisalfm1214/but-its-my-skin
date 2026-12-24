@@ -145,6 +145,7 @@ export class Renderer {
       if (w.cam.live && !this.glide) { this.cam.position.set(...w.cam.pos); if (this.cam.fov !== w.cam.fov) { this.cam.fov = w.cam.fov ?? 60; this.cam.updateProjectionMatrix(); } }
       this.cam.lookAt(...w.cam.look);
     }
+    if (w.fp) { w.fp.position.copy(this.cam.position); w.fp.quaternion.copy(this.cam.quaternion); }
     this.cam.updateMatrixWorld();
 
     // flashlight: from the camera, toward whatever the pointer is over

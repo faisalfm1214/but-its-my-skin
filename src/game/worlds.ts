@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
-  DANI, MARCUS, box, campfire, clawPrint, decal, eyesPair, forest, glow, ground, lam,
-  marcusModel, glbModel, daniModel, creatureModel, handsModel, photoTex, groundShadow, wallClock, bulb, backpack, signpost, bones, mushrooms, scratches, person, place, rng, rockTex, stars, tex,
+  DANI, MARCUS, bloodSplat, box, campfire, clawPrint, decal, eyesPair, forest, glow, ground, lam,
+  marcusModel, glbModel, daniModel, creatureModel, fpHands, photoTex, groundShadow, wallClock, bulb, backpack, signpost, bones, mushrooms, scratches, person, place, rng, rockTex, stars, tex,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
@@ -18,6 +18,8 @@ export interface WorldDef {
   torchDim?: number;                           // beam strength before the flashlight is on (default 1.2)
   shadows?: boolean;
   speakers?: Record<string, { pos: [number, number, number]; look: [number, number, number]; fov?: number }>;   // cut to a close-up when this character talks
+  /** first-person arms: kept glued to the camera by the renderer */
+  fp?: THREE.Object3D;
   update?: (t: number, dt: number, check: (c?: Cond) => boolean) => void;
 }
 export type WorldBuilder = () => WorldDef;
@@ -34,7 +36,7 @@ const livingroom: WorldBuilder = () => {
   root.add(new THREE.AmbientLight(0xffd9b0, 1.0));
   root.add(glbModel('house/house.glb', { gain: 1.8, hide: (n) => n.startsWith('flame') }));
   const fire = campfire(); fire.group.position.set(3.0, 0.1, -0.6); fire.group.scale.setScalar(0.7); root.add(fire.group);
-  const m = person(MARCUS, { sit: true }); m.position.set(-0.55, 0.1, -2.55); root.add(m);
+  const m = Object.assign(marcusModel({ sit: true }), { head: new THREE.Group(), armL: new THREE.Group(), armR: new THREE.Group() }) as ReturnType<typeof person>; m.position.set(-0.55, 0.1, -2.55); root.add(m);
   const d = daniModel({ sit: true }); d.position.set(0.55, 0.08, -2.55); root.add(d);
   const clk = wallClock(2.3, 2.1, -2.94); root.add(clk.group);
   const hang = bulb(0, 2.5, -0.8); hang.group.children.forEach((c) => { if (!(c as THREE.Light).isLight) c.visible = false; }); root.add(hang.group);
@@ -51,6 +53,27 @@ const livingroom: WorldBuilder = () => {
     speakers: { MARCUS: { pos: [-0.05, 1.12, -0.7], look: [-0.55, 1.1, -2.55], fov: 30 }, DANI: { pos: [1.15, 1.12, -0.65], look: [0.55, 1.1, -2.55], fov: 30 } },
     cam: { pos: [0, 1.15, 2.2], look: [0, 0.95, -1.3], fov: 52, yaw: 0.6, pitch: 0.3 },
     update: (t) => { fire.update(t); hang.light.intensity = 16 + Math.sin(t * 1.3) * 0.6; clk.hand.rotation.z = -t * 0.9; key.intensity = 5 * (2 + Math.sin(t * 15) * 0.4); m.head.rotation.y = Math.sin(t * 0.5) * 0.12; d.head.rotation.y = Math.sin(t * 0.43 + 1) * 0.12; },
+  };
+};
+
+// ───────── 2. packing: the bedroom ─────────
+const house: WorldBuilder = () => {
+  const root = new THREE.Group();
+  root.add(new THREE.AmbientLight(0xc8c4d8, 0.6));
+  const gear = new Map<string, THREE.Object3D>();
+  root.add(glbModel('bedroom/bedroom.glb', { gain: 1.0, onLoad: (m) => m.traverse((c) => { if (c.name.startsWith('pack_') && c.name !== 'pack_body') gear.set(c.name.slice(5), c); }) }));
+  const lamp = new THREE.PointLight(0xffb060, 1.6, 5, 1.5); lamp.position.set(1.6, 1.2, -2.0); root.add(lamp);
+  const day = new THREE.PointLight(0x9ab0d8, 1.6, 8, 1.5); day.position.set(-0.15, 1.8, -2.1); root.add(day);
+  const fill = new THREE.PointLight(0xd8c8c0, 1.0, 9, 1.5); fill.position.set(0, 2.3, 0.6); root.add(fill);
+  return {
+    root, lift: 0.6, bg: 0x10121c, shadows: false,
+    cam: { pos: [0, 1.6, 2.2], look: [0, 0.55, -1.4], fov: 55, yaw: 0.45, pitch: 0.25 },
+    hot: {
+      flashlight: [1.05, 0.83, -2.2, 0.2], map: [-1.45, 0.6, -1.87, 0.28], first_aid_kit: [-1.12, 0.14, -1.05, 0.24],
+      rope: [-0.62, 0.08, -0.72, 0.22], water_bottle: [1.42, 0.95, -2.14, 0.14], matches: [0.7, 0.06, -0.8, 0.2],
+      sleeping_bag: [1.25, 0.18, -1.15, 0.34], backpack: [0.05, 0.3, -1.2, 0.3], door: [2.35, 1.1, -2.7, 0.5],
+    },
+    update: (_t, _dt, check) => { gear.forEach((o, id) => { o.visible = !check({ flags: [`packed_${id}`] }); }); },
   };
 };
 
@@ -72,32 +95,11 @@ const car: WorldBuilder = () => {
   for (let i = 0; i < N; i++) pts.push({ x: (r() < 0.5 ? -1 : 1) * (3.9 + r() * 8), z: -r() * 90 });
   trees.add(trunk, crown); root.add(trees);
   const dm = new THREE.Object3D();
-  // back seat, middle: a short cabin. Two heads at the edges, the dash and the windshield ahead.
-  const seat = lam(0x3a4050), dark = lam(0x20232c), trim = lam(0x15171d), lining = lam(0x4a4c56);
-  for (const x of [-0.5, 0.5]) root.add(box(0.5, 0.6, 0.14, seat, x, 0.65, -0.05), box(0.28, 0.2, 0.1, seat, x, 1.04, -0.05));
+  // the cabin is the baked Blender car: seats, dash, console, doors, pillars, headliner
+  root.add(glbModel('car/car.glb', { gain: 1.05, hide: (n) => n === 'freshener' || n === 'freshener_cord' }));
   const m = person(MARCUS, { sit: true }); m.position.set(-0.5, 0.12, -0.4); m.rotation.y = Math.PI; root.add(m);
   const d = person(DANI, { sit: true }); d.position.set(0.5, 0.12, -0.4); d.rotation.y = Math.PI; root.add(d);
   m.armL.rotation.x = -1.2; m.armR.rotation.x = -1.2;
-  root.add(box(1.8, 0.08, 3.3, dark, 0, 0.3, 0));                                                      // floor
-  root.add(box(0.3, 0.32, 1.2, dark, 0, 0.46, -0.65));                                                 // centre console between the seats
-  for (const sx of [-1, 1]) {
-    root.add(box(0.08, 0.75, 3.2, dark, sx * 0.9, 0.42, -0.05));                                       // door panel
-    root.add(box(0.1, 0.1, 3.2, trim, sx * 0.9, 1.78, -0.05));                                         // top rail
-    const ap = box(0.1, 1.0, 0.14, trim, sx * 0.86, 1.28, -1.4); ap.rotation.x = -0.35; root.add(ap);  // A pillar, raked
-    root.add(box(0.1, 1.0, 0.16, trim, sx * 0.9, 1.28, 0.1));                                          // B pillar
-    root.add(box(0.1, 1.0, 0.2, trim, sx * 0.9, 1.28, 1.5));                                           // C pillar
-    root.add(box(0.12, 0.05, 0.4, lam(0x555a66), sx * 0.86, 0.82, 0.6));                               // door handle
-    root.add(box(0.5, 0.04, 0.3, lining, sx * 0.4, 1.76, -1.15));                                      // sun visor
-  }
-  root.add(box(1.9, 0.06, 3.2, lining, 0, 1.84, -0.05), box(0.3, 0.04, 0.2, glow(0xd8d0b0), 0, 1.8, -0.35)); // headliner and dome light
-  root.add(box(1.8, 0.1, 0.1, trim, 0, 1.78, -1.62));                                                  // top of windshield
-  root.add(box(1.7, 0.55, 0.3, seat, 0, 0.62, 1.2), box(1.7, 0.18, 0.7, seat, 0, 0.42, 0.9));          // rear bench behind the camera
-  root.add(box(1.8, 0.5, 0.06, dark, 0, 1.3, 1.7));                                                    // rear window frame
-  root.add(box(1.8, 0.42, 0.6, dark, 0, 0.58, -1.4));                                                  // dash
-  root.add(box(0.4, 0.14, 0.04, lam(0x3a3c44), -0.5, 0.9, -1.12));                                     // instrument hood
-  root.add(box(0.5, 0.12, 0.2, glow(0x4a8a70), 0, 0.82, -1.08), box(0.04, 0.04, 0.04, glow(0x40a0ff), -0.7, 0.8, -1.08), box(0.04, 0.04, 0.04, glow(0xff9030), 0.7, 0.8, -1.08));
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 16), dark); wheel.position.set(-0.5, 0.98, -0.95); wheel.rotation.x = -0.9; root.add(wheel);
-  root.add(box(0.5, 0.14, 0.05, glow(0x020203), 0, 1.62, -1.55));                                      // the rearview mirror: dark, always
   const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.5, 0.5, 1); head.position.set(0, 0.7, -1.5); head.target.position.set(0, -0.2, -16); root.add(head, head.target);
   const dash = new THREE.PointLight(0x40a0ff, 0.5, 3); dash.position.set(0, 0.9, -1.0); root.add(dash);
   const fresh = box(0.08, 0.14, 0.01, lam(0x2a8a3a), 0.3, 1.5, -1.58); root.add(fresh);          // pine air freshener
@@ -214,9 +216,10 @@ const wetHands: WorldBuilder = () => {
   const lump = new THREE.Mesh(new THREE.SphereGeometry(0.8, 7, 5), lam(0x050505)); lump.scale.set(1.6, 0.35, 0.7); lump.position.set(-1.5, 0.15, -3.6); lump.rotation.y = 0.5; root.add(lump);
   root.add(box(0.2, 0.12, 0.45, lam(0x0a0806), -0.55, 0.08, -3.25));                     // a boot, maybe
   place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
-  const h = handsModel({ bloody: true }); h.position.set(0, 0.25, -0.45); h.rotation.x = -0.15; root.add(h);
+  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.3, down: 0.5, pitch: 0.55, size: 1.25 }); root.add(fp);
   const fill = new THREE.PointLight(0x7a8aa0, 1.0, 5); fill.position.set(0, 1.2, 0.3); root.add(fill);
   return {
+    fp,
     root, lift: 0.55, bg: 0x0a1214, fog: [0x0a1214, 0.07],
     cam: { pos: [0, 0.75, 0.6], look: [-0.3, 0.1, -2.6], fov: 62, yaw: 0.35, pitch: 0.25 },
     hot: { hands: [0, 0.2, -0.55, 0.45], light: [0.7, 0.07, -1.0, 0.25], marcus: [-1.3, 0.3, -2.8, 1.1] },
@@ -327,17 +330,24 @@ const daniFights: WorldBuilder = () => {
 const daniAfter: WorldBuilder = () => {
   const { root } = shoreBase();
   // Dani, held across our arms: laid on her back, head tipped, one arm hanging
-  const dead = new THREE.Group(); dead.position.set(0, 0.55, -1.25); dead.rotation.y = Math.PI / 2; root.add(dead);
+  const dead = new THREE.Group(); dead.position.set(0.6, 0.62, -0.8); dead.rotation.y = Math.PI / 2; root.add(dead);
   const dd = daniModel({ limp: true }); dd.rotation.x = -Math.PI / 2; dd.position.z = 0.95; dead.add(dd);
-  const hh = handsModel({ bloody: true }); hh.position.set(-0.35, 0.74, -0.95); hh.rotation.x = -Math.PI / 2 + 0.15; hh.scale.setScalar(1.15); root.add(hh);   // our hands, under her shoulders
+  // we are on all fours over her: our arms come in from the bottom corners and plant their hands in the sand
+  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.35, down: 0.5, pitch: 0.55, size: 1.25 }); root.add(fp);
+  // blood: a pool she lies in, a drag toward us, spatter, and what is left of her
+  const pool = (g: CanvasRenderingContext2D, w: number, h: number): void => { const r = rng(9); g.fillStyle = '#3a0606'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.46, h * 0.4, 0, 0, 6.3); g.fill(); for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(w / 2 + (r() - 0.5) * w * 0.8, h / 2 + (r() - 0.5) * h * 0.7, 2 + r() * 5, 2 + r() * 4, r() * 3, 0, 6.3); g.fill(); } g.fillStyle = '#5a0a0a'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.28, h * 0.24, 0, 0, 6.3); g.fill(); };
+  const smear = (g: CanvasRenderingContext2D, w: number, h: number): void => { g.fillStyle = '#4a0808'; g.fillRect(w * 0.3, 0, w * 0.4, h); g.fillStyle = '#6a0c0c'; g.fillRect(w * 0.42, 0, w * 0.12, h); };
+  root.add(decal(1.7, 1.2, pool, 0.2, 0.47, -0.8, 0.2), decal(0.35, 0.9, smear, 0.4, 0.472, -0.1, 0.1), decal(0.7, 0.7, bloodSplat, 1.1, 0.472, -0.5, 0.5));
+
   const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), -0.9, 0.05, -1.2); fl.rotation.y = 1.0; root.add(fl);
   const beam = new THREE.SpotLight(0xfff0c8, 7, 12, 0.3, 0.5, 1); beam.position.set(-0.9, 0.1, -1.2); beam.target.position.set(-6, 0.3, -9); root.add(beam, beam.target);
   const warm = new THREE.PointLight(0xfff0c8, 1.2, 4); warm.position.set(-0.9, 0.4, -1.3); root.add(warm);
   const dl = new THREE.PointLight(0x9fb4d8, 2.4, 8); dl.position.set(0.3, 2, -1.2); root.add(dl);
   return {
+    fp,
     root, lift: 0.9, bg: 0x16243c, fog: [0x16243c, 0.06], hot: {},
-    cam: { pos: [0.0, 1.25, 0.0], look: [0.0, 0.3, -1.3], fov: 56, yaw: 0.3, pitch: 0.1 },
-    update: (t) => { fl.rotation.y = 1.0 + Math.sin(t * 0.4) * 0.03; beam.target.position.x = -6 + Math.sin(t * 0.4) * 0.3; },
+    cam: { live: true, pos: [0.3, 0.95, 0.1], look: [0.35, 0.55, -0.8], fov: 62, yaw: 0.3, pitch: 0.1 },
+    update: (t) => {  fl.rotation.y = 1.0 + Math.sin(t * 0.4) * 0.03; beam.target.position.x = -6 + Math.sin(t * 0.4) * 0.3; },
   };
 };
 
@@ -380,6 +390,6 @@ const lake: WorldBuilder = () => {
 const voidWorld: WorldBuilder = () => ({ root: new THREE.Group(), bg: 0x000000, hot: {}, cam: { pos: [0, 1.6, 0], look: [0, 1.6, -1] } });
 
 export const worlds: Record<string, WorldBuilder> = {
-  livingroom, car, camp: campWorld(false), camp_away: campWorld(true), trail, cave_entrance: caveEntrance, cave,
+  livingroom, house, car, camp: campWorld(false), camp_away: campWorld(true), trail, cave_entrance: caveEntrance, cave,
   wet_hands: wetHands, body, cave_out: caveOut, flee, dani_sees: daniSees, dani_fights: daniFights, dani_after: daniAfter, lake, void: voidWorld,
 };

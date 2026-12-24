@@ -355,8 +355,9 @@ function loadModel(name: string): Promise<THREE.Object3D> {
 // ───────── Marcus, the painted model (original, 512px atlas, linear filtered) ─────────
 let marcusLoad: Promise<THREE.Object3D> | null = null;
 /** A holder that fills with the painted Marcus once the file arrives. Faces +z, feet on the ground. */
-export function marcusModel(): THREE.Group {
+export function marcusModel(o: { sit?: boolean } = {}): THREE.Group {
   const holder = new THREE.Group();
+  if (o.sit) { holder.add(glbModel('marcus/marcus_sit.glb', { gain: 1.3 })); return holder; }
   marcusLoad ??= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/marcus/marcus.glb`).then((g) => {
     g.scene.traverse((c) => {
       const m = c as THREE.Mesh;
@@ -405,7 +406,9 @@ function gameMat(old: THREE.Material, gain: number, swap?: THREE.Texture): THREE
   }
   const map = swap ?? s.map ?? null;
   if (map) { map.magFilter = map.minFilter = THREE.LinearFilter; map.generateMipmaps = false; }
-  return new THREE.MeshLambertMaterial({ map, color: new THREE.Color(gain, gain, gain), transparent: s.transparent, alphaTest: s.alphaTest, side: s.side, opacity: s.opacity });
+  const color = new THREE.Color(gain, gain, gain);
+  if (!map && s.color) color.multiply(s.color);   // untextured parts keep their own colour
+  return new THREE.MeshLambertMaterial({ map, color, transparent: s.transparent, alphaTest: s.alphaTest, side: s.side, opacity: s.opacity });
 }
 export interface GlbOpts { gain?: number; hide?: (name: string) => boolean; swap?: THREE.Texture; onLoad?: (m: THREE.Object3D, g: GLTF) => void }
 /** A holder that fills with the .glb once it arrives. Blender's axes are already converted: the model sits where it was built. */
@@ -458,13 +461,13 @@ export function creatureModel(): { group: THREE.Group; animate: (t: number) => v
   return { group, animate: (t) => { group.children[0]?.position.set(0, Math.abs(Math.sin(t * 6)) * 0.03, 0); } };
 }
 /** The player's two hands, one model mirrored, idling. */
-export function handsModel(o: { bloody?: boolean } = {}): THREE.Group {
+export function handsModel(o: { bloody?: boolean; gap?: number; clip?: string } = {}): THREE.Group {
   const holder = new THREE.Group();
   void loadGlb(o.bloody ? 'hands/hands_bloody.glb' : 'hands/hands.glb').then((g) => {
     for (const side of [1, -1]) {
-      const m = cloneSkinned(g.scene); m.scale.x = side; m.position.x = side * 0.17;
-      m.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.5); (me.material as THREE.Material).side = THREE.DoubleSide; } });
-      const mx = new THREE.AnimationMixer(m); const clip = THREE.AnimationClip.findByName(g.animations, 'idle'); if (clip) mx.clipAction(clip).play();
+      const m = cloneSkinned(g.scene); m.scale.x = side; m.position.x = side * (o.gap ?? 0.17);
+      m.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.5); (me.material as THREE.Material).side = THREE.DoubleSide; if (o.bloody) (me.material as THREE.MeshLambertMaterial).color.setRGB(1.5, 0.5, 0.45); } });
+      const mx = new THREE.AnimationMixer(m); const clip = THREE.AnimationClip.findByName(g.animations, o.clip ?? 'idle'); if (clip) mx.clipAction(clip).play();
       syncs.add((dt) => mx.update(dt)); holder.add(m);
     }
   });
@@ -725,4 +728,35 @@ export function groundShadow(kind: 'person' | 'wrong', length: number, opacity =
   t.magFilter = t.minFilter = THREE.LinearFilter;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(length / 2, length), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity, depthWrite: false, fog: true }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.03; return m;
+}
+
+/** The player's own arms, fixed to the camera so they come in from the edges of the screen, like a first-person game.
+ *  The renderer glues the returned group to the camera every frame (see WorldDef.fp). */
+export function fpHands(o: { bloody?: boolean; clip?: string; spread?: number; down?: number; reach?: number; pitch?: number; yaw?: number; size?: number } = {}): THREE.Group {
+  const fp = new THREE.Group();
+  const h = handsModel({ bloody: o.bloody, clip: o.clip, gap: o.spread ?? 0.34 });
+  h.rotation.set(Math.PI / 2 - (o.pitch ?? 0.35), 0, 0);        // forearms point forward, tipped down a little
+  h.position.set(0, -(o.down ?? 0.38), -(o.reach ?? 0.1));
+  h.scale.setScalar(o.size ?? 1.15);
+  const lamp = new THREE.PointLight(0xffe0c0, 0.8, 2.5); lamp.position.set(0, 0.1, 0.2);   // so they are never lost in the dark
+  fp.add(h, lamp);
+  return fp;
+}
+
+/** His own arms, the way the lake shows them to him: long, pale, clawed. Hung off the camera like fpHands, the body stays
+ *  out of sight behind the lens and only the arms come in from the bottom of the screen. */
+export function fpCreatureArms(o: { spread?: number; down?: number; pitch?: number } = {}): THREE.Group {
+  const fp = new THREE.Group(), holder = new THREE.Group(); fp.add(holder);
+  const m = glbModel('creature/creature.glb', { gain: 1.6, onLoad: (c) => {
+    const X = new THREE.Vector3(1, 0, 0), bones: Record<string, THREE.Object3D> = {};
+    c.traverse((n) => { if ((n as THREE.Bone).isBone) bones[n.name] = n; });
+    c.updateMatrixWorld(true);
+    for (const s of ['L', 'R']) { rotW(bones[`UpperArm${s}`], X, Math.PI / 2 - (o.pitch ?? 0.3)); rotW(bones[`ForeArm${s}`], X, 0.15); }
+    c.updateMatrixWorld(true);
+  } });
+  m.rotation.y = Math.PI; m.scale.x = (o.spread ?? 1);            // turned to face away from us; the arms reach out ahead
+  m.position.set(0, -(o.down ?? 0.4) - 1.75, 0.25);               // shoulders just below and behind the camera
+  holder.add(m);
+  const lamp = new THREE.PointLight(0xc8d8ff, 0.9, 2.5); lamp.position.set(0, 0.1, 0.2); fp.add(lamp);
+  return fp;
 }

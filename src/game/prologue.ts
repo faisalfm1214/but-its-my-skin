@@ -210,7 +210,7 @@ export const prologueScenes: Record<string, Scene> = {
             D('Your car makes that noise.'),
             M('It is a charming noise.'),
           ],
-          then: { set: ['talked'], give: 'flashlight', then: { give: 'map', card: 'Saturday, 3:12 PM', goto: 'car' } },
+          then: { set: ['talked'], card: 'Saturday, 11:40 AM', goto: 'house' },
         },
       },
     }],
