@@ -268,7 +268,7 @@ export const prologueScenes: Record<string, Scene> = {
         ],
       },
       {
-        id: 'door', label: 'Front door', rect: [86, 18, 13, 54],
+        id: 'door', label: 'Front door', exit: true, rect: [86, 18, 13, 54],
         onTap: [
           { when: { flags: ['ready'] }, do: { text: ['You shoulder the pack and lock up behind you.', 'You do not look back. There is no reason to.'], card: 'Saturday, 3:12 PM', goto: 'car' } },
           ...cycle('repDoor', ['Not yet. You will forget something. You always do.', 'You check your pockets. Keys, yes. The rest is on the floor.', 'Marcus can wait one more minute.']),

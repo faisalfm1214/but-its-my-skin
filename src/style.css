@@ -92,6 +92,7 @@ body { display: grid; place-items: center; }
 .navbtn { width: auto !important; height: auto !important; min-width: calc(var(--u) * 11); padding: calc(var(--u) * .9) calc(var(--u) * 1.6); font-size: calc(var(--u) * 1.9); opacity: .95 !important; border-color: rgba(255, 236, 170, .7); animation: beacon 2.4s ease-in-out infinite; }
 .navbtn.forward { top: auto; bottom: calc(var(--u) * 17); }
 .navbtn.back { bottom: calc(var(--u) * 17); }
+.navbtn.exit { left: calc(var(--u) * 1.5); bottom: calc(var(--u) * 17); top: auto; right: auto; font-size: calc(var(--u) * 2.3); padding: calc(var(--u) * 1.1) calc(var(--u) * 2); background: rgba(48, 38, 12, .88); color: #fff3c4; border: 2px solid rgba(255, 236, 170, .95); box-shadow: 0 0 calc(var(--u) * 1.6) rgba(255, 220, 120, .55); transform-origin: left bottom; }
 
 /* master control (debug) */
 #dbgbtn{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:60;width:34px;height:28px;background:#0008;color:#cfc;border:1px solid #6a6;font-size:16px;opacity:.55;cursor:pointer}
@@ -112,3 +113,5 @@ body { display: grid; place-items: center; }
 @keyframes titleglitch{0%,92%,100%{transform:none;opacity:1}93%{transform:translateX(-8px) skewX(8deg);opacity:.8}94%{transform:translateX(10px);opacity:.6}95%{transform:none;opacity:1}97%{transform:translateX(4px) skewX(-6deg)}}
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);animation:flick .12s steps(2) infinite}
 @keyframes flick{50%{opacity:.6}}
+@keyframes exitready { 0%, 100% { transform: scale(1); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 220, 120, .45); } 50% { transform: scale(1.12); box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 230, 140, .95); } }
+.navbtn.exit.ready { animation: exitready 1.3s ease-in-out infinite; background: rgba(86, 66, 14, .95); }

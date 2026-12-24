@@ -9,6 +9,7 @@ export class Game {
   state: State;
   private selected: string | null = null;
   private busy = false;
+  private tappedIds = new Set<string>();
   private timerId = 0;
 
   constructor(
@@ -131,6 +132,10 @@ export class Game {
   private refresh(): void {
     this.ui.showScene(this.scenes[this.state.scene], this.visible(this.scenes[this.state.scene]));
     this.ui.showNav((this.scenes[this.state.scene].nav ?? []).filter((n) => this.check(n.when)));
+    const vis = this.visible(this.scenes[this.state.scene]);
+    const isExit = (h: Hotspot): boolean => h.exit === true || (typeof h.exit === 'object' && this.check(h.exit));
+    const rest = vis.filter((h) => !isExit(h));
+    this.ui.showExits(vis.filter(isExit), rest.every((h) => this.tappedIds.has(h.id)));
     this.ui.renderInventory([], null);   // no visible inventory: items are handed over silently when the story needs them
   }
 
@@ -138,7 +143,7 @@ export class Game {
     clearTimeout(this.timerId);
     const first = this.ui.stage.querySelector('.prop') === null;
     if (!first && !instant) await this.ui.fade(true);
-    this.state.scene = id; this.selected = null;
+    this.state.scene = id; this.selected = null; this.tappedIds.clear();
     const scene = this.scenes[id];
     this.refresh(); this.sound.ambience(scene.ambience);
     this.sound.tension(scene.tension ?? 0); this.sound.bats(scene.bats ?? false); this.sound.clicks(scene.clicks ?? 0);
@@ -164,6 +169,7 @@ export class Game {
   private async tap(h: Hotspot): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    this.tappedIds.add(h.id);
     try {
       if (this.selected) {
         const rules = h.onUse?.[this.selected];

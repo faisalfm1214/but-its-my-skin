@@ -30,6 +30,7 @@ export class UI {
   onSense: (kind: 'smell' | 'listen') => void = () => {};
   onNav: (n: Nav) => void = () => {};
   private navEl!: HTMLElement;
+  private exitEl!: HTMLElement;
   private propEls = new Map<string, HTMLElement>();
 
   constructor(stage: HTMLElement) {
@@ -46,6 +47,7 @@ export class UI {
 
     this.caption = el('div', '', this.root); this.caption.id = 'caption';
     this.navEl = el('div', 'nav', this.root);
+    this.exitEl = el('div', 'nav', this.root);
     this.itemHint = el('div', '', this.root); this.itemHint.id = 'itemhint';
     this.inv = el('div', '', this.root); this.inv.id = 'inv';
 
@@ -145,6 +147,16 @@ export class UI {
       p.addEventListener('pointerenter', () => { this.caption.textContent = h.label; this.caption.classList.add('on'); });
       p.addEventListener('pointerleave', () => this.caption.classList.remove('on'));
       p.addEventListener('click', () => { this.caption.classList.remove('on'); this.onHotspot(h); });
+    }
+  }
+
+  /** The way on: glowing buttons at the bottom left. `ready` (everything else here has been tried) makes them pulse harder. */
+  showExits(exits: Hotspot[], ready: boolean): void {
+    this.exitEl.replaceChildren();
+    for (const h of exits) {
+      const b = el<HTMLButtonElement>('button', `navbtn exit${ready ? ' ready' : ''}`, this.exitEl);
+      b.textContent = `\u25C0 ${h.exitLabel ?? h.label}`; b.title = h.label;
+      b.addEventListener('click', () => { this.caption.classList.remove('on'); this.onHotspot(h); });
     }
   }
 

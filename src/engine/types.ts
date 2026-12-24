@@ -42,6 +42,10 @@ export interface Hotspot {
   /** [x, y, w, h] as percentages of the stage, so it scales to any screen */
   rect: [number, number, number, number];
   when?: Cond;
+  /** also shown as a glowing button at the bottom left: use for the way on out of a scene. A condition shows it only while that holds. */
+  exit?: boolean | Cond;
+  /** text of the exit button, if different from the label */
+  exitLabel?: string;
   onTap: Rule[];
   /** what happens when the player uses an inventory item on this hotspot */
   onUse?: Record<string, Rule[]>;

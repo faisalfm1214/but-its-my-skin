@@ -89,7 +89,7 @@ export const scenes: Record<string, Scene> = {
         onTap: cycle('repFire', [['The fire pops and settles. It feels good on your face.', 'Marcus is telling a story. Dani is correcting it.'], ['A knot of wood shifts. Sparks go up and out into the dark.'], ['The heat settles into your knees. Nobody says anything for a while, and that is fine.']]),
       },
       {
-        id: 'tent', label: 'Tent', rect: [5, 50, 27, 40],
+        id: 'tent', label: 'Tent', exit: { flags: ['wandered'], notFlags: ['heardIt'] }, exitLabel: 'Go to sleep', rect: [5, 50, 27, 40],
         onTap: [
           ...cycle('repTent', [['Not tired yet. The fire is too good.', think('Maybe a short walk first. Out past the firelight.')], ['The sleeping bags are laid out. Marcus has already claimed the good pillow.'], ['Later. The fire is still going.']], { notFlags: ['wandered'] }),
           { when: { flags: ['wandered'], notFlags: ['heardIt'] }, do: {
@@ -189,7 +189,7 @@ export const scenes: Record<string, Scene> = {
         onTap: cycle('repLeft', [['You take a step. Your body stops on its own.', think('Not that one. It smells like nothing. Wrong.')], ['You try again. Your feet will not go that way.', think('Marcus is going to ask. I have no good answer.')], [think('Right. It has to be right.')]]),
       },
       {
-        id: 'right', label: 'Right path', rect: [56, 28, 30, 58],
+        id: 'right', label: 'Right path', exit: { flags: ['repLeft0'] }, rect: [56, 28, 30, 58],
         onTap: [{ do: { set: ['knewTrail'], text: [
           'You are already walking. You did not look at the map.',
           M('Wait. How did you know that?'),
@@ -239,7 +239,7 @@ export const scenes: Record<string, Scene> = {
         onTap: cycle('repDani', [[D('I am staying right here, on this nice normal rock.'), D('Be fast.')], [D('Stop looking at me like that. Marcus is waiting.')], [D('I will be right here. Probably still on this rock.')]]),
       },
       {
-        id: 'in', label: 'Into the cave', rect: [30, 22, 42, 66],
+        id: 'in', label: 'Into the cave', exit: true, rect: [30, 22, 42, 66],
         onTap: [{ do: { text: [you('Yeah. I am coming.'), 'Marcus clicks on his headlamp. You do not need yours.'], goto: 'cave' } }],
       },
     ],
@@ -283,7 +283,7 @@ export const scenes: Record<string, Scene> = {
         onTap: cycle('repBlood', [[M('Is that blood?'), you('Animal. A deer, probably.'), think('It smells familiar. Everything in here does.')], [M('Okay. I am choosing not to think about it.')], [M('Deer. We said deer. Moving on.')]]),
       },
       {
-        id: 'deeper', label: 'Go deeper', rect: [38, 22, 34, 40],
+        id: 'deeper', label: 'Go deeper', exit: true, rect: [38, 22, 34, 40],
         onTap: [
           { when: { notFlags: ['ventured'] }, do: { set: ['ventured'], clicks: 0.8, text: [
             'The tunnel narrows. Somewhere ahead, a soft wet click. Then another.',
@@ -330,7 +330,7 @@ export const scenes: Record<string, Scene> = {
         ],
       },
       {
-        id: 'marcus', label: 'Marcus', rect: [4, 2, 62, 40],
+        id: 'marcus', label: 'Marcus', exit: { flags: ['gotLight'] }, exitLabel: 'Crawl to Marcus', rect: [4, 2, 62, 40],
         onTap: [
           ...cycle('repBlind', [['A shape on the floor, in the dark. You do not want to touch it blind.', think('My flashlight. It rolled somewhere. Find it first.')], [think('Not blind. Find the flashlight first.')], [think('It rolled somewhere close. Find it.')]], { notFlags: ['gotLight'] }),
           { when: { flags: ['gotLight'] }, do: { set: ['sawMarcus'], zoom: [40, 22], goto: 'body' } },
@@ -370,7 +370,7 @@ export const scenes: Record<string, Scene> = {
     }],
     hotspots: [
       {
-        id: 'marcus', label: 'Marcus', rect: [20, 58, 62, 40],
+        id: 'marcus', label: 'Marcus', exit: { notFlags: ['revealed'] }, exitLabel: 'Reach for it', rect: [20, 58, 62, 40],
         onTap: [
           { when: { notFlags: ['revealed'] }, do: { text: ['Your hand finds something cold and wet.', think('I need to see it.'), 'You pull the flashlight out of your pocket. Your thumb finds the switch.'], then: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } } },
           ...cycle('repBody', [[you('I am sorry. I am so sorry. I should have gone first.'), 'He cannot hear you.'], [you('Marcus. Marcus, please.'), 'The cave gives your voice back, smaller.'], ['You stay beside him a little longer. There is nothing else to do with your hands.']], { flags: ['revealed'] }),
@@ -389,7 +389,7 @@ export const scenes: Record<string, Scene> = {
         ],
       },
       {
-        id: 'leave', label: 'Get out', rect: [0, 84, 28, 16],
+        id: 'leave', label: 'Get out', exit: true, rect: [0, 84, 28, 16],
         when: { flags: ['knowsMarcus'] },
         onTap: [{ do: { text: 'You do not remember standing up. Only the light, getting brighter.', goto: 'cave_out' } }],
       },
@@ -425,13 +425,13 @@ export const scenes: Record<string, Scene> = {
     }],
     hotspots: [
       {
-        id: 'trail', label: 'Blood trail', rect: [38, 66, 22, 34],
+        id: 'trail', label: 'Blood trail', exit: { notFlags: ['sawTrail'] }, exitLabel: 'Follow the blood', rect: [38, 66, 22, 34],
         onTap: [{ when: { notFlags: ['sawTrail'] }, do: { set: ['sawTrail'], text: ['It starts at your feet. It leads out, toward the trees, toward the trail, toward Dani.', think('It is going after her. I have to get there first.')] } },
           ...cycle('repTrail', [['The dark line runs on between the roots, out of the light.'], [think('Every second I stand here, it gets further ahead.')], [think('Dani. Go.')]], { flags: ['sawTrail'] }),
         ],
       },
       {
-        id: 'out', label: 'Out into the night', rect: [42, 16, 24, 40],
+        id: 'out', label: 'Out into the night', exit: true, rect: [42, 16, 24, 40],
         when: { flags: ['sawTrail'] },
         onTap: [{ do: { text: [
           D('Hey! Hey, there you are. I heard something\u2014'),
@@ -471,17 +471,17 @@ export const scenes: Record<string, Scene> = {
     } },
     hotspots: [
       {
-        id: 'run1', label: 'Run left, round the pines', rect: [6, 30, 28, 60],
+        id: 'run1', label: 'Run left, round the pines', exit: true, rect: [6, 30, 28, 60],
         when: { notFlags: ['run1'] },
         onTap: [{ do: { set: ['run1'], text: ['You break left. Branches whip your face. Dani\u2019s breath, ragged, a step behind.'] } }],
       },
       {
-        id: 'run2', label: 'Over the fallen log', rect: [62, 40, 30, 50],
+        id: 'run2', label: 'Over the fallen log', exit: true, rect: [62, 40, 30, 50],
         when: { flags: ['run1'], notFlags: ['run2'] },
         onTap: [{ do: { set: ['run2'], text: ['You vault the log. Behind you, something that is not Dani lands on the other side of it, softly.', think('Do not look back.')] } }],
       },
       {
-        id: 'run', label: 'Toward the water', rect: [36, 24, 30, 68],
+        id: 'run', label: 'Toward the water', exit: true, rect: [36, 24, 30, 68],
         when: { flags: ['run2'] },
         onTap: [{ do: { text: 'The trees thin out. Water, black and flat, in the moonlight.', goto: 'dani_sees' } }],
       },
@@ -597,7 +597,7 @@ export const scenes: Record<string, Scene> = {
     }],
     hotspots: [
       {
-        id: 'water', label: 'The water', rect: [0, 58, 100, 42],
+        id: 'water', label: 'The water', exit: true, exitLabel: 'Go to the water', rect: [0, 58, 100, 42],
         when: { notFlags: ['reflecting'] },
         onTap: [{ do: {
           set: ['reflecting'],
