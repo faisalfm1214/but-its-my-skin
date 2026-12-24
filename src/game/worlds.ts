@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
-  DANI, MARCUS, bloodSplat, box, campfire, clawPrint, creature, decal, eyesPair, forest, glow, ground, hands, lam,
-  moon, marcusModel, noiseTex, photoTex, corpse, rocks, ferns, branches, groundShadow, frame, wallClock, bulb, bookshelf, rug, backpack, sleepingBag, cooler, signpost, bones, mushrooms, reeds, dock, rowboat, scratches, stalagmites, person, place, rng, rockTex, stars, tent, tex,
+  DANI, MARCUS, box, campfire, clawPrint, decal, eyesPair, forest, glow, ground, lam,
+  marcusModel, glbModel, daniModel, creatureModel, handsModel, photoTex, groundShadow, wallClock, bulb, backpack, signpost, bones, mushrooms, scratches, person, place, rng, rockTex, stars, tex,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
 export interface WorldDef {
   root: THREE.Object3D;
   key?: string;                                // views sharing a key glide into each other instead of fading in
-  cam: { pos: [number, number, number]; look: [number, number, number]; fov?: number; yaw?: number; pitch?: number };
+  cam: { pos: [number, number, number]; look: [number, number, number]; fov?: number; yaw?: number; pitch?: number; live?: boolean };
   bg: number;
   fog?: [number, number];                      // colour, density
   hot: Record<string, [number, number, number, number]>; // hotspot id -> x, y, z, radius
@@ -32,51 +32,23 @@ const since = () => { let t0: number | null = null; return (on: boolean, t: numb
 const livingroom: WorldBuilder = () => {
   const root = new THREE.Group();
   root.add(new THREE.AmbientLight(0xffd9b0, 1.0));
-  const wood = lam(noiseTex([86, 58, 36], 30, [6, 6], 32, 2)), wall = lam(photoTex('Wallpaper001A', [4, 2]), { color: 0xc89a70 });
-  const floor = box(8, 0.1, 8, wood, 0, -0.05, 0); root.add(floor);
-  root.add(box(8, 3, 0.1, wall, 0, 1.5, -3), box(0.1, 3, 8, wall, -4, 1.5, 0), box(0.1, 3, 8, wall, 4, 1.5, 0), box(8, 0.1, 8, lam(0x2a2018), 0, 3, 0));
-  for (const x of [-2.6, 0, 2.6]) root.add(box(0.15, 3, 0.15, lam(0x2a1e14), x, 1.5, -2.9));
-  // fireplace
-  const stone = lam(rockTex([2, 2]));
-  root.add(box(2, 1.6, 0.6, stone, 0, 0.8, -2.65), box(1.1, 0.9, 0.5, lam(0x050403), 0, 0.5, -2.62));
-  const fire = campfire(); fire.group.position.set(0, 0.1, -2.6); fire.group.scale.setScalar(0.7); root.add(fire.group);
-  // window with a quiet night and two small lights outside
-  root.add(box(1.5, 1.2, 0.08, lam(0x1a1210), -2.3, 1.7, -2.93), box(1.34, 1.04, 0.1, glow(0x1a3060), -2.3, 1.7, -2.92));
-  root.add(box(0.04, 1.2, 0.1, lam(0x1a1210), -2.3, 1.7, -2.9));
-  // couch
-  const fabric = lam(noiseTex([90, 56, 44], 22, [2, 1], 32, 4));
-  root.add(box(2.6, 0.45, 0.9, fabric, 0, 0.23, -1.3), box(2.6, 0.7, 0.2, fabric, 0, 0.7, -1.7), box(0.25, 0.6, 0.9, fabric, -1.4, 0.4, -1.3), box(0.25, 0.6, 0.9, fabric, 1.4, 0.4, -1.3));
-  const m = person(MARCUS, { sit: true }); m.position.set(-0.55, 0.0, -1.25); root.add(m);
-  const d = person(DANI, { sit: true }); d.position.set(0.55, 0.0, -1.25); root.add(d);
-  // table and pizza
-  root.add(box(1.4, 0.06, 0.7, lam(0x3a2816), 0, 0.42, 0.2), box(0.5, 0.05, 0.5, lam(0xc8b090), 0.1, 0.48, 0.2));
-  for (const [x, z] of [[-0.6, -0.12], [0.6, -0.12], [-0.6, 0.52], [0.6, 0.52]]) root.add(box(0.06, 0.4, 0.06, lam(0x2a1c10), x, 0.2, z));
-  root.add(box(3, 0.02, 2.2, lam(0x2a3a4a), 0, 0.01, 0.4));
-  // the room, lived in and a little wrong
-  root.add(rug(3.4, 2.4, 0, -0.1, 0x7a3a2a, 0x3a2a1a));
-  root.add(frame(0.7, 0.9, 'portrait', -1.3, 1.95, -2.93), frame(0.8, 0.6, 'landscape', 0.9, 2.05, -2.93), frame(1.0, 0.7, 'landscape', -3.93, 1.9, -0.8, Math.PI / 2), frame(0.5, 0.65, 'portrait', 3.93, 1.9, -1.8, -Math.PI / 2));
-  const clk = wallClock(2.2, 2.25, -2.93); root.add(clk.group);
-  const hang = bulb(0, 2.55, -0.3); root.add(hang.group);
-  root.add(bookshelf(3.72, 0, -0.4, -Math.PI / 2));
-  for (const [x, z] of [[-0.3, 0.1], [0.85, 0.35]]) root.add(box(0.07, 0.24, 0.07, lam(0x2a4a2a), x, 0.58, z), box(0.04, 0.06, 0.04, lam(0x2a4a2a), x, 0.73, z));   // bottles
-  for (const sx of [-1, 1]) root.add(box(0.1, 1.4, 0.35, lam(0xb8742a), -2.3 + sx * 0.85, 1.7, -2.85));                                                         // curtains
-  // cosy: blanket, cushions, plants, mugs, string lights, floor lamp
-  root.add(box(1.3, 0.06, 0.7, lam(0x9a5a3a), 0.75, 0.5, -1.15), box(0.3, 0.3, 0.12, lam(0x4a7a6a), -1.15, 0.66, -1.55), box(0.3, 0.3, 0.12, lam(0xb8923a), 1.15, 0.66, -1.55));
-  for (const [x, z, sc] of [[-3.3, -2.3, 1], [3.3, 0.9, 0.8], [-3.4, 1.6, 0.7]] as const) { root.add(box(0.3 * sc, 0.3 * sc, 0.3 * sc, lam(0x8a4a2a), x, 0.15 * sc, z)); for (let k = 0; k < 6; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.22 * sc, 6, 5), lam(0x3a6a34)); lf.position.set(x + Math.sin(k * 1.9) * 0.18 * sc, (0.45 + k * 0.1) * sc, z + Math.cos(k * 1.9) * 0.18 * sc); lf.scale.y = 0.7; root.add(lf); } }
-  root.add(box(0.2, 0.1, 0.2, lam(0xd8c0a0), -0.4, 0.5, 0.35), box(0.08, 0.09, 0.08, lam(0xc8602a), 0.35, 0.5, 0.5), box(0.08, 0.09, 0.08, lam(0x3a6aa8), 0.5, 0.5, 0.25));
-  for (let k = 0; k < 14; k++) root.add(box(0.06, 0.06, 0.06, glow(k % 2 ? 0xffc870 : 0xffe8b0), -3.7 + k * 0.53, 2.7 - Math.sin(k * 0.45) * 0.12 - 0.1, -2.9));   // string lights
-  root.add(box(0.05, 1.5, 0.05, lam(0x2a1c10), -3.5, 0.75, -0.6), box(0.4, 0.3, 0.4, glow(0xffd8a0), -3.5, 1.6, -0.6));
-  const lampL = new THREE.PointLight(0xffd8a0, 2.2, 7, 1.5); lampL.position.set(-3.4, 1.5, -0.6); root.add(lampL);
-  place(root, 'Lantern_01', { x: 0.55, y: 0.45, z: 0.2, h: 0.28 });
-  place(root, 'boombox', { x: 3.1, z: -2.2, h: 0.4, ry: -0.5 });
-  place(root, 'ArmChair_01', { x: -2.9, z: 1.0, h: 0.95, ry: 0.9 });
-  place(root, 'Television_01', { x: 3.0, z: 1.6, h: 0.5, y: 0.0, ry: -1.2 });
-  place(root, 'mantel_clock_01', { x: 3.72, y: 1.55, z: -0.4, h: 0.3, ry: -Math.PI / 2 });
-  const key = new THREE.PointLight(0xffa860, 3.2, 12, 1.5); key.position.set(0, 1.1, -2.2); root.add(key);
-  const soft = new THREE.PointLight(0xffc890, 1.8, 10, 1.5); soft.position.set(0, 1.8, 0.8); root.add(soft);
+  root.add(glbModel('house/house.glb', { gain: 1.8, hide: (n) => n.startsWith('flame') }));
+  const fire = campfire(); fire.group.position.set(3.0, 0.1, -0.6); fire.group.scale.setScalar(0.7); root.add(fire.group);
+  const m = person(MARCUS, { sit: true }); m.position.set(-0.55, 0.1, -2.55); root.add(m);
+  const d = daniModel({ sit: true }); d.position.set(0.55, 0.08, -2.55); root.add(d);
+  const clk = wallClock(2.3, 2.1, -2.94); root.add(clk.group);
+  const hang = bulb(0, 2.5, -0.8); hang.group.children.forEach((c) => { if (!(c as THREE.Light).isLight) c.visible = false; }); root.add(hang.group);
+  const lampL = new THREE.PointLight(0xffd8a0, 2.2, 7, 1.5); lampL.position.set(-1.85, 1.1, -2.3); root.add(lampL);
+  place(root, 'Lantern_01', { x: 0.55, y: 0.44, z: -1.2, h: 0.28 });
+  place(root, 'boombox', { x: 3.15, y: 1.72, z: 0.3, h: 0.4, ry: Math.PI * 1.5 + 0.2 });
+  place(root, 'ArmChair_01', { x: 2.3, z: 0.7, h: 0.95, ry: -1.9 });
+  place(root, 'Television_01', { x: -3.22, y: 0.45, z: 1.4, h: 0.5, ry: Math.PI / 2 });
+  place(root, 'mantel_clock_01', { x: 3.15, y: 1.72, z: -1.3, h: 0.3, ry: -Math.PI / 2 });
+  const key = new THREE.PointLight(0xffa860, 3.2, 12, 1.5); key.position.set(2.7, 0.55, -0.6); root.add(key);
+  const soft = new THREE.PointLight(0xffc890, 1.8, 10, 1.5); soft.position.set(0, 1.8, -0.5); root.add(soft);
   return {
     root, lift: 0.9, bg: 0x1a1210, hot: {}, shadows: false,
-    speakers: { MARCUS: { pos: [-0.05, 1.12, 0.5], look: [-0.55, 1.1, -1.25], fov: 30 }, DANI: { pos: [1.15, 1.12, 0.55], look: [0.55, 1.1, -1.25], fov: 30 } },
+    speakers: { MARCUS: { pos: [-0.05, 1.12, -0.7], look: [-0.55, 1.1, -2.55], fov: 30 }, DANI: { pos: [1.15, 1.12, -0.65], look: [0.55, 1.1, -2.55], fov: 30 } },
     cam: { pos: [0, 1.15, 2.2], look: [0, 0.95, -1.3], fov: 52, yaw: 0.6, pitch: 0.3 },
     update: (t) => { fire.update(t); hang.light.intensity = 16 + Math.sin(t * 1.3) * 0.6; clk.hand.rotation.z = -t * 0.9; key.intensity = 5 * (2 + Math.sin(t * 15) * 0.4); m.head.rotation.y = Math.sin(t * 0.5) * 0.12; d.head.rotation.y = Math.sin(t * 0.43 + 1) * 0.12; },
   };
@@ -131,7 +103,7 @@ const car: WorldBuilder = () => {
   const fresh = box(0.08, 0.14, 0.01, lam(0x2a8a3a), 0.3, 1.5, -1.58); root.add(fresh);          // pine air freshener
   root.add(box(0.3, 0.1, 0.4, lam(0x6a5a3a), 0.2, 0.37, 0.3), box(0.18, 0.18, 0.18, lam(0x8a2a2a), -0.5, 0.42, 0.7), box(0.12, 0.02, 0.2, lam(0xd8d0b0), 0.5, 0.36, 0.9));   // bag, cup, trash
   const cabinL = new THREE.PointLight(0xb4c0e0, 1.4, 7); cabinL.position.set(0, 1.5, 0.2); root.add(cabinL);
-  const c = creature(); c.group.visible = false; root.add(c.group);
+  const c = creatureModel(); c.group.visible = false; root.add(c.group);
   const crossT = since();
   let speed = 11;
   return {
@@ -161,24 +133,13 @@ const car: WorldBuilder = () => {
 const campWorld = (away: boolean): WorldBuilder => () => {
   const root = new THREE.Group();
   night(root);
-  root.add(moon(30, 38, -46, 0.55), ground(120, [46, 74, 51]));
-  const clear = (x: number, z: number): boolean => x * x + z * z < 36;
-  root.add(forest(900, 90, (x, z) => x * x + z * z < 49 || (away && (x - 6.5) ** 2 + (z - 6) ** 2 < 55)), rocks(70, 50, clear, 4), ferns(220, 46, clear, 6), branches(36, 36, clear, 3));
+  root.add(glbModel('camp/camp.glb', { gain: 2.4, hide: (n) => n === 'flame' }));
   const fire = campfire(); root.add(fire.group);
-  place(root, 'stone_fire_pit', { x: 0, z: 0, w: 1.7 });
-  for (const [x, z, ry] of [[-1.5, 0.6, 0.6], [1.4, 0.9, -0.5], [0.3, -1.7, 1.5]]) place(root, 'tree_stump_01', { x, z, ry, h: 0.5 });
-  for (const [x, z, w] of [[-7, -5, 3.6], [6.5, -6, 3], [-3.5, -9, 4], [9, 0, 3.2], [-8, 4, 3]]) place(root, 'dead_tree_trunk_02', { x, z, w, ry: x });
   place(root, 'Lantern_01', { x: -3.1, z: 0.6, h: 0.4 });
-  for (const [x, z, w, ry] of [[-6.5, -3.5, 1.6, 0.3], [5.5, -4, 1.8, 1.2], [-5, 5.5, 1.4, 2], [4.5, 5.5, 1.5, 0.6], [7.5, 1.5, 1.7, 2.5]]) place(root, 'rock_07', { x, z, w, ry });
-  for (const [x, z, w, ry] of [[-4.5, 3.8, 1.8, 0.5], [3.8, -5.5, 2, 2.2]]) place(root, 'rock_moss_set_01', { x, z, w, ry });
-  for (const [x, z, w, ry] of [[-2.4, 4.4, 0.9, 0], [2.2, 4.2, 0.9, 2], [-3.8, 1.8, 0.8, 4], [4.6, -1.2, 0.9, 1], [-6.2, -1.5, 1, 3]]) place(root, 'fern_02', { x, z, w, ry });
-  for (const [x, z, w, ry] of [[-2.2, -4.4, 1.4, 0.4], [5.2, 2.4, 1.3, 2.9], [2, -5.6, 1.5, 1.8]]) place(root, 'dry_branches_medium_01', { x, z, w, ry });
-  place(root, 'wooden_bucket_01', { x: 2.4, z: 1.7, h: 0.3, ry: 1 }); place(root, 'hatchet', { x: -1.9, y: 0.5, z: 0.7, h: 0.4, ry: 0.4 }); place(root, 'metal_jerrycan_green', { x: 3.4, z: -2.7, h: 0.4, ry: 0.3 });
-  root.add(backpack(0x3a5a3a, -3.2, -2.9, 0.4), backpack(0x8a3a2a, -2.6, -3.2, -0.3), sleepingBag(0x4a4a6a, -5.4, -0.2, 0.2), cooler(2.8, -2.2, 0.4), mushrooms(-5, 1.5), bones(7, 3, 6, 1.2, 4));
-  root.add(signpost(-6.5, 3.2, 'CAMP 3', 0.5));
-  const t = tent(0x7a7550); t.position.set(-4.2, 0, -1.4); t.rotation.y = 0.9; root.add(t);
+  place(root, 'hatchet', { x: -1.9, y: 0.5, z: 0.7, h: 0.4, ry: 0.4 }); place(root, 'metal_jerrycan_green', { x: 3.4, z: -2.7, h: 0.4, ry: 0.3 });
+  root.add(mushrooms(-5, 1.5), bones(7, 3, 6, 1.2, 4), signpost(-6.5, 3.2, 'CAMP 3', 0.5));
   const m = Object.assign(marcusModel(), { head: new THREE.Group(), armL: new THREE.Group(), armR: new THREE.Group() }) as ReturnType<typeof person>; m.position.set(-1.7, 0, -1.1); m.rotation.y = 0.5; root.add(m);
-  const d = person(DANI); d.position.set(1.9, 0, -0.9); d.rotation.y = -0.5; root.add(d);
+  const d = daniModel(); d.position.set(1.9, 0, -0.9); d.rotation.y = -0.5; root.add(d);
   // the fire throws long shadows. In the away view, one of them has nobody standing in it.
   const awayDir = (x: number, z: number): number => Math.atan2(-x, -z);
   for (const [x, z] of [[-1.7, -1.1], [1.9, -0.9]] as const) { const sh = groundShadow('person', 4.6, 0.8); const ang = Math.atan2(x, z); sh.rotation.z = ang; sh.position.set(x + Math.sin(ang) * 2.3, 0.03, z + Math.cos(ang) * 2.3); root.add(sh); }
@@ -197,50 +158,28 @@ const campWorld = (away: boolean): WorldBuilder => () => {
 const trail: WorldBuilder = () => {
   const root = new THREE.Group();
   night(root, 0x3a4c70, 1.0);
-  root.add(moon(-20, 30, -40, 0.7), ground(120, [55, 64, 51]));
-  const dirt = lam(noiseTex([110, 90, 66], 20, [1, 6], 32, 12));
-  const main = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 16), dirt); main.rotation.x = -Math.PI / 2; main.position.set(0, 0.01, -7); root.add(main);
-  for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.PlaneGeometry(2, 22), dirt); br.rotation.set(-Math.PI / 2, 0, s * 0.62); br.position.set(s * 6.5, 0.01, -20); root.add(br); }
-  const onPath = (x: number, z: number): boolean => (z > -16 && Math.abs(x) < 2) || (z <= -14 && Math.abs(Math.abs(x) - (-14 - z) * 0.65 - 1) < 2.2 && z > -45);
-  const offPath = (x: number, z: number): boolean => onPath(x, z) || (Math.abs(x) < 1.6 && z > -4);
-  root.add(forest(1000, 90, offPath, 17, 0x86a68c), rocks(90, 60, offPath, 9), ferns(260, 55, offPath, 12), branches(40, 44, offPath, 7));
-  for (const [x, z, w] of [[-3.2, -6, 3.4], [3.4, -9, 3.6], [-3.6, -13, 3.2]]) place(root, 'dead_tree_trunk_02', { x, z, w, ry: z });
-  root.add(signpost(1.6, -4.5, 'RIDGE', 0.3), mushrooms(-1.6, -3), mushrooms(1.9, -8, 5, 9), bones(-1.2, -10, 7, 1.6, 3), scratches(-2.6, 1.3, -10, Math.PI / 2), scratches(2.8, 1.6, -7.5, -Math.PI / 2));
+  root.add(glbModel('trail/trail.glb', { gain: 2.6 }));
   const torch = new THREE.PointLight(0x9fb4d8, 0.7, 12); torch.position.set(0, 2.5, 1); root.add(torch);
   return {
-    root, bg: 0x16243c, fog: [0x16243c, 0.05], torch: true,
+    root, lift: 0.9, bg: 0x1c2e4a, fog: [0x1c2e4a, 0.03], torch: true,
     cam: { pos: [0, 1.6, 0], look: [0, 1.3, -12], fov: 60, yaw: 0.8, pitch: 0.3 },
-    hot: { left: [-6, 0.8, -20, 2.2], right: [6, 0.8, -20, 2.2] },
+    hot: { left: [-5, 1.5, -20, 2.2], right: [5, 1.5, -20, 2.2] },
   };
 };
 
 // ───────── caves ─────────
-const rockTube = (len: number, radius: number, seed: number): THREE.Mesh => {
-  const geo = new THREE.CylinderGeometry(radius, radius * 0.9, len, 12, 18, true);
-  const r = rng(seed), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const k = 1 + (r() - 0.5) * 0.45; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, lam(rockTex([6, 8]), { side: THREE.BackSide, flatShading: true }));
-  m.rotation.x = Math.PI / 2; return m;
-};
-const caveFloor = (len: number, w: number, z: number): THREE.Mesh => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, len), lam(rockTex([3, 10]))); f.rotation.x = -Math.PI / 2; f.position.set(0, 0, z); return f; };
 
 const caveEntrance: WorldBuilder = () => {
   const root = new THREE.Group();
   night(root, 0x3a4c70, 0.9);
-  root.add(moon(-15, 30, 30, 0.8), ground(100, [51, 60, 51]));
-  root.add(forest(160, 60, (x, z) => (Math.abs(x) < 7 && z > -10) || z < -9, 31, 0x86a68c));
+  root.add(glbModel('caves/entrance.glb', { gain: 3.2 }));
   const rock = lam(rockTex([6, 3]), { flatShading: true });
-  root.add(box(18, 6, 3, rock, 0, 3, -9.5));
-  place(root, 'rock_face_01', { x: -8, z: -8, w: 9, h: 6, ry: 0.2 }); place(root, 'rock_face_01', { x: 8, z: -8, w: 9, h: 6, ry: -0.2 });
-  root.add(box(3.4, 4, 3.2, glow(0x000000), 0, 2, -9.2));
-  const arch = box(3.8, 0.7, 3.2, rock, 0, 4.3, -9.1); root.add(arch);
   root.add(bones(2.4, -5.5, 9, 1.6, 7), mushrooms(-2, -6), scratches(-1.3, 1.5, -8.3, 0), scratches(1.4, 2.4, -8.3, 0), backpack(0x8a3a2a, -4.7, -4.4, 0.5));
-  const d = person(DANI, { sit: true }); d.position.set(-3.6, 0.38, -5); d.rotation.y = 0.35; root.add(d);
+  const d = daniModel({ sit: true }); d.position.set(-3.6, 0.2, -5); d.rotation.y = 0.35; root.add(d);
   root.add(box(1.4, 0.7, 1.2, rock, -3.6, 0.35, -5.3));
   const torch = new THREE.PointLight(0x8aa0c8, 1.0, 14); torch.position.set(0, 2.2, 1); root.add(torch);
   return {
-    root, bg: 0x1a2230, fog: [0x1c2638, 0.03], torch: true,
+    root, lift: 0.9, bg: 0x1a2230, fog: [0x1c2638, 0.025], torch: true,
     cam: { pos: [0, 1.6, 0], look: [0, 1.5, -9], fov: 60, yaw: 0.8, pitch: 0.3 },
     hot: { dani: [-3.6, 1.2, -5, 0.8], in: [0, 1.6, -9.3, 1.8] },
     update: (t) => { d.head.rotation.y = Math.sin(t * 0.4) * 0.2; },
@@ -249,13 +188,10 @@ const caveEntrance: WorldBuilder = () => {
 
 const cave: WorldBuilder = () => {
   const root = new THREE.Group();
-  root.add(new THREE.AmbientLight(0x4a7a6a, 1.1), rockTube(46, 2.6, 7), caveFloor(46, 6, -16));
-  const glowL = new THREE.PointLight(0xff7a30, 3.4, 26, 1.4); glowL.position.set(0, 1.4, -17); root.add(glowL);
-  root.add(box(5, 4, 0.2, glow(0xff9a50), 0, 2, -22));
-  const sl = lam(rockTex([1, 1]));
+  root.add(new THREE.AmbientLight(0x4a7a6a, 1.1), glbModel('caves/cave.glb', { gain: 2.2 }));
+  const glowL = new THREE.PointLight(0xff7a30, 3.4, 26, 1.4); glowL.position.set(0, 1.4, -21); root.add(glowL);
   const r = rng(13);
-  for (let i = 0; i < 18; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.15 + r() * 0.2, 0.7 + r() * 1.3, 5), sl); c.rotation.x = Math.PI; c.position.set((r() - 0.5) * 3.4, 2.1 + r() * 0.3, -2 - r() * 18); root.add(c); }
-  root.add(decal(1.4, 1.1, bloodSplat, 0.8, 0.02, -5), stalagmites(16, [0.6, 0.9], -2, -20), bones(-0.8, -8, 10, 1.4, 5), bones(0.9, -13, 7, 1.2, 9), mushrooms(1.3, -3, 7));
+  root.add(bones(-0.8, -8, 10, 1.4, 5), bones(0.9, -13, 7, 1.2, 9), mushrooms(1.3, -3, 7));
   // bats: small flapping shapes
   const batMat = glow(0x07040a), eyeM = glow(0xff3b30);
   const bats = Array.from({ length: 9 }, (_, i) => {
@@ -267,20 +203,20 @@ const cave: WorldBuilder = () => {
   return {
     root, lift: 0.7, bg: 0x0c1412, fog: [0x0a0508, 0.05], torch: true,
     cam: { pos: [0, 1.5, 0], look: [0, 1.4, -12], fov: 62, yaw: 0.8, pitch: 0.35 },
-    hot: { bats: [0, 2.2, -7, 2], blood: [0.8, 0.1, -5, 0.8], deeper: [0, 1.5, -17, 2.4] },
+    hot: { bats: [0, 2.2, -7, 2], blood: [-0.6, 0.1, -3.4, 0.9], deeper: [0, 1.8, -23, 2.4] },
     update: (t) => { glowL.intensity = 5 * (3.2 + Math.sin(t * 9) * 0.3); bats.forEach((b) => { b.l.rotation.z = Math.sin(t * 16 + b.ph) * 0.9; b.rr.rotation.z = -Math.sin(t * 16 + b.ph) * 0.9; b.g.position.set(b.x + Math.sin(t * 0.7 + b.ph) * 0.8, b.y + Math.sin(t * 1.3 + b.ph) * 0.2, b.z + Math.cos(t * 0.5 + b.ph) * 0.8); }); },
   };
 };
 
 const wetHands: WorldBuilder = () => {
   const root = new THREE.Group();
-  root.add(new THREE.AmbientLight(0x3a6a60, 1.0), caveFloor(14, 10, -2), rockTube(14, 3, 21));
+  root.add(new THREE.AmbientLight(0x3a6a60, 1.0), glbModel('caves/cave.glb', { gain: 2.2 }));
   const lump = new THREE.Mesh(new THREE.SphereGeometry(0.8, 7, 5), lam(0x050505)); lump.scale.set(1.6, 0.35, 0.7); lump.position.set(-1.5, 0.15, -3.6); lump.rotation.y = 0.5; root.add(lump);
   root.add(box(0.2, 0.12, 0.45, lam(0x0a0806), -0.55, 0.08, -3.25));                     // a boot, maybe
   place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
-  const h = hands({ bloody: true }); h.position.set(0, 0.25, -0.45); h.rotation.x = -0.15; root.add(h);
+  const h = handsModel({ bloody: true }); h.position.set(0, 0.25, -0.45); h.rotation.x = -0.15; root.add(h);
   const fill = new THREE.PointLight(0x7a8aa0, 1.0, 5); fill.position.set(0, 1.2, 0.3); root.add(fill);
-    return {
+  return {
     root, lift: 0.55, bg: 0x0a1214, fog: [0x0a1214, 0.07],
     cam: { pos: [0, 0.75, 0.6], look: [-0.3, 0.1, -2.6], fov: 62, yaw: 0.35, pitch: 0.25 },
     hot: { hands: [0, 0.2, -0.55, 0.45], light: [0.7, 0.07, -1.0, 0.25], marcus: [-1.3, 0.3, -2.8, 1.1] },
@@ -290,22 +226,22 @@ const wetHands: WorldBuilder = () => {
 const body: WorldBuilder = () => {
   const root = new THREE.Group();
   const amb = new THREE.AmbientLight(0x3a6a60, 1.0), hemi = new THREE.HemisphereLight(0x8aa4cc, 0x3a2a22, 0);
-  root.add(amb, hemi, rockTube(16, 4.2, 33), caveFloor(16, 9, -3));
+  root.add(amb, hemi, glbModel('caves/deeper.glb', { gain: 2.2 }));
   const rain = new THREE.SpotLight(0xb8e0d4, 9, 14, 0.55, 0.7, 1); rain.position.set(0, 6, -2.2); rain.target.position.set(0, 0, -2.4); root.add(rain, rain.target);
   const streaks: THREE.Mesh[] = [];
   const rr = rng(2);
   for (let i = 0; i < 40; i++) { const s_ = box(0.01, 0.5, 0.01, glow(0x9fd0c8, { transparent: true, opacity: 0.4 }), (rr() - 0.5) * 2.2, rr() * 5, -2.4 + (rr() - 0.5) * 2.2); root.add(s_); streaks.push(s_); }
-  root.add(bones(2.2, -2.2, 8, 1.2, 3), bones(-2.4, -4.5, 6, 1.4, 4), stalagmites(8, [2.0, 0.8], -1, -7), mushrooms(-2, -1.5, 6));
+  root.add(bones(2.2, -2.2, 8, 1.2, 3), bones(-2.4, -4.5, 6, 1.4, 4), mushrooms(-2, -1.5, 6));
   // Marcus lies across the frame, head to the right, face up
-  const dead = corpse(); dead.scale.setScalar(1.25); dead.rotation.y = Math.PI / 2; dead.position.set(-1.3, 0, -2.3); root.add(dead);
+  const dead = glbModel('marcus_dead/marcus_dead.glb', { gain: 1.5 }); dead.rotation.y = -Math.PI / 2; dead.position.set(-1.1, 0, -2.3); root.add(dead);
   const glowR = new THREE.PointLight(0xc03020, 1.6, 4); glowR.position.set(0, 0.7, -2.2); root.add(glowR);
-  const eye = eyesPair(4.2, 1.2, -6.5, 0xff2a1a); root.add(eye);
+  const eye = eyesPair(4.9, 0.5, -7.6, 0xff2a1a); root.add(eye);
   const torch = new THREE.PointLight(0xc0d0e0, 0.9, 9); torch.position.set(0, 1.4, 0.3); root.add(torch);
   let rev = 0;
   return {
     root, lift: 0.05, bg: 0x020404, fog: [0x020404, 0.05], torch: true, torchDim: 0.15,
     cam: { pos: [0.4, 1.7, -0.1], look: [0.15, 0.1, -2.3], fov: 56, yaw: 0.6, pitch: 0.3 },
-    hot: { marcus: [-0.2, 0.2, -2.3, 1.4], watch: [-1.5, 0.2, -2.0, 0.35], tunnel: [4.2, 1.2, -6.5, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
+    hot: { marcus: [-0.2, 0.2, -2.3, 1.4], watch: [-1.5, 0.2, -2.0, 0.35], tunnel: [4.9, 0.6, -7.6, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
     update: (t, _dt, check) => {
       const on = check({ flags: ['revealed'] }); rev = on ? 1 : 0;
       // pitch dark until the light finds him. Then all of it at once.
@@ -319,14 +255,7 @@ const body: WorldBuilder = () => {
 
 const caveOut: WorldBuilder = () => {
   const root = new THREE.Group();
-  root.add(new THREE.AmbientLight(0x1a2438, 0.7), moon(0, 20, -60, 0.9), rockTube(26, 2.8, 5), caveFloor(26, 6, -6));
-  // the moonlit world beyond the mouth
-  const outside = new THREE.Group(); outside.position.z = -14; root.add(outside);
-  outside.add(at(ground(80, [51, 78, 60]), 0, 0, -20), forest(120, 60, (x, z) => Math.abs(x) < 3 && z > -50, 41, 0x86a68c));
-  const mo = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), glow(0xe8f0ff)); mo.position.set(4, 14, -60); root.add(mo);
-  // the blood trail, beginning at the player's feet
-  const r = rng(8);
-  for (let i = 0; i < 26; i++) { const s = decal(0.5 + r() * 0.4, 0.4, bloodSplat, (r() - 0.5) * 0.5, 0.02, 0.25 - i * 0.55, r() * 3); root.add(s); }
+  root.add(new THREE.AmbientLight(0x1a2438, 0.7), glbModel('caves/exit.glb', { gain: 2.0 }));
   const torch = new THREE.PointLight(0xb8c8e8, 0.7, 7); torch.position.set(0, 1.5, 0.5); root.add(torch);
   return {
     root, bg: 0x24385a, fog: [0x24385a, 0.025],
@@ -338,33 +267,27 @@ const caveOut: WorldBuilder = () => {
 const flee: WorldBuilder = () => {
   const root = new THREE.Group();
   night(root, 0x3a4c70, 1.0);
-  root.add(moon(20, 30, -40, 0.8), ground(120, [51, 64, 51]));
-  const dirt = lam(noiseTex([110, 90, 66], 20, [1, 8], 32, 12));
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 40), dirt); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.01, -18); root.add(p);
-  root.add(forest(900, 90, (x, z) => Math.abs(x) < 2.2 && z > -45, 51, 0x86a68c), rocks(60, 40, (x) => Math.abs(x) < 2.2, 21), ferns(160, 40, (x) => Math.abs(x) < 2.2, 22));
+  root.add(glbModel('trail/trail.glb', { gain: 2.6 }));
   root.add(box(2.4, 0.5, 0.45, lam(photoTex('Bark001', [3, 1])), 4.0, 0.25, -6));   // the log
   for (const [x, z, ry] of [[0.2, -1.2, 0.2], [-0.5, -2.6, -0.3], [0.5, -4.4, 0.1]]) root.add(decal(0.9, 0.9, clawPrint, x, 0.03, z, ry));
   const torch = new THREE.PointLight(0xb8c8e8, 0.8, 10); torch.position.set(0, 2, 1); root.add(torch);
-  return { root, bg: 0x1e3048, fog: [0x16243c, 0.045], torch: true, cam: { pos: [0, 1.6, 0], look: [0, 1.0, -8], fov: 62, yaw: 0.8, pitch: 0.3 }, hot: { run1: [-4.2, 1.0, -7, 2.2], run2: [4.0, 0.5, -6, 2.2], run: [0, 1.4, -14, 2.6] } };
+  return { root, lift: 0.9, bg: 0x1e3048, fog: [0x1e3048, 0.032], torch: true, cam: { pos: [0, 1.6, 0], look: [0, 1.0, -8], fov: 62, yaw: 0.8, pitch: 0.3 }, hot: { run1: [-4.2, 1.0, -7, 2.2], run2: [4.0, 0.5, -6, 2.2], run: [0, 1.4, -14, 2.6] } };
 };
 
 // ───────── the lake ─────────
 const shoreBase = (edge = -4): { root: THREE.Group; water: THREE.Mesh } => {
   const root = new THREE.Group();
   night(root, 0x1c2640, 0.6);
-  root.add(moon(0, 26, -60, 0.5), ground(100, [46, 69, 55], -0.05));
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.MeshLambertMaterial({ color: 0x0a1424, emissive: 0x050b16 }));
-  water.rotation.x = -Math.PI / 2; water.position.set(0, 0.02, edge - 30); root.add(water);
-  root.add(forest(300, 90, (x, z) => (z < -5 && z > -64 && Math.abs(x) < 38) || (Math.abs(x) < 3 && z > -10), 61, 0x86a68c));
-  const far = forest(180, 90, () => false, 62, 0x86a68c); far.position.z = -66; root.add(far);
-  root.add(dock(2.7, -0.5, 7), rowboat(-3.6, -4.8, 0.6), reeds(-5, -4.3, 40, 6), reeds(5.5, -4.3, 36, 5, 9), mushrooms(-3, 1.5), bones(4, 1.5, 6, 1.4, 11));
+  const shore = glbModel('lake/lake.glb', { gain: 3.2, hide: (n) => n === 'water' }); shore.position.z = edge + 1.2; root.add(shore);   // the model's shoreline sits at z = -1.2
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(260, 200), new THREE.MeshLambertMaterial({ color: 0x080f1a, emissive: 0x04080f }));
+  water.rotation.x = -Math.PI / 2; water.position.set(0, 0.02, edge - 90); root.add(water);
   return { root, water };
 };
 
 // Dani, from the waist down. Her shadow is the wrong shape.
 const daniSees: WorldBuilder = () => {
   const { root } = shoreBase();
-  const d = person(DANI, { scared: true }); d.position.set(0, 0, -1.6); root.add(d);
+  const d = daniModel({ scared: true }); d.position.set(0, 0, -1.6); root.add(d);
   const sh = groundShadow('wrong', 3.4, 0.85); sh.rotation.z = 0.8; sh.position.set(Math.sin(0.8) * 1.7, 0.03, -1.6 + Math.cos(0.8) * 1.7); root.add(sh);   // lies out to her right, long arms and a wrong head
   const beam = new THREE.SpotLight(0xfff0c8, 8, 7, 0.6, 0.6, 1); beam.position.set(-0.3, 1.0, -1.6); beam.target.position.set(-0.4, 0, -0.9); root.add(beam, beam.target);
   const pool = new THREE.PointLight(0xfff0c8, 1.6, 4); pool.position.set(0, 0.6, -1.1); root.add(pool);
@@ -378,7 +301,7 @@ const daniSees: WorldBuilder = () => {
 // She swings the light and backs away. Only a flailing beam and her legs, then she goes down.
 const daniFights: WorldBuilder = () => {
   const { root } = shoreBase();
-  const d = person(DANI, { scared: true }); const fall = new THREE.Group(); fall.position.set(0, 0, -1.9); fall.add(d); root.add(fall);
+  const d = daniModel({ scared: true }); const fall = new THREE.Group(); fall.position.set(0, 0, -1.9); fall.add(d); root.add(fall);
   const pivot = new THREE.Group(); pivot.position.set(0.45, 1.0, -1.6); root.add(pivot);
   const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), 0, 0, 0.1); pivot.add(fl);
   const beam = new THREE.SpotLight(0xfff0c8, 9, 14, 0.3, 0.45, 1); pivot.add(beam, beam.target); beam.target.position.set(0, 0, 5);
@@ -403,38 +326,53 @@ const daniFights: WorldBuilder = () => {
 // After: her legs again, still. The light rolls.
 const daniAfter: WorldBuilder = () => {
   const { root } = shoreBase();
-  const dead = corpse(DANI); dead.rotation.y = Math.PI; dead.scale.setScalar(1.2); dead.position.set(0.1, 0, -1.9); root.add(dead);
+  // Dani, held across our arms: laid on her back, head tipped, one arm hanging
+  const dead = new THREE.Group(); dead.position.set(0, 0.55, -1.25); dead.rotation.y = Math.PI / 2; root.add(dead);
+  const dd = daniModel({ limp: true }); dd.rotation.x = -Math.PI / 2; dd.position.z = 0.95; dead.add(dd);
+  const hh = handsModel({ bloody: true }); hh.position.set(-0.35, 0.74, -0.95); hh.rotation.x = -Math.PI / 2 + 0.15; hh.scale.setScalar(1.15); root.add(hh);   // our hands, under her shoulders
   const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), -0.9, 0.05, -1.2); fl.rotation.y = 1.0; root.add(fl);
   const beam = new THREE.SpotLight(0xfff0c8, 7, 12, 0.3, 0.5, 1); beam.position.set(-0.9, 0.1, -1.2); beam.target.position.set(-6, 0.3, -9); root.add(beam, beam.target);
   const warm = new THREE.PointLight(0xfff0c8, 1.2, 4); warm.position.set(-0.9, 0.4, -1.3); root.add(warm);
-  const dl = new THREE.PointLight(0x9fb4d8, 0.9, 8); dl.position.set(0, 2, -1); root.add(dl);
+  const dl = new THREE.PointLight(0x9fb4d8, 2.4, 8); dl.position.set(0.3, 2, -1.2); root.add(dl);
   return {
-    root, bg: 0x16243c, fog: [0x16243c, 0.12], hot: {},
-    cam: { pos: [0.3, 0.85, 0.7], look: [0.1, 0.0, -2.1], fov: 54, yaw: 0.3, pitch: 0.1 },
+    root, lift: 0.9, bg: 0x16243c, fog: [0x16243c, 0.06], hot: {},
+    cam: { pos: [0.0, 1.25, 0.0], look: [0.0, 0.3, -1.3], fov: 56, yaw: 0.3, pitch: 0.1 },
     update: (t) => { fl.rotation.y = 1.0 + Math.sin(t * 0.4) * 0.03; beam.target.position.x = -6 + Math.sin(t * 0.4) * 0.3; },
   };
 };
 
 const lake: WorldBuilder = () => {
   const { root, water } = shoreBase(-1.2);
-  // his reflection: your nine frames, laid on the water. It is the first one in the whole game.
-  const frames = Array.from({ length: 9 }, (_, i) => new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}art/own/reflect/0${i}.png`, (t) => { t.magFilter = t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; }));
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.35), new THREE.MeshBasicMaterial({ map: frames[0], transparent: true, opacity: 0, depthWrite: false, fog: false }));
-  face.rotation.x = -Math.PI / 2; face.position.set(0, 0.05, -2.4); root.add(face);
+  // his reflection: the creature model itself, upside down under the surface, wavering. It is the first one in the whole game.
+  const refl = new THREE.Group(); refl.position.set(0, 0.0, 0.75); refl.rotation.x = -(Math.PI / 2 + 0.22); root.add(refl);
+  const rmats: THREE.MeshBasicMaterial[] = [];
+  const mirror = glbModel('creature/creature.glb', { onLoad: (m) => {
+    m.traverse((c) => {
+      const me = c as THREE.Mesh; if (!me.isMesh) return;
+      const old = me.material as THREE.MeshLambertMaterial;
+      const mat = new THREE.MeshBasicMaterial({ map: old.map, color: new THREE.Color(0.6, 0.78, 1.05), transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide });
+      me.renderOrder = 20; me.material = mat; rmats.push(mat);
+    });
+  } });
+  refl.add(mirror); refl.visible = false;
+  (water.material as THREE.MeshLambertMaterial).transparent = true; (water.material as THREE.MeshLambertMaterial).opacity = 1; (water.material as THREE.MeshLambertMaterial).depthWrite = false;
   const rip = since();
   const lookAt: [number, number, number] = [0, 0.8, -8];
+  const cam = { pos: [0, 1.3, 0] as [number, number, number], look: lookAt, fov: 58, yaw: 0.6, pitch: 0.3, live: true };
   return {
-    root, bg: 0x1e3048, fog: [0x1e3048, 0.016], hot: { water: [0, 0.1, -2.4, 1.8] },
-    cam: { pos: [0, 1.3, 0], look: lookAt, fov: 58, yaw: 0.6, pitch: 0.3 },
+    root, bg: 0x1e3048, fog: [0x1e3048, 0.016], hot: { water: [0, -0.1, -2.5, 1.4] },
+    cam,
     update: (t, _dt, check) => {
       const a = rip(check({ flags: ['reflecting'] }), t);
       (water.material as THREE.MeshLambertMaterial).emissive.setRGB(0.02, 0.04, 0.09);
-      if (a < 0) { face.material.opacity = 0; return; }
-      const k = Math.min(8, Math.floor(a / 0.45));
-      (face.material as THREE.MeshBasicMaterial).map = frames[k];
-      face.material.opacity = Math.min(1, a / 0.8);
+      refl.visible = a >= 0;
+      if (a < 0) { return; }
+      const fade = Math.min(1, a / 3);
+      for (const m of rmats) m.opacity = 0.8 * fade;
+      refl.scale.set(1 + Math.sin(t * 2.1) * 0.015, 1, 1 + Math.sin(t * 1.7) * 0.01); refl.rotation.x = -(Math.PI / 2 + 0.22) + Math.sin(t * 1.3) * 0.015;
+      refl.position.x = Math.sin(t * 2.6) * 0.015;
       const aim = Math.min(1, a / 2);                       // the camera drops to look at the water
-      lookAt[1] = 0.8 - 0.75 * aim; lookAt[2] = -8 + 5.6 * aim;
+      lookAt[1] = 0.8 - 1.25 * aim; lookAt[2] = -8 + 6.85 * aim; cam.fov = 58 - 26 * aim; cam.pos[1] = 1.3 - 0.45 * aim; cam.pos[2] = -0.6 * aim;
     },
   };
 };

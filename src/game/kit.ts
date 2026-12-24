@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 /** Building blocks for the 3D worlds: procedural textures and low-poly props. No model files needed. */
 
@@ -388,6 +389,86 @@ export function place(parent: THREE.Object3D, name: string, o: Place): void {
     if (o.tint !== undefined) m.traverse((c) => { const mm = (c as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined; if (mm?.color) mm.color = new THREE.Color(o.tint); });
     parent.add(holder);
   });
+}
+
+// ───────── Blender models (.glb): environments, characters, bodies ─────────
+/** Per-frame jobs for loaded models (head turns, hand animation). The renderer clears them whenever the scene changes. */
+export const syncs = new Set<(dt: number) => void>();
+const glbCache = new Map<string, Promise<GLTF>>();
+const loadGlb = (path: string): Promise<GLTF> => { let p = glbCache.get(path); if (!p) { p = new GLTFLoader().loadAsync(`${base}${path}`); glbCache.set(path, p); } return p; };
+
+/** Game material from a Blender one: baked colour under the game's own lights, glowing parts unlit. */
+function gameMat(old: THREE.Material, gain: number, swap?: THREE.Texture): THREE.Material {
+  const s = old as THREE.MeshStandardMaterial;
+  if (s.emissive && s.emissive.getHex() !== 0 && s.emissiveIntensity > 0.01) {
+    const b = new THREE.MeshBasicMaterial({ color: s.emissive.clone().multiplyScalar(Math.min(s.emissiveIntensity, 1) * 0.8), fog: false }); b.userData.glow = true; return b;
+  }
+  const map = swap ?? s.map ?? null;
+  if (map) { map.magFilter = map.minFilter = THREE.LinearFilter; map.generateMipmaps = false; }
+  return new THREE.MeshLambertMaterial({ map, color: new THREE.Color(gain, gain, gain), transparent: s.transparent, alphaTest: s.alphaTest, side: s.side, opacity: s.opacity });
+}
+export interface GlbOpts { gain?: number; hide?: (name: string) => boolean; swap?: THREE.Texture; onLoad?: (m: THREE.Object3D, g: GLTF) => void }
+/** A holder that fills with the .glb once it arrives. Blender's axes are already converted: the model sits where it was built. */
+export function glbModel(path: string, o: GlbOpts = {}): THREE.Group {
+  const holder = new THREE.Group();
+  void loadGlb(path).then((g) => {
+    const m = cloneSkinned(g.scene);
+    m.traverse((c) => {
+      if (o.hide?.(c.name)) c.visible = false;
+      const me = c as THREE.Mesh;
+      if (me.isMesh) { me.frustumCulled = false; me.material = Array.isArray(me.material) ? me.material.map((x) => gameMat(x, o.gain ?? 1, o.swap)) : gameMat(me.material, o.gain ?? 1, o.swap); }
+    });
+    holder.add(m); o.onLoad?.(m, g);
+  });
+  return holder;
+}
+
+/** Rotate a bone about a world axis through its own joint. */
+function rotW(b: THREE.Object3D, axis: THREE.Vector3, ang: number): void {
+  const pq = new THREE.Quaternion(); b.parent!.getWorldQuaternion(pq);
+  const r = new THREE.Quaternion().setFromAxisAngle(axis, ang);
+  b.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq));
+  b.updateMatrixWorld(true);
+}
+/** The painted Dani, with the same handles as the old stand-in: head turns, a sitting pose, a terrified face. */
+export function daniModel(o: { sit?: boolean; scared?: boolean; limp?: boolean } = {}): Person {
+  const p = new THREE.Group() as Person; p.head = new THREE.Group(); p.armL = new THREE.Group(); p.armR = new THREE.Group();
+  void (async () => {
+    const g = await loadGlb('dani/dani.glb');
+    let swap: THREE.Texture | undefined;
+    if (o.scared) { swap = await new THREE.TextureLoader().loadAsync(`${base}dani/dani_terrified.png`); swap.flipY = false; swap.colorSpace = THREE.SRGBColorSpace; }
+    const m = cloneSkinned(g.scene); const bones: Record<string, THREE.Object3D> = {};
+    m.traverse((c) => { if ((c as THREE.Bone).isBone) bones[c.name] = c; const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.3, swap); } });
+    p.add(m); m.updateMatrixWorld(true);
+    if (o.sit) {
+      const X = new THREE.Vector3(1, 0, 0);
+      // three strips the dots from bone names, so 'UpLeg.L' arrives as 'UpLegL'
+      for (const s of ['L', 'R']) { rotW(bones[`UpLeg${s}`], X, -Math.PI / 2); rotW(bones[`Leg${s}`], X, Math.PI / 2); }
+      bones.Hips.position.y -= 0.4; m.updateMatrixWorld(true);
+    }
+    if (o.limp) { const X = new THREE.Vector3(1, 0, 0); rotW(bones.Head, X, -0.7); rotW(bones.Neck, X, -0.25); for (const s of ['L', 'R']) { rotW(bones[`UpperArm${s}`], X, 0.25); rotW(bones[`ForeArm${s}`], X, 0.5); } m.updateMatrixWorld(true); }
+    const head = bones.Head, rest = head.quaternion.clone(), e = new THREE.Quaternion();
+    syncs.add(() => { e.setFromEuler(p.head.rotation); head.quaternion.copy(rest).multiply(e); });
+  })();
+  return p;
+}
+/** The creature: still, tall and thin. It moves by being moved. */
+export function creatureModel(): { group: THREE.Group; animate: (t: number) => void } {
+  const group = glbModel('creature/creature.glb', { gain: 1.4 });
+  return { group, animate: (t) => { group.children[0]?.position.set(0, Math.abs(Math.sin(t * 6)) * 0.03, 0); } };
+}
+/** The player's two hands, one model mirrored, idling. */
+export function handsModel(o: { bloody?: boolean } = {}): THREE.Group {
+  const holder = new THREE.Group();
+  void loadGlb(o.bloody ? 'hands/hands_bloody.glb' : 'hands/hands.glb').then((g) => {
+    for (const side of [1, -1]) {
+      const m = cloneSkinned(g.scene); m.scale.x = side; m.position.x = side * 0.17;
+      m.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.5); (me.material as THREE.Material).side = THREE.DoubleSide; } });
+      const mx = new THREE.AnimationMixer(m); const clip = THREE.AnimationClip.findByName(g.animations, 'idle'); if (clip) mx.clipAction(clip).play();
+      syncs.add((dt) => mx.update(dt)); holder.add(m);
+    }
+  });
+  return holder;
 }
 
 // ───────── the body: Marcus, after ─────────

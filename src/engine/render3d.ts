@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cond, Scene } from './types';
 import { worlds, type WorldDef } from '../game/worlds';
-import { disposeTree, ps1Tree } from '../game/kit';
+import { disposeTree, ps1Tree, syncs } from '../game/kit';
 
 const BRIGHT = new URLSearchParams(location.search).has('bright');
 const RES: [number, number] = [512, 288];   // soft and a little blurry, like a console upscaled   // chunky on purpose: scaled up with nearest-neighbour
@@ -86,6 +86,7 @@ export class Renderer {
     this.sceneId = s.id;
     const prevKey = this.world?.key;
     if (this.world) { this.lastPos = this.cam.position.clone(); this.three.remove(this.world.root); disposeTree(this.world.root); }
+    syncs.clear();
     const w = (worlds[s.id] ?? worlds.void)();
     this.world = w;
     this.sameKey = Boolean(prevKey && w.key === prevKey);
@@ -129,6 +130,7 @@ export class Renderer {
     const w = this.world; if (!w) return;
     const dt = Math.min(0.1, this.clock.getDelta()), t = this.clock.elapsedTime;
     w.update?.(t, dt, (c) => this.check(c));
+    for (const f of syncs) f(dt);
     if (this.glide) {
       const k = Math.min(1, (t - this.glide.t0) / this.glide.dur), e = 1 - Math.pow(1 - k, 3);
       this.cam.position.lerpVectors(this.glide.from, this.glide.to, e);
@@ -140,6 +142,7 @@ export class Renderer {
       this.focused = true;
     } else {
       if (this.focused) { this.focused = false; this.cam.fov = w.cam.fov ?? 60; this.cam.updateProjectionMatrix(); this.cam.position.set(...w.cam.pos); }
+      if (w.cam.live && !this.glide) { this.cam.position.set(...w.cam.pos); if (this.cam.fov !== w.cam.fov) { this.cam.fov = w.cam.fov ?? 60; this.cam.updateProjectionMatrix(); } }
       this.cam.lookAt(...w.cam.look);
     }
     this.cam.updateMatrixWorld();
