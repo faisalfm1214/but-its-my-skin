@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
-  DANI, MARCUS, bloodSplat, box, campfire, clawPrint, decal, eyesPair, forest, glow, ground, lam,
-  marcusModel, glbModel, daniModel, creatureModel, fpHands, photoTex, groundShadow, wallClock, bulb, backpack, signpost, bones, mushrooms, scratches, person, place, rng, rockTex, stars, tex,
+  bloodSplat, box, campfire, clawPrint, decal, eyesPair, forest, glow, ground, lam,
+  marcusModel, glbModel, daniModel, creatureModel, fpHands, photoTex, groundShadow, wallClock, bulb, backpack, signpost, bones, mushrooms, scratches, person, place, rng, stars, tex,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
@@ -80,39 +80,38 @@ const house: WorldBuilder = () => {
 // ───────── 3 and 4. the car: back seat, middle ─────────
 const car: WorldBuilder = () => {
   const root = new THREE.Group();
-  const dusk = new THREE.Color(0x3a2a40);
+  const dusk = new THREE.Color(0x5a5470);
   root.add(new THREE.AmbientLight(0x8a98c8, 1.9));
   // road and trees streaming past
-  const roadTex = tex(8, 64, (g, w, h) => { g.fillStyle = '#4a4c56'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d070'; g.fillRect(3, 6, 2, 26); g.fillStyle = '#aaa'; g.fillRect(0, 0, 1, h); g.fillRect(7, 0, 1, h); }, [1, 40]);
+  const roadTex = tex(8, 64, (g, w, h) => { g.fillStyle = '#6a6c78'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d070'; g.fillRect(3, 6, 2, 26); g.fillStyle = '#aaa'; g.fillRect(0, 0, 1, h); g.fillRect(7, 0, 1, h); }, [1, 40]);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(7, 160), new THREE.MeshLambertMaterial({ map: roadTex }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, -0.25, -70); root.add(road);
   root.add(at(ground(300, [41, 60, 46]), 0, -0.3, -60));
   const trees = forest(0, 1, () => false);
   const N = 70, r = rng(5);
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 7, 5), lam(0x2a1f17), N);
-  const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(1.4, 6, 6), lam(0x16281c), N);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 7, 5), lam(0x4a3a2c), N);
+  const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(1.4, 6, 6), lam(0x23402c), N);
   const pts: { x: number; z: number }[] = [];
-  for (let i = 0; i < N; i++) pts.push({ x: (r() < 0.5 ? -1 : 1) * (3.9 + r() * 8), z: -r() * 90 });
+  for (let i = 0; i < N; i++) pts.push({ x: (r() < 0.5 ? -1 : 1) * (2.8 + r() * 8), z: -r() * 90 });
   trees.add(trunk, crown); root.add(trees);
   const dm = new THREE.Object3D();
   // the cabin is the baked Blender car: seats, dash, console, doors, pillars, headliner
-  root.add(glbModel('car/car.glb', { gain: 1.05, hide: (n) => n === 'freshener' || n === 'freshener_cord' }));
-  const m = person(MARCUS, { sit: true }); m.position.set(-0.5, 0.12, -0.4); m.rotation.y = Math.PI; root.add(m);
-  const d = person(DANI, { sit: true }); d.position.set(0.5, 0.12, -0.4); d.rotation.y = Math.PI; root.add(d);
-  m.armL.rotation.x = -1.2; m.armR.rotation.x = -1.2;
+  root.add(glbModel('car/car.glb', { gain: 1.05, hide: () => false }));
+  const m = marcusModel({ sit: true }); m.position.set(-0.5, 0.5, -0.72); m.rotation.y = Math.PI; root.add(m);
+  const d = daniModel({ sit: true }); d.position.set(0.5, 0.5, -0.72); d.rotation.y = Math.PI; root.add(d);
   const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.5, 0.5, 1); head.position.set(0, 0.7, -1.5); head.target.position.set(0, -0.2, -16); root.add(head, head.target);
   const dash = new THREE.PointLight(0x40a0ff, 0.5, 3); dash.position.set(0, 0.9, -1.0); root.add(dash);
-  const fresh = box(0.08, 0.14, 0.01, lam(0x2a8a3a), 0.3, 1.5, -1.58); root.add(fresh);          // pine air freshener
+  const fresh = box(0.08, 0.14, 0.01, lam(0x2a8a3a), 0.3, 1.6, -1.25); root.add(fresh);          // pine air freshener
   root.add(box(0.3, 0.1, 0.4, lam(0x6a5a3a), 0.2, 0.37, 0.3), box(0.18, 0.18, 0.18, lam(0x8a2a2a), -0.5, 0.42, 0.7), box(0.12, 0.02, 0.2, lam(0xd8d0b0), 0.5, 0.36, 0.9));   // bag, cup, trash
   const cabinL = new THREE.PointLight(0xb4c0e0, 1.4, 7); cabinL.position.set(0, 1.5, 0.2); root.add(cabinL);
   const c = creatureModel(); c.group.visible = false; root.add(c.group);
   const crossT = since();
   let speed = 11;
   return {
-    root, lift: 0.8, bg: 0x3a2a40, fog: [0x3a2a40, 0.022],
+    root, lift: 0.8, bg: 0x5a5470, fog: [0x5a5470, 0.014],
     speakers: { MARCUS: { pos: [-0.12, 1.32, 0.55], look: [-0.5, 1.28, -0.5], fov: 38 }, DANI: { pos: [0.12, 1.32, 0.55], look: [0.5, 1.28, -0.5], fov: 38 } },
     hot: { marcus: [-0.5, 1.15, -0.4, 0.34], dani: [0.5, 1.15, -0.4, 0.34], radio: [0, 0.82, -1.08, 0.22], windshield: [0, 1.0, -12, 2.2] },
-    cam: { pos: [0, 1.25, 0.8], look: [0, 1.12, -9], fov: 72, yaw: 1.0, pitch: 0.3 },
+    cam: { pos: [0, 1.25, 0.8], look: [0, 1.12, -9], fov: 58, yaw: 1.0, pitch: 0.3 },
     update: (t, dt, check) => {
       const dark_ = check({ flags: ['dark'] });
       speed = 11;
@@ -120,8 +119,8 @@ const car: WorldBuilder = () => {
       trunk.instanceMatrix.needsUpdate = true; crown.instanceMatrix.needsUpdate = true;
       roadTex.offset.y = (roadTex.offset.y - speed * dt * (40 / 160)) % 1;
       const par = root.parent as THREE.Scene | null, f = par?.fog as THREE.FogExp2 | undefined, bgc = par?.background as THREE.Color | undefined;
-      const target = dark_ ? 0x05060c : 0x3a2a40;
-      dusk.lerp(new THREE.Color(target), 0.05); if (bgc) bgc.copy(dusk); if (f) { f.color.copy(dusk); f.density = dark_ ? 0.06 : 0.028; }
+      const target = dark_ ? 0x05060c : 0x5a5470;
+      dusk.lerp(new THREE.Color(target), 0.05); if (bgc) bgc.copy(dusk); if (f) { f.color.copy(dusk); f.density = dark_ ? 0.05 : 0.014; }
       head.intensity = 5 * (dark_ ? 6 : 3);
       fresh.rotation.z = Math.sin(t * 2.2) * 0.25;
       const a = crossT(check({ flags: ['cross'] }), t);
@@ -175,10 +174,9 @@ const caveEntrance: WorldBuilder = () => {
   const root = new THREE.Group();
   night(root, 0x3a4c70, 0.9);
   root.add(glbModel('caves/entrance.glb', { gain: 3.2 }));
-  const rock = lam(rockTex([6, 3]), { flatShading: true });
   root.add(bones(2.4, -5.5, 9, 1.6, 7), mushrooms(-2, -6), scratches(-1.3, 1.5, -8.3, 0), scratches(1.4, 2.4, -8.3, 0), backpack(0x8a3a2a, -4.7, -4.4, 0.5));
   const d = daniModel({ sit: true }); d.position.set(-3.6, 0.2, -5); d.rotation.y = 0.35; root.add(d);
-  root.add(box(1.4, 0.7, 1.2, rock, -3.6, 0.35, -5.3));
+  place(root, 'rock_07', { x: -3.6, z: -5.3, h: 0.7, ry: 0.4 });
   const torch = new THREE.PointLight(0x8aa0c8, 1.0, 14); torch.position.set(0, 2.2, 1); root.add(torch);
   return {
     root, lift: 0.9, bg: 0x1a2230, fog: [0x1c2638, 0.025], torch: true,
@@ -214,7 +212,7 @@ const wetHands: WorldBuilder = () => {
   const root = new THREE.Group();
   root.add(new THREE.AmbientLight(0x3a6a60, 1.0), glbModel('caves/cave.glb', { gain: 2.2 }));
   const lump = new THREE.Mesh(new THREE.SphereGeometry(0.8, 7, 5), lam(0x050505)); lump.scale.set(1.6, 0.35, 0.7); lump.position.set(-1.5, 0.15, -3.6); lump.rotation.y = 0.5; root.add(lump);
-  root.add(box(0.2, 0.12, 0.45, lam(0x0a0806), -0.55, 0.08, -3.25));                     // a boot, maybe
+  place(root, 'rubber_boots', { x: -0.55, z: -3.25, h: 0.3, ry: 0.5 });                     // a boot, maybe
   place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
   const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.3, down: 0.5, pitch: 0.55, size: 1.25 }); root.add(fp);
   const fill = new THREE.PointLight(0x7a8aa0, 1.0, 5); fill.position.set(0, 1.2, 0.3); root.add(fill);
@@ -306,7 +304,7 @@ const daniFights: WorldBuilder = () => {
   const { root } = shoreBase();
   const d = daniModel({ scared: true }); const fall = new THREE.Group(); fall.position.set(0, 0, -1.9); fall.add(d); root.add(fall);
   const pivot = new THREE.Group(); pivot.position.set(0.45, 1.0, -1.6); root.add(pivot);
-  const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), 0, 0, 0.1); pivot.add(fl);
+  place(pivot, 'vintage_flashlight', { x: 0, y: -0.04, z: 0.1, w: 0.3 });
   const beam = new THREE.SpotLight(0xfff0c8, 9, 14, 0.3, 0.45, 1); pivot.add(beam, beam.target); beam.target.position.set(0, 0, 5);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); cone.rotation.x = -Math.PI / 2; cone.position.z = 2.5; pivot.add(cone);
   const fill = new THREE.PointLight(0x9fb4d8, 0.5, 6); fill.position.set(0, 1.5, 0); root.add(fill);
@@ -339,7 +337,7 @@ const daniAfter: WorldBuilder = () => {
   const smear = (g: CanvasRenderingContext2D, w: number, h: number): void => { g.fillStyle = '#4a0808'; g.fillRect(w * 0.3, 0, w * 0.4, h); g.fillStyle = '#6a0c0c'; g.fillRect(w * 0.42, 0, w * 0.12, h); };
   root.add(decal(1.7, 1.2, pool, 0.2, 0.47, -0.8, 0.2), decal(0.35, 0.9, smear, 0.4, 0.472, -0.1, 0.1), decal(0.7, 0.7, bloodSplat, 1.1, 0.472, -0.5, 0.5));
 
-  const fl = box(0.07, 0.07, 0.3, lam(0x9a9da4), -0.9, 0.05, -1.2); fl.rotation.y = 1.0; root.add(fl);
+  const fl = new THREE.Group(); fl.position.set(-0.9, 0.01, -1.2); fl.rotation.y = 1.0; root.add(fl); place(fl, 'vintage_flashlight', { x: 0, z: 0, w: 0.3 });
   const beam = new THREE.SpotLight(0xfff0c8, 7, 12, 0.3, 0.5, 1); beam.position.set(-0.9, 0.1, -1.2); beam.target.position.set(-6, 0.3, -9); root.add(beam, beam.target);
   const warm = new THREE.PointLight(0xfff0c8, 1.2, 4); warm.position.set(-0.9, 0.4, -1.3); root.add(warm);
   const dl = new THREE.PointLight(0x9fb4d8, 2.4, 8); dl.position.set(0.3, 2, -1.2); root.add(dl);

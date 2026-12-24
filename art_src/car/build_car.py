@@ -70,33 +70,40 @@ def ball(name,x,y,z,r,mt,sx=1,sy=1,sz=1):
     for v in bm.verts: v.co.x*=sx; v.co.y*=sy; v.co.z*=sz
     o=newobj(name,bm,mt); o.location=(x,y,z); return o
 # ---------------- shell: floor, doors, pillars, roof
-box('floor',0,.0,.30,1.8,3.4,.08,'floor')
+DOOR=1.0                       # half width of the cabin
+WS_BASE=(-1.64,.92); WS_TOP=(-1.26,1.85)    # windshield (depth, height): raked, so the header sits nearer the eye and the glass opens up
+RW_BASE=(1.60,1.24); RW_TOP=(1.42,1.85)     # rear window, raked the other way
+def post(name,x,a,b,sx,sd,mt='trim'):       # a pillar from a to b, both (depth, height)
+    dy,dz=b[0]-a[0],b[1]-a[1]
+    return box(name,x,(a[0]+b[0])/2,(a[1]+b[1])/2,sx,sd,math.hypot(dy,dz),mt,rx=-math.atan2(dy,dz))
+box('floor',0,-.03,.30,2*DOOR,3.26,.08,'floor')
+box('firewall',0,-1.62,.62,2*DOOR,.04,.60,'floor')                               # closes the gap under the dash
 box('tunnel',0,-.1,.40,.34,2.8,.18,'floor',bev=.04)
 for s,sn in ((-1,'L'),(1,'R')):
-    x=s*.9
-    box(f'door_{sn}',x,-.05,.80,.07,3.1,.9,'door',bev=.02)                       # lower door panel
+    x=s*DOOR
+    box(f'door_{sn}',x,-.03,.80,.07,3.24,.9,'door',bev=.02)                      # lower door panel
     box(f'armrest_{sn}',x-s*.07,.15,.98,.1,1.0,.08,'plastic_lt',bev=.03)
     box(f'door_pocket_{sn}',x-s*.05,-.95,.6,.05,.6,.18,'trim')
     box(f'speaker_{sn}',x-s*.045,-.3,.6,.03,.22,.22,'trim')
     box(f'handle_{sn}',x-s*.06,.7,1.0,.04,.34,.05,'steel',bev=.01)
-    box(f'sill_{sn}',x,-.05,1.27,.1,3.1,.06,'trim')                                # window sill
-    box(f'roof_rail_{sn}',x,-.05,1.82,.12,3.1,.1,'trim')
-    box(f'a_pillar_{sn}',x-s*.02,-1.45,1.55,.1,.16,1.15,'trim',rx=.0,ry=0)
-    box(f'b_pillar_{sn}',x,.05,1.55,.12,.22,.62,'trim')
-    box(f'c_pillar_{sn}',x,1.5,1.55,.12,.3,.62,'trim')
-    box(f'visor_{sn}',s*.45,-1.2,1.78,.55,.34,.04,'liner',bev=.01)
-    box(f'grab_{sn}',x-s*.06,.1,1.7,.04,.28,.04,'plastic_lt')
-box('roof',0,-.05,1.87,1.86,3.1,.06,'liner',bev=.02)
+    box(f'sill_{sn}',x,-.03,1.27,.1,3.1,.06,'trim')                              # window sill
+    box(f'roof_rail_{sn}',x,.08,1.86,.07,2.72,.05,'trim')
+    post(f'a_pillar_{sn}',x-s*.01,WS_BASE,WS_TOP,.05,.06)                        # ends inside the roof rail
+    box(f'b_pillar_{sn}',x,.15,1.56,.06,.09,.58,'trim')
+    post(f'c_pillar_{sn}',x,RW_BASE,RW_TOP,.06,.10)
+    box(f'visor_{sn}',s*.47,-1.04,1.833,.55,.28,.02,'liner')                     # folded flat against the headliner
+    box(f'grab_{sn}',x-s*.05,.45,1.80,.03,.24,.03,'plastic_lt')
+box('roof',0,.08,1.87,2*DOOR+.04,2.72,.05,'liner',bev=.02)
 box('dome',0,-.35,1.835,.3,.2,.03,'dome',bev=.01)
-box('roof_console',0,-1.2,1.82,.4,.25,.06,'plastic')
-box('windshield_top',0,-1.62,1.78,1.8,.1,.1,'trim')
-box('rear_window_frame',0,1.7,1.45,1.8,.06,.62,'trim')
+box('roof_console',0,-1.04,1.83,.3,.22,.03,'plastic')
+box('windshield_top',0,-1.26,1.86,2*DOOR,.06,.05,'trim')
+box('rear_window_top',0,1.42,1.86,2*DOOR,.06,.05,'trim'); box('parcel_shelf',0,1.52,1.24,2*DOOR,.2,.04,'trim'); box('rear_wall',0,1.60,.78,2*DOOR,.04,.92,'trim')   # open rear glass
 # ---------------- dash
-box('dash_base',0,-1.3,.80,1.82,.62,.34,'plastic',bev=.05)
-box('dash_top',0,-1.36,1.00,1.8,.5,.08,'plastic',rx=-.08,bev=.03)
-box('dash_pad',0,-1.1,.97,1.7,.2,.06,'plastic_lt',bev=.02)
-box('vent_l',-.18,-1.04,.96,.22,.02,.06,'trim'); box('vent_r',.85-.5,-1.04,.96,.22,.02,.06,'trim'); box('vent_c',.0,-1.04,.96,.22,.02,.06,'trim')
-box('cluster_hood',-.5,-1.1,1.06,.46,.16,.18,'trim',bev=.03)
+box('dash_base',0,-1.3,.765,2*DOOR,.62,.27,'plastic',bev=.05)
+box('dash_top',0,-1.36,.905,1.98,.5,.06,'plastic',rx=-.08,bev=.03)
+box('dash_pad',0,-1.1,.89,1.9,.2,.06,'plastic_lt',bev=.02)
+box('vent_l',-.18,-.99,.88,.22,.02,.05,'trim'); box('vent_r',.85-.5,-.99,.88,.22,.02,.05,'trim'); box('vent_c',.0,-.99,.88,.22,.02,.05,'trim')
+box('cluster_hood',-.5,-1.1,1.0,.46,.16,.2,'trim',bev=.03)
 box('cluster',-.5,-1.02,1.03,.34,.02,.1,'dash_glow'); box('cluster_dial1',-.58,-1.0,1.03,.07,.01,.07,'amber'); box('cluster_dial2',-.42,-1.0,1.03,.07,.01,.07,'blue')
 box('screen_frame',.0,-1.0,.92,.4,.05,.24,'trim',bev=.02); box('screen',.0,-.975,.92,.34,.01,.18,'dash_glow')
 box('hvac',.0,-1.0,.78,.4,.05,.16,'plastic_lt',bev=.02)
@@ -123,14 +130,14 @@ for s,sn in ((-1,'L'),(1,'R')):
     box(f'belt_{sn}',x+s*.12,-.34,1.04,.045,.01,.78,'strap',ry=-s*.25)       # the belt across the seat back (stays in view)
     box(f'buckle_{sn}',x-s*.2,-.55,.62,.05,.1,.04,'steel')
 # ---------------- rear bench (behind the camera, only its edge ever shows)
-box('bench_base',0,.95,.52,1.7,.7,.16,'fabric',bev=.04); box('bench_back',0,1.35,.95,1.7,.2,.7,'fabric',bev=.05)
+box('bench_base',0,.95,.52,1.88,.7,.16,'fabric',bev=.04); box('bench_back',0,1.35,.95,1.88,.2,.7,'fabric',bev=.05)
 for k in (-1,1): box(f'bench_head{k}',k*.55,1.38,1.4,.28,.1,.2,'fabric',bev=.04)
-# ---------------- things on the floor and dash: a bag, a cup, trash, a pine air freshener, a phone mount
+# ---------------- things on the floor and dash: a bag, a cup, trash
 box('bag',.2,.3,.46,.3,.4,.18,'bag',rz=.2,bev=.05)                    # tote in the footwell between the seats
 cyl('cup',-.5,.55,.42,.04,.18,'cup',10)
 box('trash',.5,.9,.4,.12,.2,.02,'paper',rz=.5)
-cyl('freshener_cord',.3,-1.58,1.74,.004,.1,'strap',4); box('freshener',.3,-1.58,1.62,.08,.01,.14,'green')
-box('rearview',0,-1.5,1.63,.5,.04,.14,'mirror',bev=.02); cyl('mirror_arm',0,-1.56,1.72,.015,.1,'trim',6)
+# (the pine air freshener is drawn and swung by the game, so it is not modelled here)
+box('rearview',0,-1.24,1.745,.30,.035,.085,'mirror',bev=.015); cyl('mirror_arm',0,-1.25,1.81,.012,.07,'trim',6)
 # the numbers above were typed in three.js depth (z = -y), so flip the whole car to Blender's forward axis
 for o in list(bpy.data.objects):
     o.location.y=-o.location.y; o.rotation_euler.x=-o.rotation_euler.x; o.rotation_euler.z=-o.rotation_euler.z
@@ -154,7 +161,7 @@ else:
     static=[o for o in objs if o not in glow]
     bpy.ops.object.select_all(action='DESELECT')
     for o in static: o.select_set(True)
-    bpy.context.view_layer.objects.active=static[0]; bpy.ops.object.join(); env=bpy.context.view_layer.objects.active; env.name='car'
+    bpy.context.view_layer.objects.active=bpy.data.objects['floor']; bpy.ops.object.join(); env=bpy.context.view_layer.objects.active; env.name='car'
     env.data.uv_layers.new(name='atlas'); env.data.uv_layers.active=env.data.uv_layers['atlas']
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.003); bpy.ops.object.mode_set(mode='OBJECT')
     sc.render.engine='CYCLES'; sc.cycles.samples=1; sc.cycles.device='CPU'
@@ -167,4 +174,4 @@ else:
     nt.links.new(uvn.outputs[0],t.inputs[0]); nt.links.new(t.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=1
     env.data.materials.clear(); env.data.materials.append(m)
     bpy.ops.export_scene.gltf(filepath=DEST+'/car.glb',export_format='GLB',export_apply=True,export_lights=False,export_cameras=False,export_image_format='JPEG',export_jpeg_quality=90)
-    print('EXPORTED',len(env.data.polygons),len(glow))
+    print('EXPORTED tris',sum(len(p.vertices)-2 for o in [env]+glow for p in o.data.polygons),'glow',sorted(o.name for o in glow))
