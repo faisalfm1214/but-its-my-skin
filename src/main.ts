@@ -3,6 +3,7 @@ import { UI } from './engine/ui';
 import { Sound } from './engine/audio';
 import { Game } from './engine/game';
 import { mountDebug, takeAutoContinue } from './engine/debug';
+import { botSeed, startBot } from './engine/bot';
 import { combos, items, scenes, START_SCENE } from './game/content';
 
 const stage = document.getElementById('stage')!;
@@ -12,6 +13,7 @@ ui.onMute = () => { sound.setMuted(!sound.muted); return sound.muted; };
 const game = new Game(ui, sound, scenes, items, combos, START_SCENE);
 
 mountDebug(stage, ui, scenes);
+const seed = botSeed(); if (seed !== null) startBot(seed);   // dev only
 
 async function boot(): Promise<void> {
   if (takeAutoContinue() && Game.hasSave()) { sound.start(); await game.start(true); return; }

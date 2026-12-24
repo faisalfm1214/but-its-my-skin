@@ -39,5 +39,14 @@ bpy.context.view_layer.update()
 dg=bpy.context.evaluated_depsgraph_get(); ev=body.evaluated_get(dg); me=ev.to_mesh()
 zs=[ (body.matrix_world@v.co) for v in me.vertices]
 print('MIN',[round(min(v[i] for v in zs),2) for i in range(3)],'MAX',[round(max(v[i] for v in zs),2) for i in range(3)])
-bpy.ops.export_scene.gltf(filepath=MODELS+'marcus_sit.glb',export_format='GLB',export_apply=True,export_image_format='AUTO',export_animations=False)
+# bake the pose into plain meshes (like drive.py): the game ignored the armature pose and showed him standing in the floor
+from mathutils import Matrix
+dg=bpy.context.evaluated_depsgraph_get(); baked=[]
+for o in [o for o in bpy.data.objects if o.type=='MESH']:
+    ev=o.evaluated_get(dg); me=bpy.data.meshes.new_from_object(ev); me.transform(o.matrix_world); baked.append((o,me))
+for o,me in baked: o.modifiers.clear(); o.parent=None; o.matrix_world=Matrix(); o.vertex_groups.clear(); o.data=me
+bpy.data.objects.remove(rig)
+bpy.ops.object.select_all(action='DESELECT')
+for o,_ in baked: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=MODELS+'marcus_sit.glb',export_format='GLB',use_selection=True,export_image_format='AUTO',export_animations=False)
 print('OK')

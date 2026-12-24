@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Cond } from '../engine/types';
 import {
-  bloodSplat, box, campfire, clawPrint, decal, eyesPair, forest, glow, ground, lam,
-  marcusModel, glbModel, daniModel, creatureModel, fpHands, photoTex, groundShadow, wallClock, bulb, backpack, signpost, bones, mushrooms, scratches, person, place, rng, stars, tex,
+  bloodSplat, box, campfire, clawPrint, decal, eyesPair, forest, glow, glowSprite, ground, lam,
+  marcusModel, glbModel, rockCave, daniModel, creatureModel, fpHands, photoTex, rotW, groundShadow, wallClock, bulb, signpost, bones, mushrooms, scratches, person, place, rng, stars,
 } from './kit';
 
 /** A 3D location: what to build, where the camera stands, and where the tappable things are. */
@@ -80,36 +80,34 @@ const house: WorldBuilder = () => {
 // ───────── 3 and 4. the car: back seat, middle ─────────
 const car: WorldBuilder = () => {
   const root = new THREE.Group();
-  const dusk = new THREE.Color(0x5a5470);
-  root.add(new THREE.AmbientLight(0x8a98c8, 1.9));
-  // road and trees streaming past
-  const roadTex = tex(8, 64, (g, w, h) => { g.fillStyle = '#6a6c78'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d070'; g.fillRect(3, 6, 2, 26); g.fillStyle = '#aaa'; g.fillRect(0, 0, 1, h); g.fillRect(7, 0, 1, h); }, [1, 40]);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(7, 160), new THREE.MeshLambertMaterial({ map: roadTex }));
-  road.rotation.x = -Math.PI / 2; road.position.set(0, -0.25, -70); root.add(road);
-  root.add(at(ground(300, [41, 60, 46]), 0, -0.3, -60));
+  const dusk = new THREE.Color(0x5a5470), NIGHT = new THREE.Color(0x05060c);
+  const amb = new THREE.AmbientLight(0x8a98c8, 1.9); root.add(amb);
+  // road and trees streaming past: one 12 m tile laid end to end, nudged along and wrapped. We drive in the right-hand lane.
+  const TILE = 12, ROAD_X = -1.2, road = new THREE.Group(); road.position.set(ROAD_X, -0.25, 0); root.add(road);
+  road.add(glbModel('road/road.glb', { gain: 2.4, onLoad: (m) => { for (let i = 0; i < 9; i++) { const k = m.clone(true); k.position.z = -i * TILE; road.add(k); } m.visible = false; } }));
+  root.add(at(ground(300, [41, 60, 46]), 0, -0.4, -60));
   const trees = forest(0, 1, () => false);
   const N = 70, r = rng(5);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.2, 7, 5), lam(0x4a3a2c), N);
   const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(1.4, 6, 6), lam(0x23402c), N);
   const pts: { x: number; z: number }[] = [];
-  for (let i = 0; i < N; i++) pts.push({ x: (r() < 0.5 ? -1 : 1) * (2.8 + r() * 8), z: -r() * 90 });
+  for (let i = 0; i < N; i++) pts.push({ x: ROAD_X + (r() < 0.5 ? -1 : 1) * (4.6 + r() * 8), z: -r() * 90 });
   trees.add(trunk, crown); root.add(trees);
   const dm = new THREE.Object3D();
   // the cabin is the baked Blender car: seats, dash, console, doors, pillars, headliner
-  root.add(glbModel('car/car.glb', { gain: 1.05, hide: () => false }));
-  const m = marcusModel({ sit: true }); m.position.set(-0.5, 0.5, -0.72); m.rotation.y = Math.PI; root.add(m);
-  const d = daniModel({ sit: true }); d.position.set(0.5, 0.5, -0.72); d.rotation.y = Math.PI; root.add(d);
-  const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.5, 0.5, 1); head.position.set(0, 0.7, -1.5); head.target.position.set(0, -0.2, -16); root.add(head, head.target);
+  root.add(glbModel('car/car.glb', { gain: 0.8, hide: () => false }));
+  const m = marcusModel({ drive: true }); m.position.set(-0.5, 0.3, -0.62); m.rotation.y = Math.PI; root.add(m);
+  const d = daniModel({ sit: true }); d.position.set(0.5, 0.36, -0.68); d.rotation.y = Math.PI; d.head.rotation.y = 0.8; root.add(d);   // she glances across at Marcus
+  const head = new THREE.SpotLight(0xfff0c8, 3, 40, 0.62, 0.6, 1); head.position.set(0, 1.9, -2.2); head.target.position.set(-0.3, -0.25, -15); root.add(head, head.target);
   const dash = new THREE.PointLight(0x40a0ff, 0.5, 3); dash.position.set(0, 0.9, -1.0); root.add(dash);
   const fresh = box(0.08, 0.14, 0.01, lam(0x2a8a3a), 0.3, 1.6, -1.25); root.add(fresh);          // pine air freshener
-  root.add(box(0.3, 0.1, 0.4, lam(0x6a5a3a), 0.2, 0.37, 0.3), box(0.18, 0.18, 0.18, lam(0x8a2a2a), -0.5, 0.42, 0.7), box(0.12, 0.02, 0.2, lam(0xd8d0b0), 0.5, 0.36, 0.9));   // bag, cup, trash
-  const cabinL = new THREE.PointLight(0xb4c0e0, 1.4, 7); cabinL.position.set(0, 1.5, 0.2); root.add(cabinL);
+  const cabinL = new THREE.PointLight(0xb4c0e0, 0.7, 7); cabinL.position.set(0, 1.5, 0.2); root.add(cabinL);
   const c = creatureModel(); c.group.visible = false; root.add(c.group);
   const crossT = since();
-  let speed = 11;
+  let speed = 11, dist = 0, night = -1;   // night: 0 dusk, 1 full dark
   return {
     root, lift: 0.8, bg: 0x5a5470, fog: [0x5a5470, 0.014],
-    speakers: { MARCUS: { pos: [-0.12, 1.32, 0.55], look: [-0.5, 1.28, -0.5], fov: 38 }, DANI: { pos: [0.12, 1.32, 0.55], look: [0.5, 1.28, -0.5], fov: 38 } },
+    speakers: { MARCUS: { pos: [0.08, 1.5, -0.3], look: [-0.5, 1.46, -0.8], fov: 46 }, DANI: { pos: [-0.08, 1.45, -0.32], look: [0.5, 1.4, -0.84], fov: 46 } },
     hot: { marcus: [-0.5, 1.15, -0.4, 0.34], dani: [0.5, 1.15, -0.4, 0.34], radio: [0, 0.82, -1.08, 0.22], windshield: [0, 1.0, -12, 2.2] },
     cam: { pos: [0, 1.25, 0.8], look: [0, 1.12, -9], fov: 58, yaw: 1.0, pitch: 0.3 },
     update: (t, dt, check) => {
@@ -117,11 +115,11 @@ const car: WorldBuilder = () => {
       speed = 11;
       for (let i = 0; i < N; i++) { pts[i].z += speed * dt; if (pts[i].z > 4) pts[i].z -= 94; dm.rotation.set(0, 0, 0); dm.position.set(pts[i].x, 3.5, pts[i].z); dm.updateMatrix(); trunk.setMatrixAt(i, dm.matrix); dm.position.y = 6.5; dm.updateMatrix(); crown.setMatrixAt(i, dm.matrix); }
       trunk.instanceMatrix.needsUpdate = true; crown.instanceMatrix.needsUpdate = true;
-      roadTex.offset.y = (roadTex.offset.y - speed * dt * (40 / 160)) % 1;
+      dist = (dist + speed * dt) % TILE; road.position.z = dist;
       const par = root.parent as THREE.Scene | null, f = par?.fog as THREE.FogExp2 | undefined, bgc = par?.background as THREE.Color | undefined;
-      const target = dark_ ? 0x05060c : 0x5a5470;
-      dusk.lerp(new THREE.Color(target), 0.05); if (bgc) bgc.copy(dusk); if (f) { f.color.copy(dusk); f.density = dark_ ? 0.05 : 0.014; }
-      head.intensity = 5 * (dark_ ? 6 : 3);
+      night = night < 0 ? Number(dark_) : THREE.MathUtils.damp(night, Number(dark_), 1.6, dt);
+      dusk.setHex(0x5a5470).lerp(NIGHT, night); if (bgc) bgc.copy(dusk); if (f) { f.color.copy(dusk); f.density = 0.014 + 0.022 * night; }
+      head.intensity = 14 + 36 * night; amb.intensity = 4.56 - 3.5 * night; cabinL.intensity = 3.5 - 2.6 * night;
       fresh.rotation.z = Math.sin(t * 2.2) * 0.25;
       const a = crossT(check({ flags: ['cross'] }), t);
       c.group.visible = a >= 0 && a < 1.4;
@@ -144,14 +142,21 @@ const campWorld = (away: boolean): WorldBuilder => () => {
   // the fire throws long shadows. In the away view, one of them has nobody standing in it.
   const awayDir = (x: number, z: number): number => Math.atan2(-x, -z);
   for (const [x, z] of [[-1.7, -1.1], [1.9, -0.9]] as const) { const sh = groundShadow('person', 4.6, 0.8); const ang = Math.atan2(x, z); sh.rotation.z = ang; sh.position.set(x + Math.sin(ang) * 2.3, 0.03, z + Math.cos(ang) * 2.3); root.add(sh); }
-  if (away) for (const [x, z, r] of [[5.2, 9.0, 0.4], [12.2, 4.2, 0.45]] as const) root.add(box(r, 9, r, lam(photoTex('Bark001', [1, 3])), x, 4.5, z));   // trunks to peer round
+  if (away) for (const [x, z, r] of [[0.25, 6.7, 0.42]] as const) root.add(box(r, 9, r, lam(photoTex('Bark001', [1, 3])), x, 4.5, z));   // a trunk to peer round
   const wrong = groundShadow('wrong', 4.4, 0.9); wrong.visible = away; { const wx = 2.0, wz = 1.7; const ang = Math.atan2(wx, wz); wrong.rotation.z = ang; wrong.position.set(wx + Math.sin(ang) * 2.2, 0.03, wz + Math.cos(ang) * 2.2); } root.add(wrong);
   void awayDir;
+  // from out here the camp is a small warm room in the dark, and something is looking at it (never seen from beside the fire)
+  const watchers: THREE.Group[] = [];
+  if (away) {
+    root.add(glowSprite('rgba(255,130,50,1)', 7, -0.4, 1.0, -1.6, 0.17));
+    const spill = new THREE.PointLight(0xff8a40, 1.7, 14); spill.position.set(0.9, 2.2, 2.4); root.add(spill);   // our side of them, so they read
+    for (const [x, y, z, k] of [[-7.2, 1.6, -1.9, 1.5], [-4.3, 2.3, -6.0, 1.6], [3.8, 1.6, -5.3, 1.4], [4.6, 2.2, -8.6, 1.7]]) { const e = eyesPair(x, y, z, 0xc09a48); e.scale.set(k, k * 1.9, k); e.lookAt(3, 1.9, 8.6); root.add(e); watchers.push(e); }
+  }
   return {
-    root, key: 'camp', speakers: away ? undefined : { MARCUS: { pos: [-0.4, 1.55, 1.5], look: [-1.7, 1.5, -1.1], fov: 30 }, DANI: { pos: [0.7, 1.5, 1.6], look: [1.9, 1.5, -0.9], fov: 30 } }, bg: 0x1c2c48, fog: [0x16243c, 0.062], shadows: false,
-    cam: away ? { pos: [9.8, 1.4, 9.2], look: [-0.5, 0.7, -0.5], fov: 48, yaw: 0.8, pitch: 0.3 } : { pos: [0.4, 1.55, 5.2], look: [0, 1.1, -1], fov: 58, yaw: 0.9, pitch: 0.3 },
+    root, key: 'camp', speakers: away ? undefined : { MARCUS: { pos: [-0.4, 1.55, 1.5], look: [-1.7, 1.5, -1.1], fov: 30 }, DANI: { pos: [0.7, 1.5, 1.6], look: [1.9, 1.5, -0.9], fov: 30 } }, bg: 0x1c2c48, fog: [0x16243c, away ? 0.045 : 0.062], shadows: false,
+    cam: away ? { pos: [3.0, 1.9, 8.6], look: [0.2, 0.9, -0.6], fov: 46, yaw: 0.8, pitch: 0.3 } : { pos: [0.4, 1.55, 5.2], look: [0, 1.1, -1], fov: 58, yaw: 0.9, pitch: 0.3 },
     hot: (away ? { shadow: [3.3, 0.1, 2.9, 1.6], back: [0, 0.4, 0, 1.6] } : { marcus: [-1.7, 1.25, -1.1, 0.5], dani: [1.9, 1.2, -0.9, 0.45], fire: [0, 0.5, 0, 0.8], tent: [-4.2, 0.8, -1.4, 1.4] }) as Record<string, [number, number, number, number]>,
-    update: (tt) => { fire.update(tt); m.head.rotation.y = Math.sin(tt * 0.7) * 0.25; d.head.rotation.y = Math.sin(tt * 0.6 + 2) * 0.25; if (away) { wrong.scale.x = 1 + Math.sin(tt * 0.35) * 0.05; (wrong.material as THREE.MeshBasicMaterial).opacity = 0.8 + Math.sin(tt * 0.6) * 0.1; } },
+    update: (tt) => { fire.update(tt); watchers.forEach((e, i) => { e.visible = Math.sin(tt * (0.31 + i * 0.07) + i * 2.1) > -0.75 && (tt * 0.23 + i * 0.37) % 1 > 0.03; }); m.head.rotation.y = Math.sin(tt * 0.7) * 0.25; d.head.rotation.y = Math.sin(tt * 0.6 + 2) * 0.25; if (away) { wrong.scale.x = 1 + Math.sin(tt * 0.35) * 0.05; (wrong.material as THREE.MeshBasicMaterial).opacity = 0.8 + Math.sin(tt * 0.6) * 0.1; } },
   };
 };
 
@@ -174,7 +179,8 @@ const caveEntrance: WorldBuilder = () => {
   const root = new THREE.Group();
   night(root, 0x3a4c70, 0.9);
   root.add(glbModel('caves/entrance.glb', { gain: 3.2 }));
-  root.add(bones(2.4, -5.5, 9, 1.6, 7), mushrooms(-2, -6), scratches(-1.3, 1.5, -8.3, 0), scratches(1.4, 2.4, -8.3, 0), backpack(0x8a3a2a, -4.7, -4.4, 0.5));
+  root.add(bones(2.4, -5.5, 9, 1.6, 7), mushrooms(-2, -6), scratches(-1.3, 1.5, -8.3, 0), scratches(1.4, 2.4, -8.3, 0));
+  const pack = glbModel('props/backpack.glb', { gain: 2.4 }); pack.position.set(-4.7, 0, -4.4); pack.rotation.set(0, 0.5, 0.12); root.add(pack);
   const d = daniModel({ sit: true }); d.position.set(-3.6, 0.2, -5); d.rotation.y = 0.35; root.add(d);
   place(root, 'rock_07', { x: -3.6, z: -5.3, h: 0.7, ry: 0.4 });
   const torch = new THREE.PointLight(0x8aa0c8, 1.0, 14); torch.position.set(0, 2.2, 1); root.add(torch);
@@ -186,9 +192,11 @@ const caveEntrance: WorldBuilder = () => {
   };
 };
 
+/** The cave tunnel. Its far end is a faint ember haze, not the model's flat bright disc. */
+const tunnel = (ember = 0.6, size = 6): THREE.Group => { const g = glbModel('caves/cave.glb', { gain: 2.2, hide: (n) => n === 'glow' }); g.add(glowSprite('rgba(190,80,34,1)', size, 0, 2.2, -25.4, ember)); return g; };
 const cave: WorldBuilder = () => {
   const root = new THREE.Group();
-  root.add(new THREE.AmbientLight(0x4a7a6a, 1.1), glbModel('caves/cave.glb', { gain: 2.2 }));
+  root.add(new THREE.AmbientLight(0x4a7a6a, 1.1), tunnel());
   const glowL = new THREE.PointLight(0xff7a30, 3.4, 26, 1.4); glowL.position.set(0, 1.4, -21); root.add(glowL);
   const r = rng(13);
   root.add(bones(-0.8, -8, 10, 1.4, 5), bones(0.9, -13, 7, 1.2, 9), mushrooms(1.3, -3, 7));
@@ -204,50 +212,50 @@ const cave: WorldBuilder = () => {
     root, lift: 0.7, bg: 0x0c1412, fog: [0x0a0508, 0.05], torch: true,
     cam: { pos: [0, 1.5, 0], look: [0, 1.4, -12], fov: 62, yaw: 0.8, pitch: 0.35 },
     hot: { bats: [0, 2.2, -7, 2], blood: [-0.6, 0.1, -3.4, 0.9], deeper: [0, 1.8, -23, 2.4] },
-    update: (t) => { glowL.intensity = 5 * (3.2 + Math.sin(t * 9) * 0.3); bats.forEach((b) => { b.l.rotation.z = Math.sin(t * 16 + b.ph) * 0.9; b.rr.rotation.z = -Math.sin(t * 16 + b.ph) * 0.9; b.g.position.set(b.x + Math.sin(t * 0.7 + b.ph) * 0.8, b.y + Math.sin(t * 1.3 + b.ph) * 0.2, b.z + Math.cos(t * 0.5 + b.ph) * 0.8); }); },
+    update: (t) => { glowL.intensity = 5 * (2.2 + Math.sin(t * 9) * 0.3); bats.forEach((b) => { b.l.rotation.z = Math.sin(t * 16 + b.ph) * 0.9; b.rr.rotation.z = -Math.sin(t * 16 + b.ph) * 0.9; b.g.position.set(b.x + Math.sin(t * 0.7 + b.ph) * 0.8, b.y + Math.sin(t * 1.3 + b.ph) * 0.2, b.z + Math.cos(t * 0.5 + b.ph) * 0.8); }); },
   };
 };
 
 const wetHands: WorldBuilder = () => {
   const root = new THREE.Group();
-  root.add(new THREE.AmbientLight(0x3a6a60, 1.0), glbModel('caves/cave.glb', { gain: 2.2 }));
+  root.add(new THREE.AmbientLight(0x3a6a60, 1.0), tunnel(0.4, 4));
   const lump = new THREE.Mesh(new THREE.SphereGeometry(0.8, 7, 5), lam(0x050505)); lump.scale.set(1.6, 0.35, 0.7); lump.position.set(-1.5, 0.15, -3.6); lump.rotation.y = 0.5; root.add(lump);
   place(root, 'rubber_boots', { x: -0.55, z: -3.25, h: 0.3, ry: 0.5 });                     // a boot, maybe
   place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
-  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.3, down: 0.5, pitch: 0.55, size: 1.25 }); root.add(fp);
+  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.26, down: 0.44, pitch: 0.6, size: 1.35 }); root.add(fp);
   const fill = new THREE.PointLight(0x7a8aa0, 1.0, 5); fill.position.set(0, 1.2, 0.3); root.add(fill);
   return {
     fp,
     root, lift: 0.55, bg: 0x0a1214, fog: [0x0a1214, 0.07],
     cam: { pos: [0, 0.75, 0.6], look: [-0.3, 0.1, -2.6], fov: 62, yaw: 0.35, pitch: 0.25 },
-    hot: { hands: [0, 0.2, -0.55, 0.45], light: [0.7, 0.07, -1.0, 0.25], marcus: [-1.3, 0.3, -2.8, 1.1] },
+    hot: { hands: [-0.68, 0.53, -0.1, 0.2], light: [0.7, 0.07, -1.0, 0.25], marcus: [-1.3, 0.3, -2.8, 1.1] },
   };
 };
 
 const body: WorldBuilder = () => {
   const root = new THREE.Group();
   const amb = new THREE.AmbientLight(0x3a6a60, 1.0), hemi = new THREE.HemisphereLight(0x8aa4cc, 0x3a2a22, 0);
-  root.add(amb, hemi, glbModel('caves/deeper.glb', { gain: 2.2 }));
-  const rain = new THREE.SpotLight(0xb8e0d4, 9, 14, 0.55, 0.7, 1); rain.position.set(0, 6, -2.2); rain.target.position.set(0, 0, -2.4); root.add(rain, rain.target);
+  root.add(amb, hemi, rockCave('caves/deeper.glb', { x: 0.25, z: -2.05, r: 1.3, y: 0.03 }, 0.6, (n) => n === 'bloodpool'));
+  const rain = new THREE.SpotLight(0xb8e0d4, 9, 14, 0.27, 0.9, 1); rain.position.set(0, 6, -2.2); rain.target.position.set(0.25, 0, -2.1); root.add(rain, rain.target);
   const streaks: THREE.Mesh[] = [];
   const rr = rng(2);
   for (let i = 0; i < 40; i++) { const s_ = box(0.01, 0.5, 0.01, glow(0x9fd0c8, { transparent: true, opacity: 0.4 }), (rr() - 0.5) * 2.2, rr() * 5, -2.4 + (rr() - 0.5) * 2.2); root.add(s_); streaks.push(s_); }
   root.add(bones(2.2, -2.2, 8, 1.2, 3), bones(-2.4, -4.5, 6, 1.4, 4), mushrooms(-2, -1.5, 6));
   // Marcus lies across the frame, head to the right, face up
-  const dead = glbModel('marcus_dead/marcus_dead.glb', { gain: 1.5 }); dead.rotation.y = -Math.PI / 2; dead.position.set(-1.1, 0, -2.3); root.add(dead);
+  const dead = glbModel('marcus_dead/marcus_dead.glb', { gain: 1.8, onLoad: (m) => { const p = m.getObjectByName('bloodpool'); if (p) { p.scale.set(0.6, 0.05, 0.6); p.position.set(0.21, -0.005, -0.32); } } }); dead.rotation.y = -Math.PI / 2; dead.position.set(-0.05, 0.05, -2.3); root.add(dead);
   const glowR = new THREE.PointLight(0xc03020, 1.6, 4); glowR.position.set(0, 0.7, -2.2); root.add(glowR);
   const eye = eyesPair(4.9, 0.5, -7.6, 0xff2a1a); root.add(eye);
-  const torch = new THREE.PointLight(0xc0d0e0, 0.9, 9); torch.position.set(0, 1.4, 0.3); root.add(torch);
+  const torch = new THREE.PointLight(0xc0d0e0, 0.9, 9); torch.position.set(0.9, 1.3, -1.2); root.add(torch);
   let rev = 0;
   return {
     root, lift: 0.05, bg: 0x020404, fog: [0x020404, 0.05], torch: true, torchDim: 0.15,
-    cam: { pos: [0.4, 1.7, -0.1], look: [0.15, 0.1, -2.3], fov: 56, yaw: 0.6, pitch: 0.3 },
-    hot: { marcus: [-0.2, 0.2, -2.3, 1.4], watch: [-1.5, 0.2, -2.0, 0.35], tunnel: [4.9, 0.6, -7.6, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
+    cam: { pos: [0.4, 1.7, -0.1], look: [0.25, 0.1, -2.1], fov: 52, yaw: 0.6, pitch: 0.3 },
+    hot: { marcus: [0.2, 0.2, -2.2, 1.1], watch: [0.74, 0.1, -1.12, 0.25], tunnel: [4.9, 0.6, -7.6, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
     update: (t, _dt, check) => {
       const on = check({ flags: ['revealed'] }); rev = on ? 1 : 0;
       // pitch dark until the light finds him. Then all of it at once.
-      amb.intensity = 2.4 * (rev ? 1 : 0.03); hemi.intensity = rev ? 0.9 : 0;
-      rain.intensity = 45 * (rev ? 1 : 0); dead.traverse((o) => { if (o.userData.decal) o.visible = on; }); glowR.intensity = 8 * (rev ? 1 : 0); torch.intensity = 4.5 * (rev ? 1 : 0.02);
+      amb.intensity = rev ? 0.6 : 0.07; hemi.intensity = rev ? 0.2 : 0;
+      rain.intensity = 9 * (rev ? 1 : 0); dead.traverse((o) => { if (o.userData.decal) o.visible = on; }); glowR.intensity = 0.8 * (rev ? 1 : 0); torch.intensity = 1.6 * (rev ? 1 : 0.02);
       eye.visible = on && Math.sin(t * 0.8) > -0.2;
       streaks.forEach((s_) => { s_.visible = on; s_.position.y -= 0.12; if (s_.position.y < 0) s_.position.y = 5; });
     },
@@ -269,57 +277,67 @@ const flee: WorldBuilder = () => {
   const root = new THREE.Group();
   night(root, 0x3a4c70, 1.0);
   root.add(glbModel('trail/trail.glb', { gain: 2.6 }));
-  root.add(box(2.4, 0.5, 0.45, lam(photoTex('Bark001', [3, 1])), 4.0, 0.25, -6));   // the log
+  const log = glbModel('props/logs.glb', { gain: 2.4, hide: (n) => n !== 'log_a' && n !== 'stub' }); log.position.set(4.0, 0, -6); root.add(log);   // the log
   for (const [x, z, ry] of [[0.2, -1.2, 0.2], [-0.5, -2.6, -0.3], [0.5, -4.4, 0.1]]) root.add(decal(0.9, 0.9, clawPrint, x, 0.03, z, ry));
   const torch = new THREE.PointLight(0xb8c8e8, 0.8, 10); torch.position.set(0, 2, 1); root.add(torch);
   return { root, lift: 0.9, bg: 0x1e3048, fog: [0x1e3048, 0.032], torch: true, cam: { pos: [0, 1.6, 0], look: [0, 1.0, -8], fov: 62, yaw: 0.8, pitch: 0.3 }, hot: { run1: [-4.2, 1.0, -7, 2.2], run2: [4.0, 0.5, -6, 2.2], run: [0, 1.4, -14, 2.6] } };
 };
 
 // ───────── the lake ─────────
+const SAND = 0.4;   // height of the lake model's near bank: anything standing on the shore goes here
 const shoreBase = (edge = -4): { root: THREE.Group; water: THREE.Mesh } => {
   const root = new THREE.Group();
   night(root, 0x1c2640, 0.6);
   const shore = glbModel('lake/lake.glb', { gain: 3.2, hide: (n) => n === 'water' }); shore.position.z = edge + 1.2; root.add(shore);   // the model's shoreline sits at z = -1.2
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(260, 200), new THREE.MeshLambertMaterial({ color: 0x080f1a, emissive: 0x04080f }));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(260, 200), new THREE.MeshLambertMaterial({ color: 0x080f1a, emissive: new THREE.Color().setRGB(0.02, 0.04, 0.09) }));   // never darker than the sky it meets
   water.rotation.x = -Math.PI / 2; water.position.set(0, 0.02, edge - 90); root.add(water);
   return { root, water };
 };
 
-// Dani, from the waist down. Her shadow is the wrong shape.
+// Dani at the water, facing us. The shadow runs from our own feet, across the sand, to hers.
 const daniSees: WorldBuilder = () => {
   const { root } = shoreBase();
-  const d = daniModel({ scared: true }); d.position.set(0, 0, -1.6); root.add(d);
-  const sh = groundShadow('wrong', 3.4, 0.85); sh.rotation.z = 0.8; sh.position.set(Math.sin(0.8) * 1.7, 0.03, -1.6 + Math.cos(0.8) * 1.7); root.add(sh);   // lies out to her right, long arms and a wrong head
-  const beam = new THREE.SpotLight(0xfff0c8, 8, 7, 0.6, 0.6, 1); beam.position.set(-0.3, 1.0, -1.6); beam.target.position.set(-0.4, 0, -0.9); root.add(beam, beam.target);
-  const pool = new THREE.PointLight(0xfff0c8, 1.6, 4); pool.position.set(0, 0.6, -1.1); root.add(pool);
+  const d = daniModel({ scared: true }); d.position.set(0, SAND, -1.6); root.add(d);
+  const sh = groundShadow('antlered', 5, 0.9); sh.rotation.z = Math.PI; sh.position.set(0, SAND + 0.06, -0.3); root.add(sh);
+  const beam = new THREE.SpotLight(0xfff0c8, 3, 7, 0.75, 0.8, 1); beam.position.set(-0.3, 1.5, -1.5); beam.target.position.set(-0.35, SAND, -0.7); root.add(beam, beam.target);
+  const pool = new THREE.PointLight(0xfff0c8, 0.5, 4); pool.position.set(-0.3, 1.1, -0.8); root.add(pool);
+  const sky = new THREE.PointLight(0x9fb4d8, 1.6, 12); sky.position.set(0.5, 3.6, 1.6); root.add(sky);   // moonlight from behind us: what the shadow is cut out of
   return {
     root, bg: 0x16243c, fog: [0x16243c, 0.05], shadows: false, hot: {},
-    cam: { pos: [0, 1.6, 1.6], look: [0.4, -0.9, -1.2], fov: 50, yaw: 0.3, pitch: 0.15 },
-    update: (t) => { sh.scale.x = 1 + Math.sin(t * 0.7) * 0.04; sh.rotation.z = 0.8 + Math.sin(t * 0.45) * 0.03; d.rotation.y = Math.sin(t * 0.6) * 0.05; beam.position.x = 0.3 + Math.sin(t * 30) * 0.01; },
+    cam: { pos: [0, 2.0, 2.3], look: [0, 0.6, -1.6], fov: 55, yaw: 0.3, pitch: 0.15 },
+    update: (t) => { sh.scale.x = 1 + Math.sin(t * 0.7) * 0.03; sh.rotation.z = Math.PI + Math.sin(t * 0.45) * 0.015; d.rotation.y = Math.sin(t * 0.6) * 0.05; beam.position.x = -0.3 + Math.sin(t * 30) * 0.01; },
   };
 };
 
-// She swings the light and backs away. Only a flailing beam and her legs, then she goes down.
+// She swings the light and backs away, then she goes down.
 const daniFights: WorldBuilder = () => {
   const { root } = shoreBase();
-  const d = daniModel({ scared: true }); const fall = new THREE.Group(); fall.position.set(0, 0, -1.9); fall.add(d); root.add(fall);
-  const pivot = new THREE.Group(); pivot.position.set(0.45, 1.0, -1.6); root.add(pivot);
-  place(pivot, 'vintage_flashlight', { x: 0, y: -0.04, z: 0.1, w: 0.3 });
+  const cam: WorldDef['cam'] = { pos: [0, 1.6, 1.1], look: [0, 1.05, -1.5], fov: 55, yaw: 0.25, pitch: 0.1, live: true };
+  const d = daniModel({ scared: true }); const fall = new THREE.Group(); fall.position.set(0, SAND, -1.4); fall.add(d); root.add(fall);
+  const pivot = new THREE.Group(); pivot.position.set(0.45, 1.4, -1.1); root.add(pivot);
+  place(pivot, 'vintage_flashlight', { x: 0, y: -0.05, z: 0.12, w: 0.24, ry: -Math.PI / 2 });
   const beam = new THREE.SpotLight(0xfff0c8, 9, 14, 0.3, 0.45, 1); pivot.add(beam, beam.target); beam.target.position.set(0, 0, 5);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); cone.rotation.x = -Math.PI / 2; cone.position.z = 2.5; pivot.add(cone);
-  const fill = new THREE.PointLight(0x9fb4d8, 0.5, 6); fill.position.set(0, 1.5, 0); root.add(fill);
-  let t0 = -1;
+  const fill = new THREE.PointLight(0x9fb4d8, 2.3, 9); fill.position.set(-0.6, 2.4, 0.4); root.add(fill);
+  let t0 = -1, rest: THREE.Quaternion | null = null; const down = since(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), grip = new THREE.Vector3();
   return {
-    root, bg: 0x16243c, fog: [0x16243c, 0.2], shadows: false, hot: {},
-    cam: { pos: [0, 0.6, 0.0], look: [0, 0.0, -2.4], fov: 52, yaw: 0.25, pitch: 0.1 },
-    update: (t) => {
+    root, bg: 0x16243c, fog: [0x16243c, 0.07], shadows: false, hot: {},
+    cam,
+    update: (t, _dt, check) => {
       if (t0 < 0) t0 = t; const a = t - t0;
-      pivot.rotation.set(Math.sin(a * 5.3) * 0.7 - 0.2, Math.sin(a * 3.7) * 1.3, 0); pivot.position.y = 1.0 + Math.sin(a * 11) * 0.15;
-      fall.position.z = -1.9 - Math.min(a / 4, 2.6) * 0.2;                                   // backing away
+      pivot.rotation.set(Math.sin(a * 5.3) * 0.7 - 0.2, Math.sin(a * 3.7) * 1.3, 0); pivot.position.y = 1.4 + Math.sin(a * 11) * 0.15;
+      fall.position.z = -1.4 - Math.min(a / 4, 2.6) * 0.2;                                   // backing away
       d.rotation.y = Math.sin(a * 4) * 0.2;
-      const k = Math.max(0, a - 9);                                                      // then she trips
-      fall.rotation.x = -Math.min(k * 1.6, 1.5);
-      if (k > 0) { pivot.position.y = Math.max(0.1, 1.0 - k * 1.2); pivot.position.z = fall.position.z + 0.3 + k * 0.3; }
+      const k = Math.max(0, down(check({ flags: ['daniDown'] }), t));                      // set once her last line is dismissed: then she trips
+      const f = Math.min(1, (k / 0.75) ** 2), e = Math.min(1, k / 1.1), s = e * e * (3 - 2 * e);
+      fall.rotation.set(-0.35 * f, 0, 1.45 * f); fall.position.y = SAND + 0.12 * f; if (k > 0) d.rotation.y *= 1 - f;          // sideways, across the frame, face toward us
+      cam.look = [-0.75 * s, 1.05 - 0.45 * s, -1.5 - 0.4 * s]; cam.pos = [-0.3 * s, 1.6 - 0.2 * s, 1.1 - 0.3 * s]; cam.fov = 55 - 9 * s;
+      const b = d.userData.bones as Record<string, THREE.Object3D> | undefined;            // her arm swings the light, the light stays in her hand
+      if (b?.UpperArmL && b.HandL && k === 0) {
+        rest ??= b.UpperArmL.quaternion.clone(); b.UpperArmL.quaternion.copy(rest); b.UpperArmL.updateMatrixWorld(true);
+        rotW(b.UpperArmL, X, -1.35 + Math.sin(a * 5.3) * 0.35); rotW(b.UpperArmL, Y, Math.sin(a * 3.7) * 0.5); b.HandL.getWorldPosition(grip); pivot.position.copy(grip);
+      }
+      if (k > 0) { pivot.position.set(grip.x + (0.42 - grip.x) * f, Math.max(SAND + 0.1, grip.y - k * k * 3), grip.z + (-0.95 - grip.z) * f); pivot.rotation.set(0, 0.6 - 2.45 * f, 0); beam.intensity = 45 - 36 * f; (cone.material as THREE.MeshBasicMaterial).opacity = 0.1 - 0.065 * f; if (b?.UpperArmL && rest) b.UpperArmL.quaternion.slerp(rest, 0.06); }   // the light drops, and comes to rest on her
     },
   };
 };
@@ -331,7 +349,7 @@ const daniAfter: WorldBuilder = () => {
   const dead = new THREE.Group(); dead.position.set(0.6, 0.62, -0.8); dead.rotation.y = Math.PI / 2; root.add(dead);
   const dd = daniModel({ limp: true }); dd.rotation.x = -Math.PI / 2; dd.position.z = 0.95; dead.add(dd);
   // we are on all fours over her: our arms come in from the bottom corners and plant their hands in the sand
-  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.35, down: 0.5, pitch: 0.55, size: 1.25 }); root.add(fp);
+  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.26, down: 0.44, pitch: 0.6, size: 1.35 }); root.add(fp);
   // blood: a pool she lies in, a drag toward us, spatter, and what is left of her
   const pool = (g: CanvasRenderingContext2D, w: number, h: number): void => { const r = rng(9); g.fillStyle = '#3a0606'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.46, h * 0.4, 0, 0, 6.3); g.fill(); for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(w / 2 + (r() - 0.5) * w * 0.8, h / 2 + (r() - 0.5) * h * 0.7, 2 + r() * 5, 2 + r() * 4, r() * 3, 0, 6.3); g.fill(); } g.fillStyle = '#5a0a0a'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.28, h * 0.24, 0, 0, 6.3); g.fill(); };
   const smear = (g: CanvasRenderingContext2D, w: number, h: number): void => { g.fillStyle = '#4a0808'; g.fillRect(w * 0.3, 0, w * 0.4, h); g.fillStyle = '#6a0c0c'; g.fillRect(w * 0.42, 0, w * 0.12, h); };
@@ -350,7 +368,7 @@ const daniAfter: WorldBuilder = () => {
 };
 
 const lake: WorldBuilder = () => {
-  const { root, water } = shoreBase(-1.2);
+  const { root, water } = shoreBase(0.8);   // we stand right at the edge, so the bank never cuts into the water we look down at
   // his reflection: the creature model itself, upside down under the surface, wavering. It is the first one in the whole game.
   const refl = new THREE.Group(); refl.position.set(0, 0.0, 0.75); refl.rotation.x = -(Math.PI / 2 + 0.22); root.add(refl);
   const rmats: THREE.MeshBasicMaterial[] = [];
@@ -372,7 +390,6 @@ const lake: WorldBuilder = () => {
     cam,
     update: (t, _dt, check) => {
       const a = rip(check({ flags: ['reflecting'] }), t);
-      (water.material as THREE.MeshLambertMaterial).emissive.setRGB(0.02, 0.04, 0.09);
       refl.visible = a >= 0;
       if (a < 0) { return; }
       const fade = Math.min(1, a / 3);

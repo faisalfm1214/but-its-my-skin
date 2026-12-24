@@ -355,8 +355,9 @@ function loadModel(name: string): Promise<THREE.Object3D> {
 // ───────── Marcus, the painted model (original, 512px atlas, linear filtered) ─────────
 let marcusLoad: Promise<THREE.Object3D> | null = null;
 /** A holder that fills with the painted Marcus once the file arrives. Faces +z, feet on the ground. */
-export function marcusModel(o: { sit?: boolean } = {}): THREE.Group {
+export function marcusModel(o: { sit?: boolean; drive?: boolean } = {}): THREE.Group {
   const holder = new THREE.Group();
+  if (o.drive) { holder.add(glbModel('marcus/marcus_drive.glb', { gain: 1.3 })); return holder; }   // hands on the wheel, for the car
   if (o.sit) { holder.add(glbModel('marcus/marcus_sit.glb', { gain: 1.3 })); return holder; }
   marcusLoad ??= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/marcus/marcus.glb`).then((g) => {
     g.scene.traverse((c) => {
@@ -426,8 +427,24 @@ export function glbModel(path: string, o: GlbOpts = {}): THREE.Group {
   return holder;
 }
 
+/** A cave whose rock is a tiled photo with relief instead of the baked atlas, with the floor levelled where something has to lie on it. */
+export function rockCave(path: string, flat: { x: number; z: number; r: number; y: number }, gain = 1, hide?: (name: string) => boolean): THREE.Group {
+  return glbModel(path, { gain, hide, onLoad: (m) => m.traverse((c) => {
+    const me = c as THREE.Mesh; if (!me.isMesh || !me.name.startsWith('cave')) return;
+    const g = me.geometry = me.geometry.clone(), p = g.attributes.position, uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), over = Math.max(0, Math.hypot(x - flat.x, z - flat.z) - flat.r);
+      if (p.getY(i) < 1) p.setY(i, Math.min(p.getY(i), flat.y + over * 0.35));
+      uv[i * 2] = x + p.getY(i) * 0.7; uv[i * 2 + 1] = z + p.getY(i) * 0.7;   // skewed so walls do not smear
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const t = photoTex('Rock064', [0.45, 0.45]), mat = me.material as THREE.MeshLambertMaterial;
+    mat.map = t; mat.bumpMap = t; mat.bumpScale = 3; mat.color.multiply(new THREE.Color(0.95, 0.8, 1.25)); mat.needsUpdate = true;
+  }) });
+}
+
 /** Rotate a bone about a world axis through its own joint. */
-function rotW(b: THREE.Object3D, axis: THREE.Vector3, ang: number): void {
+export function rotW(b: THREE.Object3D, axis: THREE.Vector3, ang: number): void {
   const pq = new THREE.Quaternion(); b.parent!.getWorldQuaternion(pq);
   const r = new THREE.Quaternion().setFromAxisAngle(axis, ang);
   b.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq));
@@ -442,9 +459,9 @@ export function daniModel(o: { sit?: boolean; scared?: boolean; limp?: boolean }
     if (o.scared) { swap = await new THREE.TextureLoader().loadAsync(`${base}dani/dani_terrified.png`); swap.flipY = false; swap.colorSpace = THREE.SRGBColorSpace; }
     const m = cloneSkinned(g.scene); const bones: Record<string, THREE.Object3D> = {};
     m.traverse((c) => { if ((c as THREE.Bone).isBone) bones[c.name] = c; const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.3, swap); } });
-    p.add(m); m.updateMatrixWorld(true);
+    p.add(m); m.updateMatrixWorld(true); p.userData.bones = bones;
     if (o.sit) {
-      const X = new THREE.Vector3(1, 0, 0);
+      const X = new THREE.Vector3(1, 0, 0).applyQuaternion(p.getWorldQuaternion(new THREE.Quaternion()));   // her own side axis: the scene may have turned her
       // three strips the dots from bone names, so 'UpLeg.L' arrives as 'UpLegL'
       for (const s of ['L', 'R']) { rotW(bones[`UpLeg${s}`], X, -Math.PI / 2); rotW(bones[`Leg${s}`], X, Math.PI / 2); }
       bones.Hips.position.y -= 0.4; m.updateMatrixWorld(true);
@@ -466,7 +483,7 @@ export function handsModel(o: { bloody?: boolean; gap?: number; clip?: string } 
   void loadGlb(o.bloody ? 'hands/hands_bloody.glb' : 'hands/hands.glb').then((g) => {
     for (const side of [1, -1]) {
       const m = cloneSkinned(g.scene); m.scale.x = side; m.position.x = side * (o.gap ?? 0.17);
-      m.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.5); (me.material as THREE.Material).side = THREE.DoubleSide; if (o.bloody) (me.material as THREE.MeshLambertMaterial).color.setRGB(1.5, 0.5, 0.45); } });
+      m.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.5); (me.material as THREE.Material).side = THREE.DoubleSide; if (o.bloody) (me.material as THREE.MeshLambertMaterial).color.setRGB(1.1, 0.82, 0.78); } });
       const mx = new THREE.AnimationMixer(m); const clip = THREE.AnimationClip.findByName(g.animations, o.clip ?? 'idle'); if (clip) mx.clipAction(clip).play();
       syncs.add((dt) => mx.update(dt)); holder.add(m);
     }
@@ -700,8 +717,9 @@ export function branches(n: number, extent: number, avoid: (x: number, z: number
   return g;
 }
 
-/** A shadow lying on the ground, drawn from the feet (far end) to the head (near end). kind 'wrong' has long arms and a lopsided antlered skull. */
-export function groundShadow(kind: 'person' | 'wrong', length: number, opacity = 0.7): THREE.Mesh {
+/** A shadow lying on the ground, drawn from the feet (far end) to the head (near end). kind 'wrong' has long arms and a lopsided antlered skull;
+ *  'antlered' is the same thing seen plainly: drawn wide and bold, so it still reads stretched out at a low angle. */
+export function groundShadow(kind: 'person' | 'wrong' | 'antlered', length: number, opacity = 0.7): THREE.Mesh {
   const W = 128, H = 256, t = tex(W, H, (c) => {
     c.clearRect(0, 0, W, H); c.filter = 'blur(2px)'; c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineCap = 'round';
     if (kind === 'person') {
@@ -709,6 +727,17 @@ export function groundShadow(kind: 'person' | 'wrong', length: number, opacity =
       c.beginPath(); c.ellipse(64, 108, 17, 34, 0, 0, 6.3); c.fill();
       c.lineWidth = 7; c.beginPath(); c.moveTo(48, 90); c.lineTo(40, 140); c.moveTo(80, 90); c.lineTo(88, 140); c.stroke();
       c.beginPath(); c.ellipse(64, 158, 11, 13, 0, 0, 6.3); c.fill();
+    } else if (kind === 'antlered') {
+      const line = (w: number, p: number[]): void => { c.lineWidth = w; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
+      line(8, [56, 0, 58, 56]); line(8, [72, 0, 70, 56]);
+      c.beginPath(); c.ellipse(64, 82, 15, 38, 0, 0, 6.3); c.fill(); line(16, [50, 108, 78, 108]);
+      for (const s of [-1, 1]) {
+        const X = (d: number): number => 64 + s * d;
+        line(6, [X(15), 108, X(30), 76, X(33), 34]); for (const k of [-5, 0, 5]) line(2, [X(33), 34, X(33 + k), 20]);   // arms hang past the knees
+        line(7, [X(5), 150, X(20), 166, X(38), 180, X(46), 204, X(42), 232]);                                              // main beam of the antler
+        line(5, [X(20), 166, X(20), 192]); line(5, [X(38), 180, X(30), 212]); line(5, [X(46), 204, X(57), 222]); line(4, [X(33), 176, X(52), 176]);
+      }
+      line(9, [64, 108, 64, 134]); c.beginPath(); c.ellipse(64, 141, 10, 17, 0, 0, 6.3); c.fill();
     } else {
       c.fillRect(54, 0, 7, 50); c.fillRect(67, 0, 7, 50);
       c.beginPath(); c.ellipse(64, 80, 12, 34, 0, 0, 6.3); c.fill();

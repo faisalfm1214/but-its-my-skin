@@ -10,6 +10,20 @@ export const think = (text: string) => ({ who: '*', text });
 /** The other voice: cold, clipped, lowercase. He never knows it is not his own. */
 export const other = (text: string) => ({ who: '!', text });
 
+/**
+ * Lines that cycle on repeat taps, using counter flags `<key>0`, `<key>1`... (no engine support needed).
+ * The first line shows the first time these rules are reached; the last one repeats forever.
+ * `base` is an extra condition (flags / notFlags) every rule needs.
+ */
+export const cycle = (key: string, lines: (Line | Line[])[], base: { flags?: string[]; notFlags?: string[] } = {}): Rule[] =>
+  lines.map((text, i): Rule => {
+    const last = i === lines.length - 1;
+    const flags = [...(base.flags ?? []), ...(i > 0 ? [`${key}${i - 1}`] : [])];
+    const notFlags = [...(base.notFlags ?? []), ...(last ? [] : [`${key}${i}`])];
+    const when = { ...(flags.length ? { flags } : {}), ...(notFlags.length ? { notFlags } : {}) };
+    return { ...(Object.keys(when).length ? { when } : {}), do: { text, ...(last ? {} : { set: [`${key}${i}`] }) } };
+  });
+
 /** What the nose or ears pick up. Three tiers: the more the player has sensed, the more the other voice leaks in. */
 export const sense = (calm: Line[], uneasy: Line[], slipping: Line[]): Rule[] => [
   { when: { flags: ['voice2'] }, do: { text: slipping } },
@@ -143,11 +157,11 @@ const radioTalk: Effect = {
 };
 
 /** A conversation that can be had once; the scare begins when the last of the three is done. */
-const chat = (me: string, others: string[], talk: Effect, again: Effect): Rule[] => [
+const chat = (me: string, others: string[], talk: Effect, again: Rule[]): Rule[] => [
   { when: { flags: [me, ...others] }, do: ROAD_SCARE },
   { when: { flags: others, notFlags: [me] }, do: { ...talk, set: [me], then: ROAD_SCARE } },
   { when: { notFlags: [me] }, do: { ...talk, set: [me] } },
-  { do: again },
+  ...again,
 ];
 
 // ───────── scenes ─────────
@@ -249,15 +263,15 @@ export const prologueScenes: Record<string, Scene> = {
       {
         id: 'backpack', label: 'Backpack', rect: [58, 68, 12, 25],
         onTap: [
-          { when: { flags: ['ready'] }, do: { text: 'Packed and zipped. Ready.' } },
-          { do: { text: 'Your pack, open and waiting. Tap the gear around the room to load it.' } },
+          ...cycle('repPackY', ['Packed and zipped. Ready.', 'You lift it by the strap. It is lighter than it looks.', 'Zipped. You check the zip anyway.'], { flags: ['ready'] }),
+          ...cycle('repPackN', ['Your pack, open and waiting. Tap the gear around the room to load it.', 'Still open. Still waiting. It is patient, as bags go.', 'The gear will not pack itself.']),
         ],
       },
       {
         id: 'door', label: 'Front door', rect: [86, 18, 13, 54],
         onTap: [
           { when: { flags: ['ready'] }, do: { text: ['You shoulder the pack and lock up behind you.', 'You do not look back. There is no reason to.'], card: 'Saturday, 3:12 PM', goto: 'car' } },
-          { do: { text: 'Not yet. You will forget something. You always do.' } },
+          ...cycle('repDoor', ['Not yet. You will forget something. You always do.', 'You check your pockets. Keys, yes. The rest is on the floor.', 'Marcus can wait one more minute.']),
         ],
       },
     ],
@@ -297,19 +311,19 @@ export const prologueScenes: Record<string, Scene> = {
     hotspots: [
       {
         id: 'marcus', label: 'Marcus', rect: [19, 32, 19, 40],
-        onTap: chat('talkedM', ['talkedD', 'talkedR'], marcusTalk, { text: M('Eyes on the road? Eyes on the road. I know.') }),
+        onTap: chat('talkedM', ['talkedD', 'talkedR'], marcusTalk, cycle('repM', [M('Eyes on the road? Eyes on the road. I know.'), M('You can talk to me. I am a very good driver. Ask anyone. Do not ask anyone.'), M('Two hands on the wheel. Look at me, being responsible.')])),
       },
       {
         id: 'dani', label: 'Dani', rect: [63, 32, 20, 40],
-        onTap: chat('talkedD', ['talkedM', 'talkedR'], daniTalk, { text: D('Do not look at me like that. I told you, I am not telling the story.') }),
+        onTap: chat('talkedD', ['talkedM', 'talkedR'], daniTalk, cycle('repD', [D('Do not look at me like that. I told you, I am not telling the story.'), D('Marcus, the yellow line is on your side. The yellow line.'), D('Snack count: I am down to the raisins. Nobody panic.')])),
       },
       {
         id: 'radio', label: 'Radio', rect: [43, 60, 14, 12],
-        onTap: chat('talkedR', ['talkedM', 'talkedD'], radioTalk, { text: ['A country station, fading in and out between pines.', D('Leave it. It is perfect.')] }),
+        onTap: chat('talkedR', ['talkedM', 'talkedD'], radioTalk, cycle('repR', [['A country station, fading in and out between pines.', D('Leave it. It is perfect.')], ['The song drops into static and comes back a verse later.', M('It always does that on this stretch.')], [M('Do not touch the dial. I mean it.')]])),
       },
       {
         id: 'windshield', label: 'The road', rect: [34, 16, 32, 30],
-        onTap: [{ do: { text: ['Pines, and more pines. The light has gone amber and long.', 'The yellow line unspools beneath you, one dash at a time.'] } }],
+        onTap: cycle('repRoad', [['Pines, and more pines. The light has gone amber and long.', 'The yellow line unspools beneath you, one dash at a time.'], ['A mile marker slides past, then nothing for a long while.'], ['Shadows of the trees lie across the road like rungs.']]),
       },
     ],
   },

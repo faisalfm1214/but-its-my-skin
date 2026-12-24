@@ -111,9 +111,10 @@ for k in range(3): cyl(f'knob{k}',-.13+k*.13,-.96,.78,.028,.04,'steel',rx=math.p
 box('radio_blue',.0,-.97,.86,.05,.01,.025,'blue'); box('led_amber',.7,-.99,.84,.03,.01,.03,'amber'); box('led_blue',-.7,-.99,.84,.03,.01,.03,'blue')
 box('glovebox',.5,-1.0,.75,.5,.03,.22,'plastic_lt',bev=.01)
 # steering wheel and column (driver on the left)
-torus('wheel',-.5,-.88,.98,.19,.022,'leather',rx=math.radians(65))
-cyl('hub',-.5,-.88,.98,.05,.05,'plastic',rx=math.radians(65)); box('spoke_a',-.5,-.88,.98,.36,.02,.03,'leather',rx=math.radians(65)); box('spoke_b',-.5,-.88,.91,.03,.02,.14,'leather',rx=math.radians(65))
-cyl('column',-.5,-1.0,.88,.04,.3,'trim',rx=math.radians(65)); box('stalk',-.68,-.95,.96,.14,.025,.025,'trim')
+WY,WZ,TILT=-.93,.98,math.radians(-65)      # top of the rim leans away from the driver; marcus_sit/drive.py grips this exact circle
+torus('wheel',-.5,WY,WZ,.19,.022,'leather',rx=TILT)
+cyl('hub',-.5,WY,WZ,.05,.05,'plastic',rx=TILT); box('spoke_a',-.5,WY,WZ,.36,.03,.02,'leather',rx=TILT); box('spoke_b',-.5,WY+.032,WZ-.068,.03,.14,.02,'leather',rx=TILT)
+cyl('column',-.5,-1.05,.92,.04,.26,'trim',rx=TILT); box('stalk',-.68,-1.0,.96,.14,.025,.025,'trim')
 # centre console: shifter, cupholders
 box('console',0,-.45,.55,.30,1.3,.22,'plastic',bev=.04); box('console_top',0,-.45,.67,.28,1.1,.03,'plastic',bev=.01)
 cyl('shift_base',0,-.8,.7,.05,.03,'trim'); cyl('shift',0,-.8,.78,.015,.14,'steel'); ball('shift_knob',0,-.8,.86,.03,'leather')

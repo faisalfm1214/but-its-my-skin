@@ -65,8 +65,9 @@ def tile(top,blood,seed):
     for q in range(0,W,3): lay(jk,'#40443a',((np.arange(W)[None,:]==q)*cuff)*.35)
     img[:]=np.where(sl[...,None],jk,img)
     if blood:
-        b=np.clip((fbm(H,W,seed+50,(32,16,8))-.45)*3,0,1)*np.clip((.34-np.abs(Y-.30)*1.2),0,1)
-        lay(img,'#5a0d0d',b*.75); lay(img,'#8a1414',np.clip((fbm(H,W,seed+60,(16,8,4))-.55)*3,0,1)*np.clip((.33-np.abs(Y-.31)*1.4),0,1)*.6)
+        cov=sstep(np.clip((Y-.22)/.11,0,1))                                                                                                          # soaked to the wrists, bare skin breaking through
+        b=np.clip((fbm(H,W,seed+50,(32,16,8))-.63+.21*cov)*7,0,1)
+        lay(img,'#4a0909',b*.86); lay(img,'#7a1111',np.clip((fbm(H,W,seed+60,(16,8,4))-.52)*5,0,1)*cov*.6)
         for x,y0,L in fingers: lay(img,'#4a0a0a',blob(X,Y,(x,y0+L*.9),.0085,.012)*.85); lay(img,'#7a1010',blob(X,Y,(x,y0+L*.3),.007,.014)*.5)    # fingertips and knuckles
         lay(img,'#3a0808',blob(X,Y,(.03,.31),.012,.012)*.8)                                                                                         # dark dried patch
         for k in range(7):

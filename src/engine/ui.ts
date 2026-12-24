@@ -264,7 +264,8 @@ export class UI {
       el('p', '', s).textContent = 'But its my skin... was made by Faisal Mohammed.';
       el('p', '', s).textContent = 'It is based on my anxiety.';
       const a = el<HTMLAnchorElement>('a', 'link', s); a.href = 'https://faisalmohammed.dev'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'faisalmohammed.dev';
-      el('p', 'small', s).textContent = 'Made with TypeScript and three.js. 3D models from Poly Haven (CC0). Sound is generated live in your browser.';
+      el('p', 'small', s).textContent = 'Inspired by horror games like Mouthwashing and the games of Puppet Combo and Chilla\u2019s Art.';
+      el('p', 'small', s).textContent = 'Made with TypeScript and three.js. Character models from Quaternius and props from Poly Haven (both CC0). Sound is generated live in your browser.';
       const b = el<HTMLButtonElement>('button', 'btn', s); b.textContent = 'Close';
       b.addEventListener('click', () => { s.remove(); resolve(); });
     });

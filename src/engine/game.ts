@@ -144,7 +144,9 @@ export class Game {
     this.sound.tension(scene.tension ?? 0); this.sound.bats(scene.bats ?? false); this.sound.clicks(scene.clicks ?? 0);
     if (quiet) { /* the caller animates the turn */ } else if (instant) this.ui.resetZoom(); else await this.ui.fade(false);
     this.save();
-    await this.run(scene.onEnter);
+    // scene intro text must not overlap a tap: two say() calls at once wedge the dialogue box
+    const wasBusy = this.busy; this.busy = true;
+    try { await this.run(scene.onEnter); } finally { this.busy = wasBusy; this.refresh(); }
     this.armTimer();
   }
 
