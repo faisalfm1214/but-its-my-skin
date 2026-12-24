@@ -116,8 +116,6 @@ export interface Scene {
   timer?: { ms: number; fail: Effect };   // hesitate this long with nothing tapped and something happens to you
   onEnter?: Rule[];
   nav?: Nav[];
-  smell?: Rule[];                    // what he notices when the player uses the nose
-  listen?: Rule[];                   // ...and the ears
   pov?: boolean;                     // first-person sway (default off)
 }
 

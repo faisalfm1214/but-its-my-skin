@@ -4,6 +4,8 @@ A short point-and-click horror game for the browser, playable on desktop and pho
 
 > Three friends go camping. Something follows them up the ridge.
 
+A game by Anxiety Games.
+
 **Play it:** https://faisalfm1214.github.io/but-its-my-skin/
 
 ## About

@@ -70,12 +70,8 @@ body { display: grid; place-items: center; }
 .navbtn.right { right: calc(var(--u) * 1); top: 42%; }
 .navbtn.forward { left: 50%; top: calc(var(--u) * 5); transform: translateX(-50%); width: calc(var(--u) * 8); height: calc(var(--u) * 5); }
 .navbtn.back { left: 50%; bottom: calc(var(--u) * 16); transform: translateX(-50%); width: calc(var(--u) * 8); height: calc(var(--u) * 5); }
-.sense { pointer-events: none; z-index: 4; animation: sensein 1.4s ease-out forwards; }
-.sense.smell { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 20%, rgba(70,40,10,.75) 100%); }
-.sense.listen { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 20%, rgba(10,30,60,.75) 100%); }
 @keyframes sensein { 0% { opacity: 0; transform: scale(1.15) } 25% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(.98) } }
 
-.sensebtn { width: auto !important; padding: 0 calc(var(--u) * 1) !important; font-size: calc(var(--u) * 1.6) !important; letter-spacing: .05em; }
 
 .grain { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; mix-blend-mode: overlay; opacity: .13; }
 .scan { pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, rgba(0,0,0,0) 1px 3px); mix-blend-mode: multiply; }
@@ -95,13 +91,15 @@ body { display: grid; place-items: center; }
 .navbtn.exit { left: calc(var(--u) * 1.5); bottom: calc(var(--u) * 17); top: auto; right: auto; font-size: calc(var(--u) * 2.3); padding: calc(var(--u) * 1.1) calc(var(--u) * 2); background: rgba(48, 38, 12, .88); color: #fff3c4; border: 2px solid rgba(255, 236, 170, .95); box-shadow: 0 0 calc(var(--u) * 1.6) rgba(255, 220, 120, .55); transform-origin: left bottom; }
 
 /* master control (debug) */
-#dbgbtn{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:60;width:34px;height:28px;background:#0008;color:#cfc;border:1px solid #6a6;font-size:16px;opacity:.55;cursor:pointer}
+#dbgbtn{position:absolute;top:8px;right:8px;z-index:60;width:30px;height:26px;background:#0006;color:#cfc;border:1px solid #6a6;font-size:14px;opacity:.35;cursor:pointer}
 #dbgbtn:hover{opacity:1}
-#dbg{position:absolute;top:42px;left:50%;transform:translateX(-50%);z-index:60;width:min(300px,80%);background:#050805ee;border:1px solid #6a6;color:#cfc;font:13px monospace;padding:10px;display:flex;flex-direction:column;gap:7px}
+#dbg{position:absolute;top:40px;right:8px;z-index:60;width:min(300px,80%);background:#050805ee;border:1px solid #6a6;color:#cfc;font:13px monospace;padding:10px;display:flex;flex-direction:column;gap:7px}
 #dbg[hidden]{display:none}
 #dbg .dbgh{letter-spacing:2px;color:#8f8}
 #dbg label{display:flex;gap:6px;align-items:center}
 #dbg select{background:#020402;color:#cfc;border:1px solid #484;font:13px monospace}
+#dbg input[type=password]{background:#020402;color:#cfc;border:1px solid #484;font:13px monospace;padding:6px}
+#dbg .dbgmsg{min-height:1.2em;color:#f99}
 #dbg button{background:#142214;color:#cfc;border:1px solid #484;padding:6px;font:13px monospace;cursor:pointer}
 
 /* VHS tape chrome */

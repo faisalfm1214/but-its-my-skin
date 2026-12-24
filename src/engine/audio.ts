@@ -165,17 +165,6 @@ export class Sound {
   }
 
   /** A sense opening up: a slow breath in. */
-  sense(kind: 'smell' | 'listen'): void {
-    if (!this.ctx || !this.master) return;
-    const ctx = this.ctx, t = ctx.currentTime;
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 1.2, ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
-    bp.frequency.setValueAtTime(kind === 'smell' ? 400 : 1800, t); bp.frequency.exponentialRampToValueAtTime(kind === 'smell' ? 1400 : 500, t + 1.0);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-    src.connect(bp).connect(g).connect(this.master); src.start(t);
-  }
 
   /** A few footsteps on dirt. */
   steps(n = 4): void {

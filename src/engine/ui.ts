@@ -27,7 +27,6 @@ export class UI {
   onHotspot: (h: Hotspot) => void = () => {};
   onItem: (id: string) => void = () => {};
   onMute: () => boolean = () => false;
-  onSense: (kind: 'smell' | 'listen') => void = () => {};
   onNav: (n: Nav) => void = () => {};
   private navEl!: HTMLElement;
   private exitEl!: HTMLElement;
@@ -64,10 +63,6 @@ export class UI {
     hint.addEventListener('click', () => this.props.querySelectorAll('.prop').forEach((p) => {
       p.classList.remove('pulse'); void (p as HTMLElement).offsetWidth; p.classList.add('pulse');
     }));
-    for (const [label, kind, tip] of [['Smell', 'smell', 'Smell'], ['Listen', 'listen', 'Listen']] as const) {
-      const b = el<HTMLButtonElement>('button', 'btn sensebtn', btns); b.textContent = label; b.title = tip;
-      b.addEventListener('click', () => this.onSense(kind));
-    }
     const info = el<HTMLButtonElement>('button', 'btn', btns); info.textContent = 'i'; info.title = 'About this game';
     info.addEventListener('click', () => { void this.about(); });
     const mute = el<HTMLButtonElement>('button', 'btn', btns); mute.textContent = '🔊';
@@ -114,12 +109,6 @@ export class UI {
       b.textContent = `${glyph[n.dir]} ${n.label}`; b.title = n.label;
       b.addEventListener('click', () => this.onNav(n));
     }
-  }
-
-  /** A smell or sound takes over for a moment: the edges close in and tint. */
-  sensePulse(kind: 'smell' | 'listen'): void {
-    const o = el('div', `layer sense ${kind}`, this.root);
-    setTimeout(() => o.remove(), 1500);
   }
 
   /** Turning the head: the view slides away and the next one slides in. */
@@ -273,6 +262,7 @@ export class UI {
     return new Promise((resolve) => {
       const s = el('div', 'screen about', this.stage);
       el('h1', '', s).textContent = 'About';
+      el('p', '', s).textContent = 'A game by Anxiety Games.';
       el('p', '', s).textContent = 'But its my skin... was made by Faisal Mohammed.';
       el('p', '', s).textContent = 'It is based on my anxiety.';
       const a = el<HTMLAnchorElement>('a', 'link', s); a.href = 'https://faisalmohammed.dev'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'faisalmohammed.dev';
@@ -287,7 +277,7 @@ export class UI {
     return new Promise((resolve) => {
       const s = el('div', 'screen', this.stage);
       el('h1', '', s).textContent = title;
-      if (body) el('p', '', s).textContent = body;
+      for (const line of body.split('\n')) if (line) el('p', '', s).textContent = line;
       for (const b of buttons) {
         const btn = el<HTMLButtonElement>('button', 'btn', s); btn.textContent = b;
         btn.addEventListener('click', () => { s.remove(); resolve(b); });

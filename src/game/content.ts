@@ -1,5 +1,5 @@
 import type { Combo, Item, Scene, Shape } from '../engine/types';
-import { D, M, cycle, other, prologueCombos, prologueItems, prologueScenes, sense, think, you } from './prologue';
+import { D, M, cycle, prologueCombos, prologueItems, prologueScenes, think, you } from './prologue';
 
 /**
  * The game's story and scenes. See STORY.md for the premise and the hard rules:
@@ -34,16 +34,6 @@ export const scenes: Record<string, Scene> = {
     nav: [{ dir: 'forward', label: 'Walk away from the fire', to: 'camp_away', when: { notFlags: ['wandered'] } }],
     shapes: [],
     lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
-    smell: sense(
-      ['Woodsmoke, pine, cold water. Rain, a day away. And somewhere past the ridge, a deer.', think('I just know. Doesn\u2019t everybody?')],
-      ['Rain. The deer, past the ridge, three hundred paces, downwind.', other('it has not heard you.'), think('That is a strange thing to know.')],
-      ['The deer is dying. Something got it hours ago. The smell is rich and sweet.', other('fresh.'), think('Why would I think that?')],
-    ),
-    listen: sense(
-      ['Crickets. The creek, far off. Marcus\u2019s watch, ticking against his wrist.', think('Funny how loud a watch is out here.')],
-      ['The creek. The watch. Marcus\u2019s pulse, slow and sleepy.', other('slow. easy.')],
-      ['A branch breaks out in the dark. Then another. Something is circling the camp.', other('not circling. waiting.'), think('Just an animal. Just an animal.')],
-    ),
     onEnter: [
       {
         when: { notFlags: ['campIntro'] },
@@ -126,16 +116,6 @@ export const scenes: Record<string, Scene> = {
     nav: [{ dir: 'back', label: 'Back to the fire', to: 'camp' }],
     shapes: [],
     lights: [{ x: 57, y: 83, r: 26, color: '#ff8a30', i: 0.5, kind: 'fire' }],
-    smell: sense(
-      ['Wet leaves, cold stone. Behind you, the fire smells like people.'],
-      ['The woods smell enormous. The camp, behind you, smells like warm bread.', other('go back.')],
-      ['Every animal on the ridge. And two warm people by a fire, very small.', other('small.'), think('No.')],
-    ),
-    listen: sense(
-      ['The fire, small and far. Marcus laughing at something.'],
-      ['Their voices carry too well. You can hear Dani\u2019s breathing from here.', think('Sound carries over water. There is a creek.')],
-      ['Something shifting in the dark, patient and soft. A tiny click, then silence.', other('shh.')],
-    ),
     onEnter: [{
       when: { notFlags: ['awayIntro'] },
       do: { set: ['awayIntro', 'wandered'], text: [
@@ -165,16 +145,6 @@ export const scenes: Record<string, Scene> = {
     layers: [{ src: 'own/6_forest_trail.png' }],
     shapes: [],
     lights: [],
-    smell: sense(
-      ['Damp earth and moss. To the right, something warm and old, like the memory of a smell.', think('I must have been here as a kid.')],
-      ['Moss. Pine. To the right, the smell grows: stone, wet, close. Home.', other('this way.')],
-      ['The right path smells like a name you forgot.', other('you know this path.'), think('Lucky guess. It is just a feeling.')],
-    ),
-    listen: sense(
-      ['Birdsong. Marcus\u2019s boots behind you, Dani\u2019s a little further back.'],
-      ['Boots. Breath. Somewhere ahead and to the right, a faint wet tick.', think('A cricket. A drip.')],
-      ['The woods go silent around you, the way they do around a predator.', other('they know.'), think('That is a normal thing woods do.')],
-    ),
     onEnter: [{
       when: { notFlags: ['trailIntro'] },
       do: { set: ['trailIntro'], text: [
@@ -210,16 +180,6 @@ export const scenes: Record<string, Scene> = {
     layers: [{ src: 'own/7_cave_entrance.png' }],
     shapes: [],
     lights: [],
-    smell: sense(
-      ['Wet stone, old bats. It smells like home.', think('Like home would, if home were damp.')],
-      ['Wet stone. Home. Warm, underneath, as if something has been sleeping here.', other('come in.')],
-      ['Home. Close. Warm. Waiting.', other('you are home.'), think('Do not be silly. Caves are not homes.')],
-    ),
-    listen: sense(
-      ['Dripping. Very faint clicking, deep in the rock.', think('Water on stone.')],
-      ['Dripping. The clicking, steady now, deeper in.', other('answer it.')],
-      ['The clicking is a voice. It is calling for you.', other('answer.'), think('It is the water. It is the water.')],
-    ),
     onEnter: [{
       when: { notFlags: ['entranceIntro'] },
       do: { set: ['entranceIntro'], text: [
@@ -254,16 +214,6 @@ export const scenes: Record<string, Scene> = {
     batSprites: [[70, 42, 2, 0], [228, 30, 2, 1], [118, 74, 1, 1], [198, 58, 1, 0], [213, 82, 1, 1], [160, 44, 1, 0], [146, 100, 1, 0], [178, 70, 1, 1]],
     shapes: [],
     lights: [{ x: 55.6, y: 51, r: 34, color: '#ff7828', i: 0.35, kind: 'fire' }],
-    smell: sense(
-      ['Guano, wet rock, and a fainter note: old blood.', think('Animal. Just an animal.')],
-      ['Wet rock. Blood, old and dry. Marcus, warm beside you.', other('warm.')],
-      ['Marcus is the only warm thing in the cave.', other('so warm.'), think('Stay close to him. Keep him safe.')],
-    ),
-    listen: sense(
-      ['Chirping, dripping, Marcus\u2019s breath. The clicking is closer now.'],
-      ['The clicking, right behind your ear. Marcus\u2019s heart, loud as a drum.', other('there it is.')],
-      ['Marcus\u2019s heartbeat fills the cave. The clicking keeps time with it.', other('closer.')],
-    ),
     onEnter: [{
       when: { notFlags: ['caveIntro'] },
       do: { set: ['caveIntro'], text: [
@@ -404,16 +354,6 @@ export const scenes: Record<string, Scene> = {
     layers: [{ src: 'own/9_something_got_out.png' }],
     shapes: [],
     lights: [],
-    smell: sense(
-      ['Cold air, moss, and the blood trail, strong and sweet.', think('It went out this way. I have to follow it.')],
-      ['The blood is Marcus\u2019s. You would know it anywhere.', other('know it?'), think('From the first aid kit. From scraped knees. Yes.')],
-      ['The trail starts under your own feet. It smells like you.', other('it is you.'), think('No. It dragged itself out. Right past me.')],
-    ),
-    listen: sense(
-      ['Wind in the pines. Far off, a woman\u2019s voice, shaking. Dani.'],
-      ['Dani, on the trail below, calling a name. Marcus\u2019s. Then yours.', think('She is looking for us.')],
-      ['Dani\u2019s heart, fast and small, somewhere down the hill.', other('hungry.'), think('No. I have to protect her.')],
-    ),
     onEnter: [{
       when: { notFlags: ['outIntro'] },
       do: { set: ['outIntro'], text: [
@@ -435,6 +375,8 @@ export const scenes: Record<string, Scene> = {
         when: { flags: ['sawTrail'] },
         onTap: [{ do: { text: [
           D('Hey! Hey, there you are. I heard something\u2014'),
+          D('You have been gone for hours.'),
+          think('Hours. It felt like a blink. I do not know where the time went.'),
           D('Where is Marcus?'),
           you('Something killed him. In the cave. It got out.'),
           D('What? What do you mean, killed?'),
@@ -506,16 +448,20 @@ export const scenes: Record<string, Scene> = {
           D('Tell me about the lake house. That night you said you remembered. How did it end?'),
         ],
         choose: [
-          { label: '"They threw us out at dawn."', do: { text: [you('They threw us out at dawn.'), D('Dawn. Right.')] } },
-          { label: '"We watched the sun come up."', do: { text: [you('We watched the sun come up.'), D('Of course you did.')] } },
-          { label: '"It was perfect. I would not change a thing."', do: { text: [you('It was perfect. I would not change a thing.'), D('You say that so easily.')] } },
+          { label: '???', do: { text: [you('It was... it was a good night.'), D('A good night. That is all you have?')] } },
+          { label: '???', do: { text: [you('We were... there was a...'), think('The words are right there. They are not there.'), D('Take your time.')] } },
+          { label: '???', do: { text: [you('It ended well.'), D('Well. Right.')] } },
           { label: '(say nothing. look at her.)', voice: true, when: { flags: ['voice'] }, do: { text: ['You say nothing. You just look at her.', D('Why are you looking at me like that?'), you('Like what?')] } },
         ],
         then: {
           text: [
             D('There is no lake house.'),
-            D('I made it up. Three weeks ago. You said "How could I forget."'),
-            you('Dani, I just mixed it up\u2014'),
+            D('I made it up. Three weeks ago. You said you remembered it.'),
+            you('No. No, I was there. The dock. There was a dock\u2014'),
+            think('I can see the word. I cannot see the place.'),
+            think('Where did it go? I remember saying it. I remember her laughing. I do not remember it.'),
+            you('My head. The cave. I hit my head, Dani, I must have\u2014'),
+            think('That is it. That is all it is. Please let that be all it is.'),
             D('Marcus laughed it off. I laughed it off. You have been wrong for months.'),
             D('Why are you not shaking? Your hands are not even shaking.'),
             'She backs away. Her eyes slide past you, to something over your shoulder, and her face comes apart.',

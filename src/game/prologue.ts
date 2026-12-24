@@ -24,13 +24,6 @@ export const cycle = (key: string, lines: (Line | Line[])[], base: { flags?: str
     return { ...(Object.keys(when).length ? { when } : {}), do: { text, ...(last ? {} : { set: [`${key}${i}`] }) } };
   });
 
-/** What the nose or ears pick up. Three tiers: the more the player has sensed, the more the other voice leaks in. */
-export const sense = (calm: Line[], uneasy: Line[], slipping: Line[]): Rule[] => [
-  { when: { flags: ['voice2'] }, do: { text: slipping } },
-  { when: { flags: ['voice'] }, do: { text: uneasy } },
-  { do: { text: calm } },
-];
-
 // ───────── items ─────────
 export const prologueItems: Record<string, Item> = {
   flashlight: { id: 'flashlight', name: 'Flashlight', icon: '🔦', desc: 'Your dad\u2019s steel flashlight. Heavy. It has never let you down.' },
@@ -41,8 +34,8 @@ export const prologueCombos: Combo[] = [];
 // ───────── 2. packing ─────────
 // x, y, w, h in canvas pixels, from the supplied art; sprites sit on the bedroom picture until packed.
 // There is no food to pack. That is a clue.
-const PACK: { id: string; label: string; r: [number, number, number, number]; line: string; give?: string }[] = [
-  { id: 'flashlight', label: 'Flashlight', r: [62, 111, 21, 12], give: 'flashlight', line: 'Your dad\u2019s steel flashlight. Fresh batteries. You test the beam against the wall. Twice. Then it goes in the top pocket.' },
+const PACK: { id: string; label: string; r: [number, number, number, number]; line: string; thought?: string; give?: string }[] = [
+  { id: 'flashlight', label: 'Flashlight', r: [62, 111, 21, 12], give: 'flashlight', line: 'Your dad\u2019s steel flashlight. Fresh batteries. You test the beam against the wall. Twice. Then it goes in the top pocket.', thought: 'I can feel the weight of it in my hand. I try to picture his hands on it, and I cannot, quite. It has been a long time. That is all.' },
   { id: 'map', label: 'Map', r: [92, 116, 27, 18], give: 'map', line: 'A paper map of Pinewood Ridge. No signal up there, so paper it is. Marcus circled the creek in red.' },
   { id: 'first_aid_kit', label: 'First aid kit', r: [126, 103, 21, 18], line: 'The first aid kit. Dani says you pack it like someone expecting a war. You say better that than a bad day.' },
   { id: 'rope', label: 'Rope', r: [40, 128, 28, 17], line: 'A coil of rope. You will probably only use it to hang a food bag. Probably.' },
@@ -60,10 +53,10 @@ const packHotspots = PACK.map((it): Hotspot => ({
       when: { flags: packedAll.filter((f) => f !== `packed_${it.id}`) },
       do: {
         set: [`packed_${it.id}`, 'ready'], give: it.give,
-        text: [it.line, think('That is everything. I will eat later.'), 'Outside, a car horn: two short beeps.', M('You coming, or are we camping in your driveway?')],
+        text: [it.line, ...(it.thought ? [think(it.thought)] : []), think('That is everything. I will eat later.'), 'Outside, a car horn: two short beeps.', M('You coming, or are we camping in your driveway?')],
       },
     },
-    { do: { set: [`packed_${it.id}`], give: it.give, text: it.line } },
+    { do: { set: [`packed_${it.id}`], give: it.give, text: it.thought ? [it.line, think(it.thought)] : it.line } },
   ],
 }));
 const packLayers = PACK.map((it): Layer => ({ src: `own/items/${it.id}.png`, x: it.r[0], y: it.r[1], when: { notFlags: [`packed_${it.id}`] } }));
@@ -174,16 +167,6 @@ export const prologueScenes: Record<string, Scene> = {
     layers: [{ src: 'own/1_the_house.png' }],
     shapes: [],
     lights: [{ x: 52, y: 64, r: 30, color: '#ff8a30', i: 0.5, kind: 'fire' }],
-    smell: sense(
-      ['Woodsmoke. Cold pizza. Marcus\u2019s cologne, Dani\u2019s coconut shampoo.', think('Everyone knows what their friends smell like. Right?')],
-      ['Woodsmoke. Pizza. And under the cologne, something warm and salty.', other('warm.'), think('Funny. I am hungry for the first time in a while.')],
-      ['Two people, close. Skin, salt, blood moving under it.', other('so close.'), think('Stop it. They are my friends.')],
-    ),
-    listen: sense(
-      ['The fire popping. Marcus tapping his foot. Dani breathing a little fast.', think('People notice things like that. They do.')],
-      ['The fire. Marcus\u2019s foot. Dani\u2019s breath, quick and shallow.', other('fast. like a small animal.')],
-      ['Two heartbeats. One quick, one steady.', other('listen to them.'), think('I should not be able to hear that.')],
-    ),
     onEnter: [{
       when: { notFlags: ['talked'] },
       do: {
@@ -214,6 +197,7 @@ export const prologueScenes: Record<string, Scene> = {
         ],
         then: {
           text: [
+            think('I do not remember it too well. But I am sure it was wonderful.'),
             think('Smile now. People smile at this.'),
             'You smile. Marcus laughs. Dani does not, not right away.',
             D('...'),
@@ -239,23 +223,12 @@ export const prologueScenes: Record<string, Scene> = {
     layers: [{ src: 'own/2_pack_for_the_trip.png' }, ...packLayers],
     shapes: [],
     lights: [{ x: 83, y: 52, r: 20, color: '#ffc070', i: 0.35 }],
-    smell: sense(
-      ['Dust. Laundry soap. The ghost of yesterday\u2019s coffee.'],
-      ['Dust. Soap. And three houses down, a dog on a chain, hungry.', other('hungry.')],
-      ['The whole street. Every dog, every cat, every person behind a wall.', other('so much of it.'), think('I need to stop doing that.')],
-    ),
-    listen: sense(
-      ['A lawn mower somewhere. The fridge humming downstairs.'],
-      ['The fridge. A lawn mower. Someone\u2019s heartbeat in the next apartment.', think('Thin walls.')],
-      ['Everything, all at once. Every pulse in the building.', other('count them.')],
-    ),
     onEnter: [{
       when: { notFlags: ['packIntro'] },
       do: { set: ['packIntro'], text: [
         'Saturday. Marcus will be here soon.',
         'Two nights in the woods fit in one bag. Mostly.',
         'Gear is scattered across the bedroom. Tap each thing to pack it.',
-        'You can also pay closer attention: the Smell and Listen buttons on the right.',
       ] },
     }],
     hotspots: [
@@ -289,23 +262,12 @@ export const prologueScenes: Record<string, Scene> = {
     ],
     shapes: [],
     lights: [],
-    smell: sense(
-      ['Warm leather, pine air freshener, Dani\u2019s strawberry gum.'],
-      ['Leather, pine, strawberry. And Marcus\u2019s neck, warm, a pulse in it.', other('warm.'), think('Why am I smelling his neck?')],
-      ['The two of them, front seat, so close. The car is small and they are very warm.', other('mm.'), think('Eyes on the road. Eyes on the road.')],
-    ),
-    listen: sense(
-      ['The engine. The tyres. The radio, low and warm.'],
-      ['The engine, the radio. Dani\u2019s pulse, a little quick.', think('She must be excited.')],
-      ['Tyres, engine, two heartbeats, one right behind each ear.', other('listen.')],
-    ),
     onEnter: [{
       when: { notFlags: ['carIntro'] },
       do: { set: ['carIntro'], text: [
         'You climb in the back, in the middle, where you can see everything.',
         'Marcus drives. Dani has already claimed the passenger seat and the snacks.',
         'The road narrows. The trees close in.',
-        'You can pay closer attention: the Smell and Listen buttons on the right.',
       ] },
     }],
     hotspots: [
