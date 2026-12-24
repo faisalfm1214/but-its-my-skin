@@ -102,7 +102,7 @@ HX=RAD*np.sin(TH)[None,:]; HZ=np.repeat(ZG[:,None],S,1).astype(np.float32)
 X,Z=HX,HZ; AX=np.abs(X); THd=np.degrees(TH)[None,:]*np.ones((S,1))
 CHIN=1.452; HT=1.68; HH=HT-CHIN
 EYE=CHIN+.53*HH; BROW=EYE+.026; NOSE=CHIN+.33*HH; MOUTH=CHIN+.15*HH; EXH=.0305
-def paint_head(terrified):
+def paint_head(terrified,dead=False):
     r=np.random.default_rng(21); fine=noise(S,S,1,3); coarse=fbm(S,S,7,(32,16,8))
     c=np.zeros((S,S,3),np.float32); c[:]=SKIN; c*=(.92+.16*coarse)[...,None]; c*=(.97+.06*fine)[...,None]
     cosf=np.clip(np.cos(TH),0,1)[None,:]*np.ones((S,1)); c*=(.74+.30*cosf**.7)[...,None]
@@ -112,6 +112,13 @@ def paint_head(terrified):
     lay(c,'#7a4e40',np.clip((1.435-Z)/.03,0,1)*.7)                                    # neck in shadow
     for s in (-1,1):
         ex=s*EXH
+        if dead:
+            lay(c,'#8a5a50',blob(X,Z,(ex,EYE+.004),.024,.014)*.35); lay(c,'#a56f64',blob(X,Z,(ex,EYE-.011),.020,.0045)*.55)
+            lid=1/(1+np.exp(-(1-(((X-ex)/.0140)**2+((Z-EYE)/.0062)**2))/.12)); lay(c,'#c3917f',lid*.97); lay(c,'#a77565',lid*np.clip((Z-EYE)/.006,0,1)*.4)
+            zl=EYE-.0028-.0022*(1-np.clip(((X-ex)/.0135)**2,0,1)); lay(c,'#2a1410',np.exp(-((Z-zl)/.0009)**2)*(np.abs(X-ex)<.0140)*.85)
+            lay(c,'#8a5a4c',blob(X,Z,(ex,EYE+.0115),.016,.0030)*.5)
+            zb=BROW+.004+(AX-.02)*.10; band=np.exp(-((Z-zb)/.0040)**4)*(1/(1+np.exp(-(.017-np.abs(X-ex))/.003))); lay(c,'#4a2a1b',band*(.6+.4*fine))
+            continue
         lay(c,'#8a5a50',blob(X,Z,(ex,EYE+.004),.024,.014)*.35)                         # socket
         lay(c,'#a56f64',blob(X,Z,(ex,EYE-.011),.020,.0045)*(.35 if not terrified else .5))   # under-eye
         ry=.0058 if not terrified else .0098; rx=.0125 if not terrified else .0135
@@ -125,7 +132,7 @@ def paint_head(terrified):
         lay(c,'#1a0e0a',ring*(.35+.55*top_))                                          # lash line
         lay(c,'#8a5a4c',blob(X,Z,(ex,EYE+(.0125 if not terrified else .019)),.016,.0030)*.55)   # lid crease
         zb=BROW+(.003 if not terrified else .016)+(AX-.02)*(.10 if not terrified else .02)
-        band=np.exp(-((Z-zb)/.0040)**4)*(1/(1+np.exp(-(.028-np.abs(X-ex))/.003)))
+        band=np.exp(-((Z-zb)/.0040)**4)*(1/(1+np.exp(-(.017-np.abs(X-ex))/.003)))
         lay(c,'#4a2a1b',band*(.65+.35*fine))
         if terrified:
             lay(c,'#c34a4a',sc*(r.random((S,S))>.985)*.7)                              # bloodshot flecks
@@ -155,9 +162,20 @@ def paint_head(terrified):
     # hair: auburn at the temples and a few strands across the forehead, the rest is under the beanie
     a=np.abs(THd); hair_m=((a>52)&(Z>EYE-.010))|((Z>BROW+.022)&(a>20))
     sd=noise(S,S,2,33); hairc=np.zeros((S,S,3),np.float32); hairc[:]=hx('#6e3320')*(.7+.7*sd)[...,None]; hairc*=(.8+.4*fbm(S,S,41,(16,4)))[...,None]
-    hm=np.clip(((a-50)/6),0,1)*np.clip((Z-(EYE-.012))/.006,0,1)+np.clip((Z-(BROW+.022))/.004,0,1)*np.clip((a-18)/6,0,1); hm=np.clip(hm,0,1)
+    hm=np.clip(((a-50)/6),0,1)*np.clip((Z-(EYE-.012))/.006,0,1)+np.clip((Z-(BROW+.022))/.004,0,1)*np.clip((a-18)/6,0,1)
+    if dead:
+        hl=BROW+.034-.014*np.clip((a-30)/45,0,1)+.004*np.sin(a*.35)          # a soft, slightly wavy natural hairline, lower at the temples
+        hm=np.clip((Z-hl)/.007,0,1)+np.clip(((a-50)/6),0,1)*np.clip((Z-(EYE-.012))/.006,0,1)
+    hm=np.clip(hm,0,1)
     c[:]=c*(1-hm[...,None]*.97)+hairc*hm[...,None]*.97
     lay(c,'#a86a4a',np.exp(-((Z-(BROW+.021))/.005)**2)*(a<=20)*.0)
+    if dead:
+        c*=np.array([.90,.87,.89],dtype=np.float32)
+        lay(c,'#2a2018',np.clip((fbm(S,S,141,(32,16,8,4,2))-.5)*3,0,1)*.35*np.clip(1-np.abs(X)/.07,0,1))               # mud
+        lay(c,'#4a0c0c',seg(X,Z,(.012,NOSE-.006),(.014,NOSE-.020),.0012)*.7)                                         # blood from the nose
+        lay(c,'#3a0b0b',seg(X,Z,(-.022,MOUTH-.002),(-.026,MOUTH-.028),.0014)*.7)                                      # and the corner of the mouth
+        lay(c,'#6a1414',seg(X,Z,(.030,NOSE+.016),(.045,NOSE-.012),.0009)*.7); lay(c,'#4a0c0c',seg(X,Z,(.032,NOSE+.018),(.047,NOSE-.010),.0006)*.6)   # a scratch across the cheek
+        lay(c,'#7a6a8a',blob(X,Z,(-.045,EYE-.012),.014,.010)*.25)                                                      # bruise
     c=smooth(c); c=np.clip(c+rs.normal(0,.006,c.shape),0,1)*SH[...,None]**.5
     return np.clip(c,0,1)
 # ---------- body tiles ----------
@@ -260,3 +278,29 @@ for o in bpy.data.objects:
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'/s2_dani.blend')
 tnode.image=tt; bpy.ops.wm.save_as_mainfile(filepath=OUT+'/s2_dani_terrified.blend')
 print('SAVED')
+
+# ================= dead version: closed eyes, claw tears, blood and mud =================
+if os.environ.get('DEAD','1')=='1':
+    img=compose(paint_head(False,dead=True))
+    def dlay(t,col,a): lay(t,col,a)
+    def claw(t,X_,Y_,p,q,wd,seed):
+        wob=fbm(*X_.shape,seed,(16,8,4)); wob2=fbm(*X_.shape,seed+7,(8,4,2))
+        d=seg(X_,Y_,p,q,wd*1.6)+(wob-.5)*.55+(wob2-.5)*.30; op=np.clip((d-.40)*6,0,1); rim=np.clip((d-.18)*5,0,1)-op; soak=seg(X_,Y_,p,q,wd*6.0)*(.5+.7*wob)
+        lay(t,'#3a0c0c',soak*.55); lay(t,'#3a0c0c',seg(X_,Y_,p,q,wd*3.2)*.6); lay(t,'#9a6a4a',np.clip(rim,0,1)*.5)
+        lay(t,'#3c0b0b',op*.95); lay(t,'#240606',op*np.clip((d-.7)*3,0,1)); lay(t,'#0a0202',op*np.clip((d-1.0)*4,0,1)*.9)
+    def mud(t,seed,amount,bias=None):
+        h_,w_=t.shape[:2]; d=np.clip((fbm(h_,w_,seed,(32,16,8,4,2))-.45)*3,0,1)
+        if bias is not None: d=d*bias
+        lay(t,'#3a2c1c',d*amount)
+    def tv(x,y,w,h): return img[y:y+h,x:x+w]
+    T=tv(256,0,256,256); Xt,Yt=np.meshgrid(np.arange(256)+.5,np.arange(256)+.5)
+    mud(T,300,.45,np.clip((Yt-90)/140,0,1))
+    for i,(p,q) in enumerate((((110,50),(206,214)),((144,44),(232,196)),((176,56),(244,170)))): claw(T,Xt,Yt,p,q,4.0,310+i)
+    lay(T,'#2a0808',blob(Xt,Yt,(170,150),40,34)*.30)
+    for i in range(7): lay(T,'#4a0b0b',seg(Xt,Yt,(120+i*13,170),(124+i*13,215+(i%3)*10),1.4)*.45)
+    Bk=tv(0,256,256,128); Xb,Yb=np.meshgrid(np.arange(256)+.5,np.arange(128)+.5); mud(Bk,320,.65); lay(Bk,'#3a0a0a',blob(Xb,Yb,(90,60),34,28)*.30)
+    A=tv(256,256,256,128); Xa,Ya=np.meshgrid(np.arange(256)+.5,np.arange(128)+.5); mud(A,330,.55)
+    claw(A,Xa,Ya,(24,16),(96,98),3.4,340); claw(A,Xa,Ya,(152,20),(222,106),3.2,341); lay(A[100:128],'#4a0c0c',blob(Xa[100:128],Ya[100:128]-100,(32,14),34,10)*.5)
+    L=tv(0,384,256,128); Xl,Yl=np.meshgrid(np.arange(256)+.5,np.arange(128)+.5); mud(L,350,.75); lay(L,'#3a2c1c',np.clip((Yl-96)/32,0,1)*.75); claw(L,Xl,Yl,(24,16),(76,70),3.0,360)
+    mud(tv(384,384,128,128),370,.4); lay(tv(256,448,128,64),'#2a2018',np.clip(fbm(64,128,371,(16,8))-.4,0,1)*.5)     # the hair, cuff and cap tiles get mud too
+    make_image('dani_dead_tex',img,OUT+'/dani_dead_tex.png'); print('DEADSAVED')

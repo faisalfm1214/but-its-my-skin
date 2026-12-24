@@ -3,7 +3,7 @@ import bpy, os, math
 from mathutils import Vector
 OUT=os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.open_mainfile(filepath=OUT+'/s2_texture.blend')
-body=bpy.data.objects['creature']; parts={n:bpy.data.objects[n] for n in ('crown','horns','teeth','nails')}
+body=bpy.data.objects['creature']; parts={n:bpy.data.objects[n] for n in ('crown','nails')}
 arm_d=bpy.data.armatures.new('Rig'); rig=bpy.data.objects.new('CreatureRig',arm_d); bpy.context.collection.objects.link(rig)
 bpy.context.view_layer.objects.active=rig; rig.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
 eb=arm_d.edit_bones
@@ -42,7 +42,7 @@ def bind(o,groupfn):
         gname=groupfn(v.co)
         vg=o.vertex_groups.get(gname) or o.vertex_groups.new(name=gname); vg.add([v.index],1.0,'REPLACE')
     md=o.modifiers.new('Armature','ARMATURE'); md.object=rig; o.parent=rig
-for n in ('crown','horns','teeth'): bind(parts[n],lambda co:'Head')
+bind(parts['crown'],lambda co:'Head')
 bind(parts['nails'],lambda co:'Hand.L' if co.x>0 else 'Hand.R')
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'/s3_rig.blend')
 # test pose

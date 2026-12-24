@@ -7,8 +7,8 @@ OUT=os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.open_mainfile(filepath=OUT+'/s1_creature.blend')
 rnd=np.random.default_rng(11)
 HY=-.115; A=1024
-body=bpy.data.objects['creature']; crown=bpy.data.objects['crown']; horns=bpy.data.objects['horns']
-teeth=bpy.data.objects['teeth']; nails=bpy.data.objects['nails']
+body=bpy.data.objects['creature']; crown=bpy.data.objects['crown']; 
+nails=bpy.data.objects['nails']
 # ------------------------------------------------ atlas layout (px, origin top-left)
 RECT=dict(head=(0,0,512,512),tf=(512,0,256,512),tb=(768,0,256,512),arm=(0,512,256,512),leg=(256,512,256,512),
           hair=(512,512,256,256),top=(512,768,256,256),horn=(768,512,256,128),crown=(768,640,256,128),tooth=(768,768,128,128),nail=(896,768,128,128))
@@ -68,10 +68,8 @@ def ring_uv(sides,rings,key):
         if k==0 and (sides-1) in [v%sides for v in vs]: k=sides
         return put(RECT[key],k/sides,ri/(rings-1))
     return f
-uv_fn(horns,ring_uv(7,10,'horn'))
 uv_fn(nails,ring_uv(4,6,'nail'))
 uv_fn(crown,lambda i,vs,p: put(RECT['crown'],clamp((p.x+.12)/.24,0,1),clamp((p.z-1.93)/.14,0,1)))
-uv_fn(teeth,lambda i,vs,p: put(RECT['tooth'],.5,0.0 if (i%9!=8) else 1.0))
 # ------------------------------------------------ numpy painting helpers
 def sstep(a): return a*a*(3-2*a)
 def noise(h,w,cell,seed):
@@ -176,7 +174,7 @@ def paint_face(img,A,Z):
     drip(img,A,Z,.004,MZ-MB-.002,.055,.0060); drip(img,A,Z,-.022,MZ-MB+.004,.040,.0038); drip(img,A,Z,.026,MZ-MB+.004,.045,.0036)
     lay(img,BLOOD,blob(A,Z,(0,1.868),.026,.010)*.40)
     lay(img,(.20,.17,.20),np.exp(-((Z-(BZ+.034))/.0045)**2)*.35)                              # brow
-for fc in (0.0,math.radians(95),-math.radians(95)):
+for fc in (0.0,):
     dth=np.abs((TH2-fc+math.pi)%(2*math.pi)-math.pi); m=np.clip((math.radians(52)-dth)/math.radians(10),0,1).astype(np.float32)
     AL=X*math.cos(fc)+(Yu-HY)*math.sin(fc); tmp=img.copy(); paint_face(tmp,AL,Z)
     img[:]=img*(1-m[...,None])+tmp*m[...,None]
@@ -320,7 +318,7 @@ tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=im; tx.interpolation='Linear'; n
 bs.inputs['Roughness'].default_value=1.0
 for n in ('Specular IOR Level','Specular'):
     if n in bs.inputs: bs.inputs[n].default_value=0
-for o in (body,crown,horns,teeth,nails):
+for o in (body,crown,nails):
     o.data.materials.clear(); o.data.materials.append(mt)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'/s2_texture.blend')
 print('SAVED')

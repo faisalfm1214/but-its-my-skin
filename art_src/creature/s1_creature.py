@@ -55,7 +55,7 @@ sub=ob.modifiers.new('sub','SUBSURF'); sub.levels=1; sub.render_levels=1; bpy.op
 dm=ob.modifiers.new('dec','DECIMATE'); dm.decimate_type='COLLAPSE'; dm.ratio=float(os.environ.get('BR','.8')); dm.use_collapse_triangulate=True
 bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob; bpy.ops.object.modifier_apply(modifier='dec')
 # ------------------------------------------------ three faces: front and two sides, each with hollow eyes, a deep open mouth and a nose
-FACES=[0.0,math.radians(95),-math.radians(95)]
+FACES=[0.0]
 def adiff(a_,b_): return abs((a_-b_+math.pi)%(2*math.pi)-math.pi)
 def nearest(c):
     th=math.atan2(c.x,-(c.y-HY)); f=min(FACES,key=lambda q:adiff(th,q)); return f,adiff(th,f)
@@ -205,7 +205,8 @@ for idx,tip in enumerate(FINGERTIPS):
     bt=tube(path,rr,4); mh=bpy.data.meshes.new('n'); bt.to_mesh(mh); bt.free(); b.from_mesh(mh); bpy.data.meshes.remove(mh)
 m=bpy.data.meshes.new('nails'); b.to_mesh(m); b.free(); nails=newobj('nails',m)
 bpy.data.objects.remove(hair)
-parts=[ob,crown,horns,teeth,nails]
+bpy.data.objects.remove(horns); bpy.data.objects.remove(teeth)   # one face only: thorns, hollow eyes, open mouth. No horns, no teeth.
+parts=[ob,crown,nails]
 print('PIECES',[(o.name,mtris(o)) for o in parts],'TOTAL',sum(mtris(o) for o in parts))
 mt=bpy.data.materials.new('gray'); mt.use_nodes=True; bs=mt.node_tree.nodes['Principled BSDF']; bs.inputs[0].default_value=(.45,.45,.45,1); bs.inputs['Roughness'].default_value=1
 for o in parts: o.data.materials.append(mt)
