@@ -112,7 +112,7 @@ const car: WorldBuilder = () => {
     cam: { pos: [0, 1.25, 0.8], look: [0, 1.12, -9], fov: 58, yaw: 1.0, pitch: 0.3 },
     update: (t, dt, check) => {
       const dark_ = check({ flags: ['dark'] });
-      speed = 11;
+      speed = THREE.MathUtils.damp(speed, check({ flags: ['carStop'] }) ? 0 : 11, 4, dt);   // brakes for the scare, pulls away after
       for (let i = 0; i < N; i++) { pts[i].z += speed * dt; if (pts[i].z > 4) pts[i].z -= 94; dm.rotation.set(0, 0, 0); dm.position.set(pts[i].x, 3.5, pts[i].z); dm.updateMatrix(); trunk.setMatrixAt(i, dm.matrix); dm.position.y = 6.5; dm.updateMatrix(); crown.setMatrixAt(i, dm.matrix); }
       trunk.instanceMatrix.needsUpdate = true; crown.instanceMatrix.needsUpdate = true;
       dist = (dist + speed * dt) % TILE; road.position.z = dist;

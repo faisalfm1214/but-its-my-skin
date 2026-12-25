@@ -72,11 +72,11 @@ const ROAD_SCARE: Effect = {
     sfx: 'static', set: ['dark'],
     text: ['The radio hisses on by itself, a thin crawl of static.', 'The light drains out of the sky all at once.'],
     then: {
-      scare: true, flash: ['cross', 1300],
+      scare: true, flash: ['cross', 1300], set: ['carStop'],
       text: [you('Stop\u2014!')],
       then: {
         text: [
-          'Something crossed the road in front of the headlights. Low. Fast. Too many angles, and a rack of antlers like dead branches.',
+          'The tires shriek and the car lurches to a stop. Something crossed the road in front of the headlights. Low. Fast. Too many angles, and a rack of antlers like dead branches.',
           M('What? What is it?'),
           you('On the road. Something just\u2014'),
           M('I did not see anything.'),
@@ -87,8 +87,8 @@ const ROAD_SCARE: Effect = {
           'You keep watching the place where it crossed until the trees swallow it.',
         ],
         then: {
-          clear: ['dark'],
-          text: ['By the time you reach the ridge, the last of the light is gone.'],
+          clear: ['dark', 'carStop'],
+          text: ['Marcus lets out a breath, shifts into gear, and the car rolls forward again.', 'By the time you reach the ridge, the last of the light is gone.'],
           then: { goto: 'camp' },
         },
       },
@@ -198,7 +198,6 @@ export const prologueScenes: Record<string, Scene> = {
         then: {
           text: [
             think('I do not remember it too well. But I am sure it was wonderful.'),
-            think('Smile now. People smile at this.'),
             'You smile. Marcus laughs. Dani does not, not right away.',
             D('...'),
             D('You have been different lately.'),
