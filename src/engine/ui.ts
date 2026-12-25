@@ -50,8 +50,6 @@ export class UI {
     this.itemHint = el('div', '', this.root); this.itemHint.id = 'itemhint';
     this.inv = el('div', '', this.root); this.inv.id = 'inv';
 
-    const vhs = el('div', '', this.root); vhs.id = 'vhs'; vhs.innerHTML = 'PLAY &#9654;<small><i>&#9679;</i> <span id="tc">00:00:00</span></small>';
-    const t0 = Date.now(); setInterval(() => { const n = Math.floor((Date.now() - t0) / 1000), f = (v: number): string => String(v).padStart(2, '0'); const tc = vhs.querySelector('#tc'); if (tc) tc.textContent = `${f(Math.floor(n / 3600))}:${f(Math.floor(n / 60) % 60)}:${f(n % 60)}`; }, 1000);
     this.textbox = el('div', '', this.root); this.textbox.id = 'textbox';
     this.nameTag = el('div', 'who', this.textbox);
     this.body = el('div', 'body', this.textbox);
@@ -263,8 +261,9 @@ export class UI {
       const s = el('div', 'screen about', this.stage);
       el('h1', '', s).textContent = 'About';
       el('p', '', s).textContent = 'A game by Anxiety Games.';
+      el('p', '', s).textContent = 'A short horror game. Contains disturbing themes.';
       el('p', '', s).textContent = 'But its my skin... was made by Faisal Mohammed.';
-      el('p', '', s).textContent = 'It is based on my anxiety.';
+      el('p', '', s).textContent = 'I make games based on my anxieties.';
       const a = el<HTMLAnchorElement>('a', 'link', s); a.href = 'https://faisalmohammed.dev'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'faisalmohammed.dev';
       el('p', 'small', s).textContent = 'Inspired by horror games like Mouthwashing and the games of Puppet Combo and Chilla\u2019s Art.';
       el('p', 'small', s).textContent = 'Made with TypeScript and three.js. Character models from Quaternius and props from Poly Haven (both CC0). Sound is generated live in your browser.';
@@ -278,8 +277,9 @@ export class UI {
     return new Promise((resolve) => {
       const s = el('div', art ? 'screen art' : 'screen', this.stage);
       if (art) { const img = el<HTMLImageElement>('img', 'titleart', s); img.src = art; img.alt = ''; }
+      if (art) el('div', 'brand', s).textContent = 'ANXIETY GAMES';
       el('h1', '', s).textContent = title;
-      for (const line of body.split('\n')) if (line) el('p', '', s).textContent = line;
+      body.split('\n').filter(Boolean).forEach((line, i) => { el('p', art && i === 0 ? 'tagline' : '', s).textContent = line; });
       for (const b of buttons) {
         const btn = el<HTMLButtonElement>('button', 'btn', s); btn.textContent = b;
         btn.addEventListener('click', () => { s.remove(); resolve(b); });

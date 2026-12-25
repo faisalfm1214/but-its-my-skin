@@ -16,7 +16,7 @@ mountDebug(stage, ui, scenes);
 const seed = botSeed(); if (seed !== null && isUnlocked()) startBot(seed);   // dev only
 
 const ART = './title_art.jpg';
-const TITLE_BODY = 'A game by Anxiety Games\nA short horror game. Contains disturbing themes.';
+const TITLE_BODY = 'It didn\u2019t feel like me...';
 
 async function boot(): Promise<void> {
   if (takeAutoContinue() && Game.hasSave()) { sound.start(); await game.start(true); return; }
