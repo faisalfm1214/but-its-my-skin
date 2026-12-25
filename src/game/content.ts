@@ -93,7 +93,7 @@ export const scenes: Record<string, Scene> = {
               text: ['Somewhere out past the tent, something clicks. Wet. Soft. Patient.', D('Did you hear that?')],
               choose: [
                 { label: '"It came from the woods."', do: { text: [you('It came from the woods.')] } },
-                { label: '"Probably an owl."', do: { text: [you('Probably an owl. It came from the woods.')] } },
+                { label: '"I do not know."', do: { text: [you('I do not know. It sounded close.')] } },
               ],
               then: {
                 text: [D('...Okay.'), M('Go to sleep, you two. It is a squirrel.'), think('It is not a squirrel. But I should not say that.'), 'You lie awake, listening, until the clicking drifts away.'],
@@ -451,7 +451,6 @@ export const scenes: Record<string, Scene> = {
           { label: '???', do: { text: [you('It was... it was a good night.'), D('A good night. That is all you have?')] } },
           { label: '???', do: { text: [you('We were... there was a...'), think('The words are right there. They are not there.'), D('Take your time.')] } },
           { label: '???', do: { text: [you('It ended well.'), D('Well. Right.')] } },
-          { label: '(say nothing. look at her.)', voice: true, when: { flags: ['voice'] }, do: { text: ['You say nothing. You just look at her.', D('Why are you looking at me like that?'), you('Like what?')] } },
         ],
         then: {
           text: [
@@ -462,7 +461,7 @@ export const scenes: Record<string, Scene> = {
             think('Where did it go? I remember saying it. I remember her laughing. I do not remember it.'),
             you('My head. The cave. I hit my head, Dani, I must have\u2014'),
             think('That is it. That is all it is. Please let that be all it is.'),
-            D('Marcus laughed it off. I laughed it off. You have been wrong for months.'),
+            D('Marcus laughed it off. I laughed it off. You have been off for weeks.'),
             D('Why are you not shaking? Your hands are not even shaking.'),
             'She backs away. Her eyes slide past you, to something over your shoulder, and her face comes apart.',
             { who: 'DANI', text: 'Oh god. Oh god, oh god, oh god\u2014' },

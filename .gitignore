@@ -6,6 +6,7 @@ dist
 
 # working files, not part of the game
 STORY.md
+DIALOGUE.md
 CLAUDE.md
 cave.html
 horror_game_scenes.html

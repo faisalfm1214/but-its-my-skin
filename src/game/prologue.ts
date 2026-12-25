@@ -123,14 +123,6 @@ const daniTalk: Effect = {
       think('It tastes worse than I remember.'),
       D('See? Told you. Chocolate bits.'),
     ] } },
-    { label: 'Take the whole bag', voice: true, when: { flags: ['voice'] }, do: { set: ['ateSnack'], text: [
-      you('Actually, can I just\u2014'),
-      'You eat half the bag before you notice. It is like chewing paper.',
-      think('It tastes worse than I remember. Why do I keep eating it?'),
-      other('more.'),
-      D('Whoa. Hungry much?'),
-      M('Leave some for the rest of us.'),
-    ] } },
     { label: 'Save it for later', do: { text: [
       you('Later. Car makes me queasy.'),
       'You slip the bag into your jacket pocket.',
@@ -140,7 +132,6 @@ const daniTalk: Effect = {
 };
 const radioTalk: Effect = {
   text: [
-    think('Ask about the music. People do that.'),
     you('What is this song?'),
     M('Seriously? You do not know this one? It was literally on every road trip we ever took.'),
     you('I know it. I just forgot the name.'),
