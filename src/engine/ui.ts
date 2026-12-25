@@ -273,9 +273,11 @@ export class UI {
     });
   }
 
-  screen(title: string, body: string, buttons: string[]): Promise<string> {
+  /** A full-screen card. With `art`, the picture fills the right of the screen and fades into the black; the words sit on the left. */
+  screen(title: string, body: string, buttons: string[], art?: string): Promise<string> {
     return new Promise((resolve) => {
-      const s = el('div', 'screen', this.stage);
+      const s = el('div', art ? 'screen art' : 'screen', this.stage);
+      if (art) { const img = el<HTMLImageElement>('img', 'titleart', s); img.src = art; img.alt = ''; }
       el('h1', '', s).textContent = title;
       for (const line of body.split('\n')) if (line) el('p', '', s).textContent = line;
       for (const b of buttons) {
