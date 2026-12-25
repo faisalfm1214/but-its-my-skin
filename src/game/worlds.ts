@@ -222,13 +222,19 @@ const wetHands: WorldBuilder = () => {
   const lump = new THREE.Mesh(new THREE.SphereGeometry(0.8, 7, 5), lam(0x050505)); lump.scale.set(1.6, 0.35, 0.7); lump.position.set(-1.5, 0.15, -3.6); lump.rotation.y = 0.5; root.add(lump);
   place(root, 'rubber_boots', { x: -0.55, z: -3.25, h: 0.3, ry: 0.5 });                     // a boot, maybe
   place(root, 'vintage_flashlight', { x: 0.7, z: -1.0, w: 0.3, ry: -0.6 });
-  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.26, down: 0.44, pitch: 0.6, size: 1.35 }); root.add(fp);
+  // his hands. For half a second early on, his real ones: pale and clawed, then a cut back to the ordinary ones.
+  const fp = new THREE.Group();
+  const human = fpHands({ bloody: true, clip: 'idle', spread: 0.26, down: 0.44, pitch: 0.6, size: 1.35 });
+  const monster = fpHands({ monster: true, bloody: true, clip: 'idle', spread: 0.2, down: 0.4, pitch: 0.6, size: 1.2 }); monster.visible = false;
+  fp.add(human, monster); root.add(fp);
+  let t0 = -1;
   const fill = new THREE.PointLight(0x7a8aa0, 1.0, 5); fill.position.set(0, 1.2, 0.3); root.add(fill);
   return {
     fp,
     root, lift: 0.55, bg: 0x0a1214, fog: [0x0a1214, 0.07],
     cam: { pos: [0, 0.75, 0.6], look: [-0.3, 0.1, -2.6], fov: 62, yaw: 0.35, pitch: 0.25 },
     hot: { hands: [-0.68, 0.53, -0.1, 0.2], light: [0.7, 0.07, -1.0, 0.25], marcus: [-1.3, 0.3, -2.8, 1.1] },
+    update: (t) => { if (t0 < 0) t0 = t; const a = t - t0, flash = a >= 1.8 && a < 2.3; human.visible = !flash; monster.visible = flash; },
   };
 };
 
@@ -253,6 +259,7 @@ const body: WorldBuilder = () => {
     hot: { marcus: [0.2, 0.2, -2.2, 1.1], watch: [0.74, 0.1, -1.12, 0.25], tunnel: [4.9, 0.6, -7.6, 1.3], leave: [-3.4, 1.0, -1, 1.0] },
     update: (t, _dt, check) => {
       const on = check({ flags: ['revealed'] }); rev = on ? 1 : 0;
+      dead.visible = on;                       // nothing of him can be seen until the reveal
       // pitch dark until the light finds him. Then all of it at once.
       amb.intensity = rev ? 0.6 : 0.07; hemi.intensity = rev ? 0.2 : 0;
       rain.intensity = 9 * (rev ? 1 : 0); dead.traverse((o) => { if (o.userData.decal) o.visible = on; }); glowR.intensity = 0.8 * (rev ? 1 : 0); torch.intensity = 1.6 * (rev ? 1 : 0.02);
@@ -349,7 +356,7 @@ const daniAfter: WorldBuilder = () => {
   const dead = new THREE.Group(); dead.position.set(0.6, 0.62, -0.8); dead.rotation.y = Math.PI / 2; root.add(dead);
   const dd = daniModel({ limp: true }); dd.rotation.x = -Math.PI / 2; dd.position.z = 0.95; dead.add(dd);
   // we are on all fours over her: our arms come in from the bottom corners and plant their hands in the sand
-  const fp = fpHands({ bloody: true, clip: 'idle', spread: 0.26, down: 0.44, pitch: 0.6, size: 1.35 }); root.add(fp);
+  const fp = fpHands({ monster: true, bloody: true, clip: 'idle', spread: 0.2, down: 0.4, pitch: 0.6, size: 1.2 }); root.add(fp);
   // blood: a pool she lies in, a drag toward us, spatter, and what is left of her
   const pool = (g: CanvasRenderingContext2D, w: number, h: number): void => { const r = rng(9); g.fillStyle = '#3a0606'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.46, h * 0.4, 0, 0, 6.3); g.fill(); for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(w / 2 + (r() - 0.5) * w * 0.8, h / 2 + (r() - 0.5) * h * 0.7, 2 + r() * 5, 2 + r() * 4, r() * 3, 0, 6.3); g.fill(); } g.fillStyle = '#5a0a0a'; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.28, h * 0.24, 0, 0, 6.3); g.fill(); };
   const smear = (g: CanvasRenderingContext2D, w: number, h: number): void => { g.fillStyle = '#4a0808'; g.fillRect(w * 0.3, 0, w * 0.4, h); g.fillStyle = '#6a0c0c'; g.fillRect(w * 0.42, 0, w * 0.12, h); };

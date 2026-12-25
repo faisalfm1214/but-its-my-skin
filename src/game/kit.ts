@@ -477,15 +477,61 @@ export function creatureModel(): { group: THREE.Group; animate: (t: number) => v
   const group = glbModel('creature/creature.glb', { gain: 1.4 });
   return { group, animate: (t) => { group.children[0]?.position.set(0, Math.abs(Math.sin(t * 6)) * 0.03, 0); } };
 }
+/** Long, dark claws on every fingertip, pointing the way the finger points, and longer fingers. */
+function clawUp(m: THREE.Object3D): () => void {
+  const sx = m.scale.x; m.scale.x = 1; m.updateMatrixWorld(true);
+  const claw = new THREE.ConeGeometry(0.0075, 0.075, 5); claw.translate(0, 0.0375, 0);
+  const mat = new THREE.MeshLambertMaterial({ color: 0x3a2a28 });
+  const up = new THREE.Vector3(0, 1, 0), pw = new THREE.Vector3(), nw = new THREE.Vector3(), q = new THREE.Quaternion(), d = new THREE.Vector3();
+  const tips: THREE.Object3D[] = [];
+  m.traverse((n) => {
+    if (!(n as THREE.Bone).isBone) return;
+    const f = /^(Index|Middle|Ring|Pinky|Thumb)([123])[LR]$/.exec(n.name);
+    if (f && f[2] === '3' && n.parent) tips.push(n);
+  });
+  for (const n of tips) {
+    n.parent!.getWorldPosition(pw); n.getWorldPosition(nw); d.copy(nw).sub(pw).normalize();
+    n.getWorldQuaternion(q); d.applyQuaternion(q.invert());                       // the finger's direction in the tip bone's own space
+    const c = new THREE.Mesh(claw, mat); c.quaternion.setFromUnitVectors(up, d); n.add(c);
+  }
+  // longer fingers: stretch the first joint along its own length (Y), and everything past it comes along.
+  // The idle animation writes bone scale every frame, so this is re-applied after each update.
+  const stretch: [THREE.Object3D, number][] = [];
+  m.traverse((n) => { const f = /^(Index|Middle|Ring|Pinky|Thumb)1[LR]$/.exec(n.name); if (f && (n as THREE.Bone).isBone) stretch.push([n, f[1] === 'Thumb' ? 1.5 : 1.9]); });
+  const apply = (): void => { for (const [n, k] of stretch) n.scale.y = k; };
+  m.scale.x = sx; m.updateMatrixWorld(true);
+  return apply;
+}
 /** The player's two hands, one model mirrored, idling. */
-export function handsModel(o: { bloody?: boolean; gap?: number; clip?: string } = {}): THREE.Group {
+/** The skin texture repainted bone-white, with the blood left red. */
+function paleSkin(map: THREE.Texture): THREE.Texture | undefined {
+  const img = map.image as CanvasImageSource & { width: number; height: number } | undefined;
+  if (!img || !img.width) return undefined;
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext('2d')!; g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], gg = px[i + 1], b = px[i + 2], lum = (r + gg + b) / 3, blood = r - (gg + b) / 2;
+    const k = Math.min(1, Math.max(0, (blood - 55) / 45));              // 0 = skin, 1 = blood
+    const w = 150 + lum * 0.2;                                           // bone white with a little of the old shading
+    px[i] = w * (1 - k) + r * 0.85 * k; px[i + 1] = (w - 4) * (1 - k) + gg * 0.7 * k; px[i + 2] = (w - 14) * (1 - k) + b * 0.7 * k;
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT;
+  return t;
+}
+
+export function handsModel(o: { bloody?: boolean; gap?: number; clip?: string; monster?: boolean } = {}): THREE.Group {
   const holder = new THREE.Group();
   void loadGlb(o.bloody ? 'hands/hands_bloody.glb' : 'hands/hands.glb').then((g) => {
+    let pale: THREE.Texture | undefined;
+    if (o.monster) g.scene.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh && !pale) { const mp = (me.material as THREE.MeshStandardMaterial).map; if (mp) pale = paleSkin(mp); } });
     for (const side of [1, -1]) {
       const m = cloneSkinned(g.scene); m.scale.x = side; m.position.x = side * (o.gap ?? 0.17);
-      m.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, 1.5); (me.material as THREE.Material).side = THREE.DoubleSide; if (o.bloody) (me.material as THREE.MeshLambertMaterial).color.setRGB(1.1, 0.82, 0.78); } });
+      m.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh) { me.frustumCulled = false; me.material = gameMat(me.material as THREE.Material, o.monster ? 1.0 : 1.5, pale); if (o.monster && me.name === 'sleeve') me.visible = false; (me.material as THREE.Material).side = THREE.DoubleSide; if (o.bloody && !o.monster) (me.material as THREE.MeshLambertMaterial).color.setRGB(1.1, 0.82, 0.78); } });
+      const restretch = o.monster ? clawUp(m) : undefined;
       const mx = new THREE.AnimationMixer(m); const clip = THREE.AnimationClip.findByName(g.animations, o.clip ?? 'idle'); if (clip) mx.clipAction(clip).play();
-      syncs.add((dt) => mx.update(dt)); holder.add(m);
+      syncs.add((dt) => { mx.update(dt); restretch?.(); }); holder.add(m);
     }
   });
   return holder;
@@ -761,13 +807,13 @@ export function groundShadow(kind: 'person' | 'wrong' | 'antlered', length: numb
 
 /** The player's own arms, fixed to the camera so they come in from the edges of the screen, like a first-person game.
  *  The renderer glues the returned group to the camera every frame (see WorldDef.fp). */
-export function fpHands(o: { bloody?: boolean; clip?: string; spread?: number; down?: number; reach?: number; pitch?: number; yaw?: number; size?: number } = {}): THREE.Group {
+export function fpHands(o: { monster?: boolean; bloody?: boolean; clip?: string; spread?: number; down?: number; reach?: number; pitch?: number; yaw?: number; size?: number } = {}): THREE.Group {
   const fp = new THREE.Group();
-  const h = handsModel({ bloody: o.bloody, clip: o.clip, gap: o.spread ?? 0.34 });
+  const h = handsModel({ bloody: o.bloody, monster: o.monster, clip: o.clip, gap: o.spread ?? 0.34 });
   h.rotation.set(Math.PI / 2 - (o.pitch ?? 0.35), 0, 0);        // forearms point forward, tipped down a little
   h.position.set(0, -(o.down ?? 0.38), -(o.reach ?? 0.1));
   h.scale.setScalar(o.size ?? 1.15);
-  const lamp = new THREE.PointLight(0xffe0c0, 0.8, 2.5); lamp.position.set(0, 0.1, 0.2);   // so they are never lost in the dark
+  const lamp = new THREE.PointLight(0xffe0c0, o.monster ? 0.3 : 0.8, 2.5); lamp.position.set(0, 0.1, 0.2);   // so they are never lost in the dark
   fp.add(h, lamp);
   return fp;
 }

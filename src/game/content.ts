@@ -299,30 +299,26 @@ export const scenes: Record<string, Scene> = {
     lights: [],
     onEnter: [{
       when: { notFlags: ['revealed'] },
+      // a short beat in the dark, then the reveal hits at once: nothing can be seen before it
       do: { text: [
         'It is black in here. Blacker than the rest of the cave.',
-        'Something is lying on the floor in front of you. You can hear it. A slow, wet sound, like breathing through cloth.',
-        think('I need light. I need to see what it is.'),
-      ] },
+        'You thumb the flashlight on.',
+      ], then: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } },
     }, {
       when: { flags: ['revealed'], notFlags: ['knowsMarcus'] },
       do: { set: ['knowsMarcus'], tension: 0, sfx: 'ring', text: [
-        'Your light shakes across it.',
-        'Something that used to be a person.',
         'A torn green jacket. A red shirt underneath, dark and wet.',
-        'On the wrist: a watch. Cracked glass. Stopped at 3:12.',
-        'You bought him that watch. Last Christmas. He said it was too nice to wear camping.',
+        'On the wrist, a watch. Cracked glass. Stopped at 3:12.',
+        'You bought him that watch. Last Christmas.',
         you('...Marcus?'),
-        'It is Marcus.',
         you('No. No, no, no, no.'),
         'You cry for him, and every sob is real.',
       ] },
     }],
     hotspots: [
       {
-        id: 'marcus', label: 'Marcus', exit: { notFlags: ['revealed'] }, exitLabel: 'Reach for it', rect: [20, 58, 62, 40],
+        id: 'marcus', label: 'Marcus', when: { flags: ['revealed'] }, rect: [20, 58, 62, 40],
         onTap: [
-          { when: { notFlags: ['revealed'] }, do: { text: ['Your hand finds something cold and wet.', think('I need to see it.'), 'You pull the flashlight out of your pocket. Your thumb finds the switch.'], then: { set: ['revealed', 'light'], sfx: 'shriek', zoom: [58, 62], goto: 'body' } } },
           ...cycle('repBody', [[you('I am sorry. I am so sorry. I should have gone first.'), 'He cannot hear you.'], [you('Marcus. Marcus, please.'), 'The cave gives your voice back, smaller.'], ['You stay beside him a little longer. There is nothing else to do with your hands.']], { flags: ['revealed'] }),
         ],
       },
@@ -484,7 +480,6 @@ export const scenes: Record<string, Scene> = {
     lights: [],
     onEnter: [{
       do: {
-        clear: ['daniDown'],
         text: [
           D('Get away from me! Get away!'),
           'She swings the flashlight. It cracks against your arm. It does not hurt.',
@@ -492,7 +487,7 @@ export const scenes: Record<string, Scene> = {
           think('Calm her down. Just calm her down. Gently.'),
           'You reach out for her with both hands. Ordinary hands. Warm, the way they have always been.',
         ],
-        then: { set: ['daniDown'], wait: 2200, clicks: 1, cut: 4000, goto: 'dani_after' },
+        then: { clicks: 1, cut: 4000, goto: 'dani_after' },
       },
     }],
     hotspots: [],
