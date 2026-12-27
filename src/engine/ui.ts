@@ -260,13 +260,15 @@ export class UI {
     return new Promise((resolve) => {
       const s = el('div', 'screen about', this.stage);
       el('h1', '', s).textContent = 'About';
+      el('p', 'lead', s).textContent = 'A short 3D point-and-click horror game. It is mostly a story: you look around, tap what draws your eye, and choose what to say.';
+      el('p', 'warn', s).textContent = 'Contains disturbing themes. Best played alone, in the dark, with sound on.';
+      el('hr', '', s);
       el('p', '', s).textContent = 'A game by Anxiety Games.';
-      el('p', '', s).textContent = 'A short horror game. Contains disturbing themes.';
-      el('p', '', s).textContent = 'But its my skin... was made by Faisal Mohammed.';
-      el('p', '', s).textContent = 'I make games based on my anxieties.';
+      el('p', '', s).textContent = 'Made by Faisal Mohammed.';
       const a = el<HTMLAnchorElement>('a', 'link', s); a.href = 'https://faisalmohammed.dev'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'faisalmohammed.dev';
-      el('p', 'small', s).textContent = 'Inspired by horror games like Mouthwashing and the games of Puppet Combo and Chilla\u2019s Art.';
-      el('p', 'small', s).textContent = 'Made with TypeScript and three.js. Character models from Quaternius and props from Poly Haven (both CC0). Sound is generated live in your browser.';
+      el('hr', '', s);
+      el('p', 'small', s).textContent = 'Inspired by Mouthwashing and the games of Puppet Combo and Chilla\u2019s Art.';
+      el('p', 'small', s).textContent = 'Made with TypeScript and three.js. Character models from Quaternius, props from Poly Haven (both CC0). All sound is generated live in your browser.';
       const b = el<HTMLButtonElement>('button', 'btn', s); b.textContent = 'Close';
       b.addEventListener('click', () => { s.remove(); resolve(); });
     });

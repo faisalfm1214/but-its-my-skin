@@ -77,7 +77,13 @@ body { display: grid; place-items: center; }
 .scan { pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, rgba(0,0,0,0) 1px 3px); mix-blend-mode: multiply; }
 .about p { font-size: calc(var(--u) * 2.6); opacity: .9; }
 .about p.small { font-size: calc(var(--u) * 1.7); opacity: .55; }
-.about .link { color: #c8b890; font-size: calc(var(--u) * 3); text-decoration: underline; }
+.about { gap: calc(var(--u) * .8); overflow-y: auto; justify-content: safe center; padding: calc(var(--u) * 2) 0; }
+.about h1 { font-size: calc(var(--u) * 5); }
+.about p { max-width: 82%; line-height: 1.4; font-size: calc(var(--u) * 2.2); }
+.about p.lead { font-size: calc(var(--u) * 2.4); opacity: 1; color: #e6dcc4; }
+.about p.warn { font-size: calc(var(--u) * 1.8); opacity: .6; font-style: italic; }
+.about hr { width: calc(var(--u) * 14); border: 0; border-top: 1px solid rgba(200,184,144,.3); margin: calc(var(--u) * .4) 0; }
+.about .link { color: #c8b890; font-size: calc(var(--u) * 2.4); text-decoration: underline; }
 
 /* a ring on everything you can touch, like the old adventure games */
 .prop::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); margin: calc(var(--u) * -1.2) 0 0 calc(var(--u) * -1.2);
