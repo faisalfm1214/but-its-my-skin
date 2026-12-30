@@ -763,8 +763,8 @@ export function branches(n: number, extent: number, avoid: (x: number, z: number
   return g;
 }
 
-/** A shadow lying on the ground, drawn from the feet (far end) to the head (near end). kind 'wrong' has long arms and a lopsided antlered skull;
- *  'antlered' is the same thing seen plainly: drawn wide and bold, so it still reads stretched out at a low angle. */
+/** A shadow lying on the ground, drawn from the feet (far end) to the head (near end). kind 'wrong' has long arms and a lopsided skull;
+ *  'antlered' (no antlers now, name kept) is the same thing seen plainly: drawn wide and bold, so it still reads stretched out at a low angle. */
 export function groundShadow(kind: 'person' | 'wrong' | 'antlered', length: number, opacity = 0.7): THREE.Mesh {
   const W = 128, H = 256, t = tex(W, H, (c) => {
     c.clearRect(0, 0, W, H); c.filter = 'blur(2px)'; c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineCap = 'round';
@@ -780,8 +780,6 @@ export function groundShadow(kind: 'person' | 'wrong' | 'antlered', length: numb
       for (const s of [-1, 1]) {
         const X = (d: number): number => 64 + s * d;
         line(6, [X(15), 108, X(30), 76, X(33), 34]); for (const k of [-5, 0, 5]) line(2, [X(33), 34, X(33 + k), 20]);   // arms hang past the knees
-        line(7, [X(5), 150, X(20), 166, X(38), 180, X(46), 204, X(42), 232]);                                              // main beam of the antler
-        line(5, [X(20), 166, X(20), 192]); line(5, [X(38), 180, X(30), 212]); line(5, [X(46), 204, X(57), 222]); line(4, [X(33), 176, X(52), 176]);
       }
       line(9, [64, 108, 64, 134]); c.beginPath(); c.ellipse(64, 141, 10, 17, 0, 0, 6.3); c.fill();
     } else {

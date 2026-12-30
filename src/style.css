@@ -127,7 +127,7 @@ body { display: grid; place-items: center; }
 .screen.art p { margin: 0; }
 
 .screen.art .brand { position: absolute; bottom: calc(var(--u) * 2); right: calc(var(--u) * 2.4); z-index: 2; font-size: calc(var(--u) * 1.7); letter-spacing: .32em; color: #cfc8b8; opacity: .85; }
-.screen.art .tagline { order: -1; margin-bottom: 0; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: calc(var(--u) * 2.6); color: #e6dcc4; margin-bottom: calc(var(--u) * .8); }
+.screen.art .tagline { order: -1; margin-bottom: 0; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: calc(var(--u) * 1.7); color: #e6dcc4; margin-bottom: calc(var(--u) * .8); }
 /* title menu: smaller, console-menu style buttons */
 .screen.art .btn { min-width: 0; width: calc(var(--u) * 20); height: calc(var(--u) * 4.2); white-space: nowrap; padding: 0 calc(var(--u) * 1.2); font-size: calc(var(--u) * 1.9); letter-spacing: .22em; text-transform: uppercase; text-align: left;
   background: rgba(10,10,12,.7); border: 0; border-left: calc(var(--u) * .35) solid #8a1c1c; border-radius: 0; color: #cfc8b8; box-shadow: inset 0 -2px 0 rgba(255,255,255,.06); }
